@@ -1,0 +1,24 @@
+[Unit]
+Description=Itekadeck
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=itekadeck
+WorkingDirectory=/opt/itekadeck/app
+EnvironmentFile=/opt/itekadeck/app/.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=5
+# Sandboxing
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/itekadeck
+
+[Install]
+WantedBy=multi-user.target

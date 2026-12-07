@@ -1,0 +1,32 @@
+# Render Blueprint — free web service. Dashboard → New → Blueprint → pick this repo.
+# Database: create a free Neon Postgres and paste its URL into DATABASE_URL.
+# Email: Render's free tier blocks SMTP, so use BREVO_API_KEY + MAIL_FROM.
+services:
+  - type: web
+    name: itekadeck
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: REQUIRE_2FA
+        value: admins
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: PLATFORM_OWNER_EMAIL
+        sync: false
+      - key: PLATFORM_OWNER_PASSWORD
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

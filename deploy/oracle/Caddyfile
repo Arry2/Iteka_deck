@@ -1,0 +1,9 @@
+# Caddy gets and renews a free Let's Encrypt certificate automatically and
+# redirects http:// to https://. Replace the domain (e.g. yourshop.duckdns.org).
+{$ITEKADECK_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+	request_body {
+		max_size 10MB
+	}
+}

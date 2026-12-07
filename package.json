@@ -1,0 +1,52 @@
+{
+  "name": "itekadeck",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint",
+    "db:ddl": "bash scripts/generate-ddl.sh",
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "test:security": "node scripts/security-test.mjs",
+    "test:fleet": "node scripts/fleet-shop-test.mjs",
+    "test:platform": "node scripts/platform-test.mjs",
+    "test:notify": "node scripts/notify-test.mjs",
+    "reset-passwords": "node scripts/reset-passwords.mjs",
+    "remove-non-demo": "node scripts/remove-non-demo.mjs",
+    "test:owner": "node scripts/owner-test.mjs"
+  },
+  "dependencies": {
+    "@types/nodemailer": "^8.0.2",
+    "dotenv": "17.3.1",
+    "drizzle-orm": "0.45.2",
+    "mysql2": "^3.24.6",
+    "next": "16.5.0",
+    "nodemailer": "^10.2.1",
+    "pg": "8.20.0",
+    "qrcode": "^1.5.4",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.17",
+    "@types/node": "22.19.15",
+    "@types/pg": "8.18.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "drizzle-kit": "0.31.11",
+    "eslint": "9.39.4",
+    "eslint-config-next": "16.5.0",
+    "postcss": "8.5.34",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3"
+  },
+  "version": "2.9.0",
+  "description": "Itekadeck — multi-tenant sales, inventory and team management (Next.js + MySQL/PostgreSQL).",
+  "engines": {
+    "node": ">=20.9"
+  }
+}

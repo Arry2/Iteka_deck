@@ -1,0 +1,842 @@
+"use client";
+
+import { PoweredBy, telHref } from "@/components/support";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { PublicProduct, PublicVehicle, Storefront } from "@/lib/shop";
+import { formatDate, formatMoney, formatNumber, fromZonedInput, startOfZonedDay, toZonedInput } from "@/lib/format";
+import { Field, inputClass, Modal, SearchInput, Spinner, useToast } from "@/components/ui";
+import { LiquidBackground } from "@/components/liquid";
+import { VEHICLE_TYPE_LABELS, VehicleArt } from "@/components/vehicle-art";
+import { brandStyle, StoreHeader, useShopper, type Shopper } from "./store-chrome";
+
+/* ---------------- Fallback artwork when a product has no photo ---------------- */
+const CATEGORY_ART: Array<[RegExp, string, string]> = [
+  [/audio|sound|speaker|headphone/i, "🎧", "from-violet-500 to-fuchsia-500"],
+  [/comput|laptop|pc|it\b/i, "💻", "from-sky-500 to-indigo-500"],
+  [/photo|camera|video/i, "📷", "from-amber-400 to-rose-500"],
+  [/wear|watch/i, "⌚", "from-emerald-400 to-teal-500"],
+  [/office|stationery|print/i, "🖨️", "from-slate-500 to-slate-700"],
+  [/home|kitchen|appliance/i, "🏠", "from-orange-400 to-amber-500"],
+  [/outdoor|camp|garden/i, "⛺", "from-lime-500 to-emerald-600"],
+  [/power|solar|generator|battery|energy/i, "🔋", "from-yellow-400 to-orange-500"],
+  [/tool|hardware|construct/i, "🛠️", "from-zinc-500 to-stone-700"],
+  [/network|router|wifi/i, "📡", "from-cyan-500 to-blue-600"],
+  [/display|monitor|screen|tv/i, "🖥️", "from-indigo-500 to-blue-600"],
+  [/access|cable|charger/i, "🔌", "from-pink-500 to-rose-500"],
+];
+function artFor(category: string): [string, string] {
+  const hit = CATEGORY_ART.find(([re]) => re.test(category));
+  return hit ? [hit[1], hit[2]] : ["📦", "from-indigo-500 to-violet-500"];
+}
+const percentOff = (regular: number, now: number) => Math.round((1 - now / regular) * 100);
+
+type CartLine = { id: number; qty: number };
+// Pick-up and return times are the company's local time, whatever zone the customer's phone is in.
+const toLocalInput = (d: Date) => toZonedInput(d);
+
+function ProductArt({ product, className = "" }: { product: PublicProduct; className?: string }) {
+  const [emoji, gradient] = artFor(product.category);
+  return product.photos[0] ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={product.photos[0]} alt={product.name} loading="lazy" className={`size-full object-cover ${className}`} />
+  ) : (
+    <div className={`relative flex size-full items-center justify-center bg-gradient-to-br ${gradient}`}>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgb(255_255_255/0.45),transparent_55%)]" />
+      <span className={`relative text-6xl drop-shadow-xl ${className}`}>{emoji}</span>
+    </div>
+  );
+}
+
+function Gallery({ photos, alt, fallback }: { photos: string[]; alt: string; fallback: React.ReactNode }) {
+  const [i, setI] = useState(0);
+  if (!photos.length) return <>{fallback}</>;
+  return (
+    <div>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img key={photos[i]} src={photos[i]} alt={alt} className="animate-fade-in size-full object-cover" />
+        {photos.length > 1 ? (
+          <>
+            <button type="button" aria-label="Previous photo" onClick={() => setI((i - 1 + photos.length) % photos.length)} className="press absolute top-1/2 left-2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-lg shadow">‹</button>
+            <button type="button" aria-label="Next photo" onClick={() => setI((i + 1) % photos.length)} className="press absolute top-1/2 right-2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-lg shadow">›</button>
+          </>
+        ) : null}
+      </div>
+      {photos.length > 1 ? (
+        <div className="mt-2 flex gap-2 overflow-x-auto">
+          {photos.map((p, n) => (
+            <button key={p} type="button" onClick={() => setI(n)} className={`size-14 shrink-0 overflow-hidden rounded-lg ring-2 transition ${n === i ? "ring-[var(--brand)]" : "ring-transparent opacity-70 hover:opacity-100"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p} alt="" className="size-full object-cover" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Price({ now, regular, money, big = false }: { now: number; regular: number; money: (c: number) => string; big?: boolean }) {
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2">
+      <span className={`${big ? "text-2xl" : "text-lg"} font-black tracking-tight ${now < regular ? "text-rose-600" : "text-slate-900"}`}>{money(now)}</span>
+      {now < regular ? <span className="text-sm text-slate-400 line-through">{money(regular)}</span> : null}
+    </span>
+  );
+}
+
+export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: Storefront; products: PublicProduct[]; vehicles: PublicVehicle[] }) {
+  // A section with nothing in it is hidden rather than shown empty.
+  const shop = { ...rawShop, shopEnabled: rawShop.shopEnabled && products.length > 0, rentalsEnabled: rawShop.rentalsEnabled && (vehicles.length > 0 || !rawShop.shopEnabled) };
+  const currency = shop.org.currency;
+  const money = (cents: number) => formatMoney(cents, currency);
+  const toast = useToast();
+  const storageKey = `itekadeck-cart:${shop.org.slug}`;
+  const [shopper] = useShopper(shop.org.slug);
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [bump, setBump] = useState(0);
+  const [added, setAdded] = useState<number | null>(null);
+  const [category, setCategory] = useState("All");
+  const [query, setQuery] = useState("");
+  const [step, setStep] = useState<"cart" | "checkout" | "done">("cart");
+  const [placing, setPlacing] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const [placed, setPlaced] = useState<{ reference: string; totalCents: number } | null>(null);
+  const [form, setForm] = useState({ name: "", phone: "", email: "", fulfilment: "delivery", address: "", payment: "cash", note: "", website: "" });
+  const [codeInput, setCodeInput] = useState("");
+  const [discount, setDiscount] = useState<{ code: string; discountCents: number } | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [checkingCode, setCheckingCode] = useState(false);
+  const [hire, setHire] = useState<PublicVehicle | null>(null);
+  const [viewing, setViewing] = useState<PublicProduct | null>(null);
+
+  // Restore / persist the cart for this shop (storage can be unavailable — that's fine).
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]") as CartLine[];
+      const valid = saved.filter((l) => products.some((p) => p.id === l.id && p.inStock));
+      if (valid.length) window.requestAnimationFrame(() => setCart(valid));
+    } catch {
+      /* ignore */
+    }
+  }, [storageKey, products]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(cart));
+    } catch {
+      /* ignore */
+    }
+  }, [cart, storageKey]);
+  // Signed-in customers don't retype their details.
+  useEffect(() => {
+    if (!shopper) return;
+    window.requestAnimationFrame(() =>
+      setForm((f) => ({ ...f, name: f.name || shopper.name, phone: f.phone || shopper.phone || "", email: f.email || shopper.email, address: f.address || shopper.address || "" })),
+    );
+  }, [shopper]);
+
+  const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+  const categories = useMemo(() => ["All", ...Array.from(new Set(products.map((p) => p.category)))], [products]);
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return products.filter((p) => (category === "All" || p.category === category) && (!q || [p.name, p.category, p.description ?? ""].some((f) => f.toLowerCase().includes(q))));
+  }, [products, category, query]);
+  const onSale = products.filter((p) => p.priceCents < p.regularPriceCents);
+
+  const lines = cart.map((l) => ({ ...l, product: byId.get(l.id)! })).filter((l) => l.product);
+  const count = lines.reduce((s, l) => s + l.qty, 0);
+  const subtotal = lines.reduce((s, l) => s + l.qty * l.product.priceCents, 0);
+  const discountCents = discount ? Math.min(discount.discountCents, subtotal) : 0;
+  const tax = Math.round(((subtotal - discountCents) * shop.taxRate) / 10000);
+
+  function add(p: PublicProduct, qty = 1) {
+    setCart((c) => {
+      const existing = c.find((l) => l.id === p.id);
+      if (existing && existing.qty >= p.maxQty) {
+        toast.push({ title: `Only ${p.maxQty} available`, tone: "info" });
+        return c;
+      }
+      const next = Math.min(p.maxQty, (existing?.qty ?? 0) + qty);
+      return existing ? c.map((l) => (l.id === p.id ? { ...l, qty: next } : l)) : [...c, { id: p.id, qty: next }];
+    });
+    setDiscount(null);
+    setBump((b) => b + 1);
+    setAdded(p.id);
+    window.setTimeout(() => setAdded((a) => (a === p.id ? null : a)), 1200);
+  }
+  function setQty(id: number, qty: number) {
+    const p = byId.get(id);
+    setDiscount(null);
+    setCart((c) => (qty <= 0 ? c.filter((l) => l.id !== id) : c.map((l) => (l.id === id ? { ...l, qty: Math.min(qty, p?.maxQty ?? qty) } : l))));
+  }
+
+  async function applyCode() {
+    setCodeError(null);
+    setCheckingCode(true);
+    try {
+      const res = await fetch(`/api/shop/${shop.org.slug}/discount`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: codeInput, items: lines.map((l) => ({ productId: l.id, quantity: l.qty })) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "That code isn't valid.");
+      setDiscount({ code: data.code, discountCents: data.discountCents });
+    } catch (e) {
+      setDiscount(null);
+      setCodeError(e instanceof Error ? e.message : "That code isn't valid.");
+    } finally {
+      setCheckingCode(false);
+    }
+  }
+
+  async function placeOrder() {
+    setOrderError(null);
+    setPlacing(true);
+    try {
+      const res = await fetch(`/api/shop/${shop.org.slug}/order`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...form, code: discount?.code, items: lines.map((l) => ({ productId: l.id, quantity: l.qty })) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not place the order.");
+      setPlaced(data);
+      setCart([]);
+      setDiscount(null);
+      setCodeInput("");
+      setStep("done");
+    } catch (e) {
+      setOrderError(e instanceof Error ? e.message : "Could not place the order.");
+    } finally {
+      setPlacing(false);
+    }
+  }
+
+  const heroVehicle = vehicles[Math.min(1, vehicles.length - 1)];
+  const defaultHeadline = shop.shopEnabled && shop.rentalsEnabled ? ["Equipment to buy.", "Vehicles to hire."] : shop.rentalsEnabled ? ["Hire the right vehicle,", "ready when you are."] : ["Quality products,", "delivered to you."];
+  const headline = shop.headline ? [shop.headline, ""] : defaultHeadline;
+
+  return (
+    <div className="min-h-screen" style={brandStyle(shop)}>
+      <LiquidBackground />
+      <StoreHeader
+        shop={shop}
+        shopper={shopper}
+        nav={
+          <>
+            {shop.shopEnabled ? <a href="#equipment" className="rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900">Shop</a> : null}
+            {shop.rentalsEnabled ? <a href="#hire" className="rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900">Vehicle hire</a> : null}
+            {shop.about ? <a href="#about" className="rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900">About</a> : null}
+            <a href="#contact" className="rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900">Contact</a>
+          </>
+        }
+        right={
+          shop.shopEnabled ? (
+            <button type="button" onClick={() => { setStep("cart"); setCartOpen(true); }} className="brand-btn relative" aria-label={`Cart, ${count} items`}>
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 4h2l2.4 11h10.4L20 8H6.2M9.5 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm9 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z" />
+              </svg>
+              <span className="hidden sm:inline">Cart</span>
+              {count > 0 ? (
+                <span key={bump} className="cart-bump absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-black text-white shadow-lg ring-2 ring-white">{count}</span>
+              ) : null}
+            </button>
+          ) : shop.phone ? (
+            <a href={telHref(shop.phone)} className="brand-btn">Call us</a>
+          ) : null
+        }
+      />
+
+      {/* Hero */}
+      <section id="top" className="relative overflow-hidden">
+        <div className="brand-hero-glow pointer-events-none absolute inset-0" aria-hidden />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.2fr_1fr] md:py-20">
+          <div data-reveal>
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-xs font-semibold shadow-sm ring-1 ring-white backdrop-blur">
+              <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+              <span className="brand-text">{shop.shopEnabled ? `Open for orders${shop.rentalsEnabled ? " & bookings" : ""}` : "Taking bookings"}</span>
+            </span>
+            <h1 className="mt-5 text-4xl leading-[1.05] font-black tracking-tight text-slate-900 sm:text-5xl">
+              {headline[1] ? (
+                <>
+                  {headline[0]}
+                  <br />
+                  <span className="brand-gradient-text">{headline[1]}</span>
+                </>
+              ) : (
+                <span className="brand-gradient-text">{headline[0]}</span>
+              )}
+            </h1>
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-600">{shop.tagline ?? `Order online from ${shop.org.name}. We confirm every order by phone.`}</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              {shop.shopEnabled ? <a href="#equipment" className="brand-btn px-5 py-3 text-base">Shop now</a> : null}
+              {shop.rentalsEnabled ? (
+                <a href="#hire" className={shop.shopEnabled ? "press inline-flex items-center rounded-lg bg-white/70 px-5 py-3 text-base font-semibold text-slate-800 shadow-sm ring-1 ring-white backdrop-blur hover:bg-white" : "brand-btn px-5 py-3 text-base"}>
+                  Hire a vehicle
+                </a>
+              ) : null}
+            </div>
+            <div className="mt-7 flex flex-wrap gap-2 text-xs font-medium text-slate-600">
+              {["Pay on delivery or mobile money", "Confirmed by phone", shop.rentalsEnabled ? "With or without a driver" : "Track orders in your account"].map((t) => (
+                <span key={t} className="rounded-full bg-white/60 px-3 py-1 ring-1 ring-white backdrop-blur">✓ {t}</span>
+              ))}
+            </div>
+          </div>
+          <div className="relative hidden h-80 md:block" data-reveal>
+            {shop.rentalsEnabled && heroVehicle ? (
+              <div className="float-slow glass absolute inset-x-6 top-10 overflow-hidden rounded-3xl p-4">
+                {heroVehicle.photos[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={heroVehicle.photos[0]} alt="" className="h-40 w-full rounded-2xl object-cover" />
+                ) : (
+                  <VehicleArt type={heroVehicle.type} color={heroVehicle.color} className="h-40 w-full" />
+                )}
+                <p className="mt-2 font-bold text-slate-900">{heroVehicle.name}</p>
+                <p className="text-sm text-slate-500">from {money(heroVehicle.dailyRateCents)} / day</p>
+              </div>
+            ) : null}
+            {shop.shopEnabled
+              ? products.slice(0, shop.rentalsEnabled ? 2 : 3).map((p, i) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setViewing(p)}
+                    className={`glass absolute flex items-center gap-3 rounded-2xl p-3 text-left ${i === 0 ? "float-a top-0 right-0" : i === 1 ? "float-b bottom-6 left-0" : "float-c right-6 bottom-0"}`}
+                  >
+                    <span className="size-12 overflow-hidden rounded-xl shadow-lg">
+                      <ProductArt product={p} className="!text-2xl" />
+                    </span>
+                    <span>
+                      <span className="block max-w-40 truncate text-sm font-bold text-slate-900">{p.name}</span>
+                      <span className="brand-text block text-xs font-semibold">{money(p.priceCents)}</span>
+                    </span>
+                  </button>
+                ))
+              : null}
+          </div>
+        </div>
+      </section>
+
+      {/* Deals strip */}
+      {shop.shopEnabled && onSale.length ? (
+        <section className="mx-auto max-w-6xl px-4 sm:px-6" data-reveal>
+          <div className="glass flex items-center gap-4 overflow-x-auto rounded-2xl p-3">
+            <span className="shrink-0 rounded-xl bg-rose-500 px-3 py-2 text-xs font-black tracking-wide text-white uppercase shadow">Deals</span>
+            {onSale.map((p) => (
+              <button key={p.id} type="button" onClick={() => setViewing(p)} className="press flex shrink-0 items-center gap-2 rounded-xl bg-white/70 px-3 py-1.5 text-left ring-1 ring-white">
+                <span className="text-sm font-semibold text-slate-800">{p.name}</span>
+                <span className="rounded-md bg-rose-100 px-1.5 py-0.5 text-[11px] font-black text-rose-600">-{percentOff(p.regularPriceCents, p.priceCents)}%</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Products */}
+      {shop.shopEnabled ? (
+        <section id="equipment" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6">
+          <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="brand-text text-xs font-bold tracking-widest uppercase">Shop</p>
+              <h2 className="mt-1 text-3xl font-black tracking-tight text-slate-900">Our products</h2>
+            </div>
+            <SearchInput value={query} onChange={setQuery} placeholder="Search products…" className="w-full sm:w-72" />
+          </div>
+          <div data-reveal className="mt-5 flex flex-wrap gap-1.5">
+            {categories.map((c) => (
+              <button key={c} type="button" onClick={() => setCategory(c)} className={`press rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${category === c ? "brand-chip-on" : "bg-white/60 text-slate-600 ring-1 ring-white backdrop-blur hover:bg-white"}`}>
+                {c}
+              </button>
+            ))}
+          </div>
+          {shown.length === 0 ? (
+            <p className="glass mt-6 rounded-2xl p-10 text-center text-sm text-slate-500">Nothing matches your search.</p>
+          ) : (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {shown.map((p) => {
+                const inCart = cart.find((l) => l.id === p.id)?.qty ?? 0;
+                const sale = p.priceCents < p.regularPriceCents;
+                return (
+                  <article key={p.id} data-reveal className="glass glass-hover group flex flex-col overflow-hidden rounded-3xl">
+                    <button type="button" onClick={() => setViewing(p)} className="relative h-44 overflow-hidden text-left" aria-label={`View ${p.name}`}>
+                      <ProductArt product={p} className="transition-transform duration-500 ease-out group-hover:scale-110" />
+                      <span className="absolute top-3 left-3 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 shadow">{p.category}</span>
+                      {!p.inStock ? (
+                        <span className="absolute top-3 right-3 rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[11px] font-bold text-white">Sold out</span>
+                      ) : sale ? (
+                        <span className="absolute top-3 right-3 rounded-full bg-rose-500 px-2.5 py-0.5 text-[11px] font-black text-white shadow">-{percentOff(p.regularPriceCents, p.priceCents)}%</span>
+                      ) : p.left ? (
+                        <span className="absolute top-3 right-3 rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold text-white shadow">Only {p.left} left</span>
+                      ) : null}
+                      {p.photos.length > 1 ? <span className="absolute right-3 bottom-3 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-bold text-white">📷 {p.photos.length}</span> : null}
+                    </button>
+                    <div className="flex flex-1 flex-col p-4">
+                      <h3 className="font-bold text-slate-900">{p.name}</h3>
+                      {p.description ? <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">{p.description}</p> : null}
+                      <div className="mt-auto flex items-end justify-between gap-2 pt-4">
+                        <div>
+                          <Price now={p.priceCents} regular={p.regularPriceCents} money={money} />
+                          <p className="text-[11px] text-slate-400">{sale && p.saleEndsAt ? `Sale ends ${formatDate(p.saleEndsAt)}` : `per ${p.unit}`}</p>
+                        </div>
+                        <button type="button" disabled={!p.inStock} onClick={() => add(p)} className={`brand-btn px-3 py-2 text-xs ${added === p.id ? "!bg-emerald-500 !bg-none" : ""}`}>
+                          {added === p.id ? "Added ✓" : inCart ? `In cart (${inCart}) +` : "Add to cart"}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {/* Vehicle hire */}
+      {shop.rentalsEnabled ? (
+        <section id="hire" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6">
+          <div data-reveal>
+            <p className="brand-text text-xs font-bold tracking-widest uppercase">Hire</p>
+            <h2 className="mt-1 text-3xl font-black tracking-tight text-slate-900">Cars, vans & trucks</h2>
+            <p className="mt-1.5 text-sm text-slate-500">Pick your dates to see the price and availability instantly. We call you to confirm.</p>
+          </div>
+          {vehicles.length === 0 ? (
+            <p className="glass mt-6 rounded-2xl p-10 text-center text-sm text-slate-500">All vehicles are currently booked — call us for options.</p>
+          ) : (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {vehicles.map((v) => (
+                <article key={v.id} data-reveal className="glass glass-hover group flex flex-col overflow-hidden rounded-3xl">
+                  <button type="button" onClick={() => setHire(v)} className="relative h-44 overflow-hidden bg-gradient-to-br from-sky-50 via-white to-indigo-100 text-left">
+                    {v.photos[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={v.photos[0]} alt={v.name} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
+                    ) : (
+                      <>
+                        <div className="road-lines absolute inset-x-0 bottom-3 h-1" aria-hidden />
+                        <VehicleArt type={v.type} color={v.color} className="absolute inset-x-5 bottom-3 h-32 w-[calc(100%-2.5rem)] transition-transform duration-700 ease-out group-hover:translate-x-3" />
+                      </>
+                    )}
+                    <span className="absolute top-3 left-3 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 shadow">{VEHICLE_TYPE_LABELS[v.type] ?? v.type}</span>
+                    {v.dailyRateCents < v.regularDailyRateCents ? (
+                      <span className="absolute top-3 right-3 rounded-full bg-rose-500 px-2.5 py-0.5 text-[11px] font-black text-white shadow">-{percentOff(v.regularDailyRateCents, v.dailyRateCents)}% online</span>
+                    ) : null}
+                  </button>
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="text-lg font-bold text-slate-900">{v.name}</h3>
+                    <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-600">
+                      {[v.year, v.seats ? `${v.seats} seats` : null, v.capacityKg ? `${formatNumber(v.capacityKg / 1000)} t` : null, v.transmission, v.fuel].filter(Boolean).map((t) => (
+                        <span key={String(t)} className="rounded-md bg-white/70 px-2 py-0.5 ring-1 ring-slate-200">{t}</span>
+                      ))}
+                    </div>
+                    <div className="mt-auto flex items-end justify-between gap-2 pt-5">
+                      <div>
+                        <Price now={v.dailyRateCents} regular={v.regularDailyRateCents} money={money} />
+                        <p className="text-[11px] text-slate-400">per day{v.driverDailyCents ? ` · driver +${money(v.driverDailyCents)}` : ""}</p>
+                      </div>
+                      <button type="button" className="brand-btn px-4 py-2" onClick={() => setHire(v)}>Check dates</button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {/* About */}
+      {shop.about ? (
+        <section id="about" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-6 sm:px-6">
+          <div data-reveal className="glass rounded-3xl p-6 sm:p-8">
+            <p className="brand-text text-xs font-bold tracking-widest uppercase">About us</p>
+            <p className="mt-3 max-w-3xl text-base leading-relaxed whitespace-pre-line text-slate-700">{shop.about}</p>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Contact */}
+      <footer id="contact" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-6 pb-16 sm:px-6">
+        <div data-reveal className="glass grid gap-6 rounded-3xl p-6 sm:grid-cols-3 sm:p-8">
+          <div>
+            <p className="text-lg font-black text-slate-900">{shop.org.name}</p>
+            <p className="mt-1 text-sm text-slate-500">{shop.address ?? ""}</p>
+          </div>
+          <div className="text-sm">
+            {shop.phone ? <a href={telHref(shop.phone)} className="block font-semibold text-slate-900 hover:underline">📞 {shop.phone}</a> : null}
+            {shop.email ? <a href={`mailto:${shop.email}`} className="mt-1 block text-slate-600 hover:underline">✉️ {shop.email}</a> : null}
+            <Link href={`/shop/${shop.org.slug}/account`} className="brand-text mt-2 block font-semibold hover:underline">{shopper ? "My account" : "Create an account / sign in"}</Link>
+          </div>
+          <p className="text-xs text-slate-400 sm:text-right">
+            Orders are confirmed by phone before delivery.
+            <br />
+            <PoweredBy className="text-slate-500" />
+          </p>
+        </div>
+      </footer>
+
+      {/* Product detail */}
+      {viewing ? (
+        <Modal open onClose={() => setViewing(null)} title={viewing.name} description={viewing.category} width="max-w-2xl">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Gallery photos={viewing.photos} alt={viewing.name} fallback={<div className="aspect-[4/3] overflow-hidden rounded-2xl"><ProductArt product={viewing} /></div>} />
+            <div className="flex flex-col">
+              <Price now={viewing.priceCents} regular={viewing.regularPriceCents} money={money} big />
+              {viewing.priceCents < viewing.regularPriceCents && viewing.saleEndsAt ? <p className="mt-1 text-xs font-semibold text-rose-600">Sale ends {formatDate(viewing.saleEndsAt)}</p> : null}
+              <p className={`mt-2 text-xs font-semibold ${viewing.inStock ? "text-emerald-600" : "text-slate-500"}`}>{viewing.inStock ? (viewing.left ? `Only ${viewing.left} left` : "In stock") : "Sold out"}</p>
+              {viewing.description ? <p className="mt-4 text-sm leading-relaxed whitespace-pre-line text-slate-600">{viewing.description}</p> : null}
+              <button
+                type="button"
+                disabled={!viewing.inStock}
+                onClick={() => { add(viewing); setViewing(null); }}
+                className="brand-btn mt-auto w-full py-3 text-base"
+              >
+                Add to cart
+              </button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+
+      {/* Cart drawer */}
+      {cartOpen ? (
+        <div className="fixed inset-0 z-50">
+          <div className="animate-fade-in absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={() => setCartOpen(false)} />
+          <aside className="drawer-right glass glass-strong absolute inset-y-0 right-0 flex w-full max-w-md flex-col shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/60 px-5 py-4">
+              <div>
+                <h2 className="text-lg font-black tracking-tight text-slate-900">{step === "done" ? "Order placed" : step === "checkout" ? "Checkout" : "Your cart"}</h2>
+                {step === "cart" ? <p className="text-xs text-slate-500">{count} item{count === 1 ? "" : "s"}</p> : null}
+              </div>
+              <button type="button" className="rounded-lg p-2 text-slate-500 transition hover:bg-white/70" onClick={() => setCartOpen(false)} aria-label="Close">✕</button>
+            </div>
+
+            {step === "done" && placed ? (
+              <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+                <div className="success-pop flex size-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-4xl text-white shadow-xl shadow-emerald-500/40">✓</div>
+                <h3 className="mt-6 text-xl font-black tracking-tight text-slate-900">Thank you, {form.name.split(" ")[0]}!</h3>
+                <p className="mt-2 text-sm text-slate-600">Order <span className="font-mono font-bold">{placed.reference}</span> · {money(placed.totalCents)}</p>
+                <p className="mt-3 text-sm text-slate-500">{shop.org.name} will call you on <strong>{form.phone}</strong> to confirm {form.fulfilment === "delivery" ? "delivery" : "pick-up"}.</p>
+                {shopper ? (
+                  <Link href={`/shop/${shop.org.slug}/account`} className="brand-btn mt-8">Track it in My account</Link>
+                ) : (
+                  <Link href={`/shop/${shop.org.slug}/account`} className="brand-text mt-6 text-sm font-semibold underline">Create an account to track future orders</Link>
+                )}
+                <button type="button" className="mt-3 text-sm font-semibold text-slate-500" onClick={() => setCartOpen(false)}>Continue shopping</button>
+              </div>
+            ) : lines.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
+                <span className="text-5xl">🛒</span>
+                <p className="font-semibold text-slate-900">Your cart is empty</p>
+                <button type="button" className="press rounded-lg bg-white/70 px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-white" onClick={() => setCartOpen(false)}>Browse products</button>
+              </div>
+            ) : step === "cart" ? (
+              <>
+                <ul className="rows-enter flex-1 space-y-2 overflow-y-auto p-4">
+                  {lines.map((l) => (
+                    <li key={l.id} className="flex items-center gap-3 rounded-2xl bg-white/70 p-3 ring-1 ring-white">
+                      <span className="size-12 shrink-0 overflow-hidden rounded-xl"><ProductArt product={l.product} className="!text-xl" /></span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-slate-900">{l.product.name}</p>
+                        <Price now={l.product.priceCents} regular={l.product.regularPriceCents} money={(c) => formatMoney(c, currency)} />
+                      </div>
+                      <div className="flex items-center rounded-full bg-slate-900/5">
+                        <button type="button" className="press size-8 rounded-full text-lg font-bold text-slate-600 hover:bg-white" onClick={() => setQty(l.id, l.qty - 1)} aria-label="Less">−</button>
+                        <span className="w-6 text-center text-sm font-bold">{l.qty}</span>
+                        <button type="button" className="press size-8 rounded-full text-lg font-bold text-slate-600 hover:bg-white" onClick={() => setQty(l.id, l.qty + 1)} aria-label="More">+</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="space-y-2 border-t border-white/60 p-5 text-sm">
+                  <div className="flex gap-2">
+                    <input className={`${inputClass} font-mono uppercase`} value={codeInput} onChange={(e) => setCodeInput(e.target.value.toUpperCase())} placeholder="Discount code" aria-label="Discount code" />
+                    <button type="button" className="press shrink-0 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-50" disabled={!codeInput.trim() || checkingCode} onClick={applyCode}>
+                      {checkingCode ? <Spinner className="size-3.5" /> : "Apply"}
+                    </button>
+                  </div>
+                  {codeError ? <p className="text-xs font-medium text-rose-600">{codeError}</p> : null}
+                  <div className="flex justify-between text-slate-600"><span>Subtotal</span><span>{money(subtotal)}</span></div>
+                  {discount ? (
+                    <div className="flex justify-between font-semibold text-emerald-600">
+                      <span>Code {discount.code} <button type="button" className="ml-1 text-xs text-slate-400 underline" onClick={() => setDiscount(null)}>remove</button></span>
+                      <span>−{money(discountCents)}</span>
+                    </div>
+                  ) : null}
+                  {tax ? <div className="flex justify-between text-slate-600"><span>Tax ({(shop.taxRate / 100).toFixed(shop.taxRate % 100 ? 2 : 0)}%)</span><span>{money(tax)}</span></div> : null}
+                  <div className="flex justify-between pt-1 text-lg font-black text-slate-900"><span>Total</span><span>{money(subtotal - discountCents + tax)}</span></div>
+                  <button type="button" className="brand-btn mt-2 w-full py-3 text-base" onClick={() => setStep("checkout")}>Checkout</button>
+                  {!shopper ? (
+                    <p className="text-center text-xs text-slate-500">
+                      <Link href={`/shop/${shop.org.slug}/account`} className="brand-text font-semibold">Sign in</Link> to track your orders — or check out as a guest.
+                    </p>
+                  ) : null}
+                </div>
+              </>
+            ) : (
+              <CheckoutForm
+                shop={shop}
+                shopper={shopper ?? null}
+                form={form}
+                setForm={setForm}
+                total={money(subtotal - discountCents + tax)}
+                placing={placing}
+                error={orderError}
+                onBack={() => setStep("cart")}
+                onSubmit={placeOrder}
+              />
+            )}
+          </aside>
+        </div>
+      ) : null}
+
+      {hire ? <HireModal shop={shop} vehicle={hire} shopper={shopper ?? null} onClose={() => setHire(null)} /> : null}
+    </div>
+  );
+}
+
+type FormState = { name: string; phone: string; email: string; fulfilment: string; address: string; payment: string; note: string; website: string };
+
+function CheckoutForm({
+  shop,
+  shopper,
+  form,
+  setForm,
+  total,
+  placing,
+  error,
+  onBack,
+  onSubmit,
+}: {
+  shop: Storefront;
+  shopper: Shopper | null;
+  form: FormState;
+  setForm: React.Dispatch<React.SetStateAction<FormState>>;
+  total: string;
+  placing: boolean;
+  error: string | null;
+  onBack: () => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <form className="flex flex-1 flex-col overflow-hidden" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
+      <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        {shopper ? <p className="brand-soft rounded-xl px-3 py-2 text-xs text-slate-700">Signed in as <strong>{shopper.email}</strong> — this order will appear in your account.</p> : null}
+        <Field label="Full name">
+          <input required className={inputClass} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} autoComplete="name" />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Phone">
+            <input required type="tel" className={inputClass} value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} autoComplete="tel" placeholder="+250 7…" />
+          </Field>
+          <Field label="Email" hint="optional">
+            <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} autoComplete="email" />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-900/5 p-1">
+          {[["delivery", "🚚 Delivery"], ["pickup", "🏬 Pick up"]].map(([key, label]) => (
+            <button key={key} type="button" onClick={() => setForm((f) => ({ ...f, fulfilment: key }))} className={`press rounded-lg py-2 text-sm font-semibold transition ${form.fulfilment === key ? "bg-white text-slate-900 shadow" : "text-slate-500"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {form.fulfilment === "delivery" ? (
+          <Field label="Delivery address">
+            <textarea required className={`${inputClass} min-h-16`} value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} autoComplete="street-address" />
+          </Field>
+        ) : (
+          <p className="rounded-xl bg-white/60 p-3 text-xs text-slate-600 ring-1 ring-white">Pick up from: {shop.address ?? shop.org.name}</p>
+        )}
+        <Field label="Payment">
+          <div className="grid gap-2">
+            {[
+              ["cash", `Pay on ${form.fulfilment === "delivery" ? "delivery" : "pick-up"} (cash)`],
+              ["mobile_money", "Mobile money (we send a request when we confirm)"],
+            ].map(([key, label]) => (
+              <label key={key} className={`flex cursor-pointer items-center gap-3 rounded-xl p-3 text-sm ring-1 transition ${form.payment === key ? "brand-ring-on ring-transparent" : "bg-white/60 ring-white"}`}>
+                <input type="radio" name="payment" style={{ accentColor: "var(--brand)" }} checked={form.payment === key} onChange={() => setForm((f) => ({ ...f, payment: key }))} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </Field>
+        <Field label="Note" hint="optional">
+          <input className={inputClass} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} placeholder="Landmark, preferred time…" />
+        </Field>
+        {/* Honeypot: hidden from people, irresistible to bots */}
+        <input tabIndex={-1} autoComplete="off" className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden value={form.website} onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))} name="website" />
+        {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p> : null}
+      </div>
+      <div className="border-t border-white/60 p-5">
+        <div className="mb-3 flex justify-between text-lg font-black text-slate-900"><span>Total</span><span>{total}</span></div>
+        <div className="flex gap-2">
+          <button type="button" className="press rounded-lg bg-white/70 px-4 font-semibold text-slate-700 ring-1 ring-white" onClick={onBack}>Back</button>
+          <button type="submit" className="brand-btn flex-1 py-3 text-base" disabled={placing}>
+            {placing ? <Spinner /> : null}
+            Place order
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function HireModal({ shop, vehicle, shopper, onClose }: { shop: Storefront; vehicle: PublicVehicle; shopper: Shopper | null; onClose: () => void }) {
+  const money = (cents: number) => formatMoney(cents, shop.org.currency);
+  const [form, setForm] = useState(() => {
+    // Tomorrow at 09:00 in the company's time zone.
+    const start = new Date(startOfZonedDay(startOfZonedDay(Date.now()) + 26 * 3600000) + 9 * 3600000);
+    return {
+      startAt: toLocalInput(start),
+      endAt: toLocalInput(new Date(start.getTime() + 2 * 86400000)),
+      withDriver: false,
+      pickupLocation: "",
+      name: shopper?.name ?? "",
+      phone: shopper?.phone ?? "",
+      email: shopper?.email ?? "",
+      note: "",
+      code: "",
+      website: "",
+    };
+  });
+  const [appliedCode, setAppliedCode] = useState("");
+  const [quote, setQuote] = useState<{ available: boolean; quote: { days: number; totalCents: number; driverCents: number; discountCents: number; depositCents: number }; code: string | null; codeError: string | null } | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<{ reference: string; totalCents: number } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const qs = new URLSearchParams({
+          vehicleId: String(vehicle.id),
+          start: fromZonedInput(form.startAt).toISOString(),
+          end: fromZonedInput(form.endAt).toISOString(),
+          withDriver: String(form.withDriver),
+          ...(appliedCode ? { code: appliedCode } : {}),
+        });
+        const res = await fetch(`/api/shop/${shop.org.slug}/quote?${qs}`, { signal: controller.signal });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? "Couldn't check these dates.");
+        setQuote(data);
+        setQuoteError(null);
+      } catch (e) {
+        if ((e as Error).name !== "AbortError") {
+          setQuote(null);
+          setQuoteError((e as Error).message);
+        }
+      }
+    }, 300);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [form.startAt, form.endAt, form.withDriver, appliedCode, vehicle.id, shop.org.slug]);
+
+  async function submit() {
+    setError(null);
+    setSending(true);
+    try {
+      const res = await fetch(`/api/shop/${shop.org.slug}/booking`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...form, code: quote?.code ?? undefined, vehicleId: vehicle.id, startAt: fromZonedInput(form.startAt).toISOString(), endAt: fromZonedInput(form.endAt).toISOString() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't send the request.");
+      setDone(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't send the request.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={done ? "Request sent" : `Hire ${vehicle.name}`}
+      description={done ? undefined : `${money(vehicle.dailyRateCents)} per day${vehicle.depositCents ? ` · deposit ${money(vehicle.depositCents)}` : ""}`}
+      width="max-w-lg"
+      footer={
+        done ? (
+          <button type="button" className="brand-btn" onClick={onClose}>Done</button>
+        ) : (
+          <>
+            <button type="button" className="press rounded-lg bg-white/70 px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200" onClick={onClose}>Cancel</button>
+            <button type="button" className="brand-btn" disabled={sending || !quote?.available || !form.name.trim() || !form.phone.trim()} onClick={submit}>
+              {sending ? <Spinner /> : null}
+              Request booking
+            </button>
+          </>
+        )
+      }
+    >
+      {done ? (
+        <div className="py-6 text-center">
+          <div className="success-pop mx-auto flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-3xl text-white shadow-xl shadow-emerald-500/40">✓</div>
+          <p className="mt-4 font-bold text-slate-900">Booking request <span className="font-mono">{done.reference}</span></p>
+          <p className="mt-1 text-sm text-slate-600">{money(done.totalCents)} · {shop.org.name} will call {form.phone} to confirm.</p>
+          {shopper ? <Link href={`/shop/${shop.org.slug}/account`} className="brand-text mt-3 inline-block text-sm font-semibold underline">Follow it in My account</Link> : null}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <Gallery
+            photos={vehicle.photos}
+            alt={vehicle.name}
+            fallback={<div className="flex items-center justify-center rounded-2xl bg-gradient-to-br from-sky-50 to-indigo-100 p-2"><VehicleArt type={vehicle.type} color={vehicle.color} className="h-24 w-56" /></div>}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Pick-up">
+              <input type="datetime-local" className={inputClass} value={form.startAt} onChange={(e) => setForm((f) => ({ ...f, startAt: e.target.value }))} />
+            </Field>
+            <Field label="Return">
+              <input type="datetime-local" className={inputClass} value={form.endAt} onChange={(e) => setForm((f) => ({ ...f, endAt: e.target.value }))} />
+            </Field>
+          </div>
+          <div className={`flex items-center justify-between rounded-2xl p-4 ring-1 transition-colors ${quoteError || quote?.available === false ? "bg-rose-50/80 ring-rose-200" : quote ? "bg-emerald-50/80 ring-emerald-200" : "bg-white/60 ring-slate-200"}`}>
+            <div>
+              <p className={`text-sm font-semibold ${quoteError || quote?.available === false ? "text-rose-700" : "text-emerald-700"}`}>
+                {quoteError ?? (quote ? (quote.available ? `✓ Available · ${quote.quote.days} day${quote.quote.days === 1 ? "" : "s"}` : "Booked on these dates — try others") : "Checking…")}
+              </p>
+              {quote?.quote.discountCents ? <p className="text-xs font-semibold text-emerald-700">Code {quote.code}: −{money(quote.quote.discountCents)}</p> : null}
+            </div>
+            <p className="text-xl font-black text-slate-900">{quote ? money(quote.quote.totalCents) : "—"}</p>
+          </div>
+          {vehicle.driverDailyCents > 0 ? (
+            <label className="flex items-center gap-3 rounded-xl bg-white/60 p-3 text-sm ring-1 ring-slate-200">
+              <input type="checkbox" className="size-4" style={{ accentColor: "var(--brand)" }} checked={form.withDriver} onChange={(e) => setForm((f) => ({ ...f, withDriver: e.target.checked }))} />
+              <span><span className="font-semibold text-slate-900">Add a driver</span> <span className="text-slate-500">+{money(vehicle.driverDailyCents)} / day</span></span>
+            </label>
+          ) : null}
+          <div>
+            <div className="flex gap-2">
+              <input className={`${inputClass} font-mono uppercase`} value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="Discount code (optional)" aria-label="Discount code" />
+              <button type="button" className="press shrink-0 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-50" disabled={!form.code.trim()} onClick={() => setAppliedCode(form.code.trim())}>Apply</button>
+            </div>
+            {appliedCode && quote?.codeError ? <p className="mt-1 text-xs font-medium text-rose-600">{quote.codeError}</p> : null}
+          </div>
+          <Field label="Pick-up place" hint="optional">
+            <input className={inputClass} value={form.pickupLocation} onChange={(e) => setForm((f) => ({ ...f, pickupLocation: e.target.value }))} placeholder="Our office, airport, your hotel…" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Your name">
+              <input className={inputClass} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} autoComplete="name" />
+            </Field>
+            <Field label="Phone">
+              <input type="tel" className={inputClass} value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} autoComplete="tel" placeholder="+250 7…" />
+            </Field>
+          </div>
+          <Field label="Email" hint="optional">
+            <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} autoComplete="email" />
+          </Field>
+          <input tabIndex={-1} autoComplete="off" className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden value={form.website} onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))} name="website" />
+          {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p> : null}
+        </div>
+      )}
+    </Modal>
+  );
+}

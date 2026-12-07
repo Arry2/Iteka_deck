@@ -1,0 +1,334 @@
+# Changelog
+
+## 2.9.0 — 2026-12-07
+
+### Added
+
+- **Itekadeck contact everywhere.** Support phone **0785193454** and email **itekadeck@gmail.com** on the home page, in every dashboard (settings menu and page footer), in every email, and in `/.well-known/security.txt`. The demo companies use the same contact (existing databases are switched over once, automatically). The platform owner can change the support contact in the admin console.
+- **"Powered by Itekadeck 2026"** on every company website, customer account page, printed invoice and receipt, and every email. Companies can't change or hide it.
+- **Company contact from sign-up.** Sign-up now asks for a phone number; the phone and email used to sign up become the company's contact details (website, invoices). Owners and admins change them any time in Settings → *Company contact details*. Each company only ever sees and edits its own.
+- **Dashboard greeting and clock.** "Good morning / afternoon / evening, Name 👋" with today's date, and a live clock (company time zone) on every dashboard page.
+- **Settings button with Exit.** A ⚙️ button next to the clock opens Settings & profile, Plan & billing (owners/admins), Platform admin (platform owner), the Itekadeck support contact, and **Exit** (sign out).
+- **Platform owner controls** (admin console, platform owner only — company owners can't do any of this):
+  - **Plan prices**: set Pro and Business monthly/yearly prices. The home page, billing pages and payments use them at once. Starter stays free.
+  - **Discounts**: give a company 1–90 % off every paid plan, optionally until a date, with a note. The company sees the old price crossed out and pays the discounted amount. Its owner and admins are notified.
+  - **Pro gifts**: gift Pro (or Business) for 1–24 months to a company on Starter. Gifting again extends it; the owner can end it early. When it ends, the company goes back to Starter automatically (checked hourly and at sign-in) and is notified.
+  - **Ban / Unban** accounts (signed out everywhere at once) and **Delete** accounts. Deleting first shows what happens: a company where they're the only member is deleted with them; a company with other members is handed to its next owner/admin. Platform owners and your own account can't be deleted.
+  - **Delete a company** with all its data (type its name to confirm).
+- `npm run test` suite `scripts/owner-test.mjs` (53 checks).
+
+### Changed — what strangers can see
+
+- **Invoice links no longer show record numbers.** `/invoice/12` is now `/invoice/s_Xk3v…` and a customer's `/account/invoice/7` is `/account/invoice/i_Pq9…`: an unguessable code encrypted with your `AUTH_SECRET`. It hides how many sales or invoices a company has and stops anyone counting through them; changing one character opens nothing. (The pages still check the viewer is allowed — another company can't open it even with the code.) Customer invoice pages only accept the code.
+- **Browser code**: production builds ship no source maps and strip `console` logging, so *View page source* and *Inspect* show only minified code. Server code, database queries and secrets never reach the browser (checked: no `AUTH_SECRET`, `DATABASE_URL`, SQL or encryption code in the browser files).
+- The red "Delete" confirmation buttons showed blank (white on white); they're solid red again.
+
+### Upgrade
+
+Database version 9: on first start the app adds the `platform_settings` table and three discount columns to `organizations` — nothing to run by hand. Keep the same `AUTH_SECRET`: invoice link codes are made from it.
+
+## 2.8.4 — 2026-12-06
+
+Full error check of the whole app (type check, lint, production build, dependency audit, all five test suites on PostgreSQL and MySQL, and every page opened in a browser as each demo account and the demo customer) — no errors found. Fixes and safeguards from the review:
+
+### Added
+
+- **`npm run remove-non-demo`** — deletes everything that isn't demo data: accounts people signed up with, the companies they created (with all their data) and website customer accounts. Shows a preview by default; deletes only with `--confirm`, in one transaction. Always keeps the demo accounts and companies, the demo customer and every platform owner. `--keep email` keeps more accounts (and their companies); `--keep-customers` keeps website customers.
+
+### Changed
+
+- **"Vehicle returned" can't be pressed by accident.** It now asks first ("Mark the Land Cruiser Prado as returned? …") and is no longer a one-click button on the booking list: on-hire rows show **Manage**, which opens the booking. Ending a hire is never a single tap.
+- **Undo start** — a dispatcher who started a hire by mistake (vehicle hasn't left) can put it back to Confirmed. The customer is told in their account.
+- **Re-open hire** — owners and admins can re-open a hire whose return was recorded by mistake, with the same dates and price, as long as no invoice has been issued yet (once invoiced, refund the invoice instead). It's refused if the vehicle has been booked for those days since. The customer is told in their account and can no longer confirm until the real return. Dispatchers can't re-open.
+- The activity log marks these as "start undone" and "re-opened: return recorded by mistake".
+
+### Fixed
+
+- **Friendly "not found" pages.** A mistyped company website address, a website that isn't switched on, or an invoice that isn't the customer's used to show a bare grey "404". They now explain what happened and offer a way back ("My invoices", "Back to the website", "Go to Itekadeck"). Search engines are still told not to list these pages.
+- **Sale prices ended early.** A sale set to end on, say, 10 January stopped at 02:00 that morning (midnight UTC) while the shop still said "Sale ends 10 Jan". A sale end date now means the end of that day in the company's time zone. Sales saved before 2.8.4 keep their old end time until edited.
+- The sale, purchase and sale-end date fields defaulted to — and, when editing, showed — the UTC date, so between midnight and 02:00 in Kigali they showed yesterday. They now use the company's date.
+- "Vehicle already booked" messages showed UTC dates; they now show the company's dates.
+- An invoice can no longer be issued at the same instant a manager re-opens the hire or refunds the order (the order or booking is locked and re-checked while the invoice is written).
+
+## 2.8.3 — 2026-12-05
+
+### Fixed
+
+- **Demo logins that didn't exist.** Demo data is only created on an empty database, so a demo database first set up before 2.6 never got Iteka Logistics — `moses@saledeck.io` and `eric@saledeck.io` failed with "Incorrect email or password" even though the sign-in page offered them. On start, a demo database (one that has Northwind's demo owner) now gets Iteka Logistics with its fleet, bookings, Moses and Eric if they're missing; real databases are never touched.
+- The sign-in and landing pages now offer only demo accounts that exist in the database.
+- `npm run reset-passwords` names any demo accounts missing from the database and says how to add them.
+
+## 2.8.2 — 2026-12-05
+
+### Added
+
+- **`npm run reset-passwords`** — resets passwords straight in the database (Postgres or MySQL, local or hosted with TLS). With no options it puts every demo account (staff and the demo website customer) back to `password123`. `--email` and `--all --confirm` reset real accounts, but only to a strong password you give (12+ characters). Each reset also turns off two-factor sign-in (unless `--keep-2fa`), signs the account out everywhere and clears sign-in lockouts. `--dry-run` previews.
+
+## 2.8.1 — 2026-12-05
+
+### Fixed
+
+- **Hydration warnings** ("A tree hydrated but some attributes of the server rendered HTML didn't match"):
+  - The scroll-reveal animation, which lives in the root layout, could add its `reveal-pending` class to page content before React had hydrated it (pages stream in behind a loading boundary). It now waits for the first page load to settle, only touches elements React has already claimed, and rescans as the rest hydrates. Animations behave exactly as before.
+  - The booking calendar's "now" line used a separate clock reading on the server and in the browser; the server now sends its time with the page.
+- **Dates and times are shown in one business time zone everywhere** (`NEXT_PUBLIC_APP_TIME_ZONE`, default Africa/Kigali). Before, they were formatted in whatever zone the machine used, so a UTC server (e.g. Vercel) and a browser in Kigali could show different times — and the booking calendar could draw different days. Booking times typed in the dashboard or on the booking website now mean the company's local time even if the visitor's phone is set to another zone (daylight-saving aware).
+- Numbers such as stock units use a fixed format (`1,234`) instead of the browser's locale.
+
+### Changed
+
+- The optional reminder time-zone setting is now `NEXT_PUBLIC_APP_TIME_ZONE` (was `APP_TIME_ZONE`), because browsers need it too.
+
+## 2.8.0 — 2026-12-05
+
+### Added — notifications, reminders and invoices
+
+- **Notifications inside the platform.** A bell in every workspace (with unread count) and a Notifications tab in every customer account. Staff hear about new online orders and hire requests, customer cancellations, confirmations, refund requests and fleet deadlines — each person only for their own job (a dispatcher gets bookings, a shop manager gets orders, refunds go to owners/admins).
+- **Status updates on the platform only.** When staff confirm, start, complete or cancel a booking, or mark an order delivered or refunded, the customer sees it in their account (no email).
+- **Cancellations on the platform.** A customer cancelling a booking request notifies the company's staff in-app; staff cancelling notifies the customer in-app. A booking confirmed a moment earlier can no longer be cancelled online (atomic check).
+- **Fleet deadline reminders — email and in-app.** Pick-up within 36 h, return due within 36 h, and overdue vehicles: the renter is emailed and notified in their account; staff get in-app alerts, plus an email for overdue vehicles. Runs every hour on a normal server, once a day on Vercel (`/api/cron/reminders`, protected by `CRON_SECRET`). Each reminder is claimed before sending, so overlapping runs never send one twice.
+- **Customer email confirmation.** New website accounts get a branded confirmation link (48 h, single use, only valid on that company's site). Confirming links earlier guest bookings and orders made with the same email — safe now that ownership is proven. A password-reset link also counts as confirmation.
+- **Invoices on the customer's final confirmation.** When an order is delivered & paid or a vehicle is returned, the customer clicks *I received my order* / *Confirm the hire is complete* and gets the invoice in their account and by email, with a printable page. Staff can issue it themselves (needed for guests) from **Invoices → Ready to invoice**. Confirming twice — even at the same moment — always returns the same invoice.
+- **Refunds decline the invoice.** Customers can request a refund with a reason; owners/admins refund (full or partial) or turn the request down. A refund marks the invoice *Refunded · declined* (stamped on the printable copy), marks the order refunded and returns a fully refunded order's items to stock, and tells the customer in-app and by email.
+- New **Invoices** page for staff with totals, filters and refund handling.
+- `scripts/notify-test.mjs` — 77 checks.
+
+### Security
+
+- **Next.js 16.2.6 → 16.5.0**, fixing published critical advisories (including a proxy bypass that could skip the CSRF guard, and several RCE/DoS issues). Production dependencies now audit clean; PostCSS and drizzle-kit updated.
+- API writes must be `application/json` (415 otherwise) — blocks HTML-form and `text/plain` CSRF even in browsers that don't send `Origin`.
+- JSON bodies are capped while streaming (64 KB; 2.2 MB for photo uploads) → 413, so oversized requests can't exhaust memory.
+- All API responses are `Cache-Control: no-store`; new `Cross-Origin-Resource-Policy`, `X-Permitted-Cross-Domain-Policies`, `Origin-Agent-Cluster` and a 2-year HSTS.
+- Client IP is taken from Vercel's own header on Vercel (can't be forged there).
+- Email subjects/names are stripped of line breaks (header-injection guard); all customer emails are built from escaped parts.
+- Single-use tokens (reset, confirmation) are consumed with a conditional update, so two simultaneous clicks can't both succeed; reset and confirmation tokens can't be swapped.
+- Optional `/.well-known/security.txt` (`SECURITY_CONTACT`).
+- `security-test.mjs` grew to 32 checks.
+
+### Fixed
+
+- The background reminder loop now creates the schema first if the server hasn't served a request yet.
+
+### Upgrade
+
+Automatic (schema v8: `notifications`, `invoices`; reminder columns on `bookings`; `email_verified_at` on website accounts). Existing website accounts start unconfirmed and see a "Confirm your email" banner. On Vercel, add `CRON_SECRET`.
+
+## 2.7.0 — 2026-12-05
+
+### Added — your platform, your brand, your customers
+
+- **Choose what you use.** Registering a company now starts with "What will you use Itekadeck for?" — **Sales** (invoices, stock, purchases), **Logistics** (fleet, bookings, hire website) and/or **Shop** (online store). The workspace shows only what was chosen: menus, home page, roles and APIs follow the choice. The owner can add or remove products later under **Settings → Your platform**.
+- **Roles for each job.** Besides owner/admin and Sales staff: **Dispatcher** (bookings, pick-ups and returns — can't change rates or the fleet) and **Shop manager** (products, photos, sale prices, discount codes and shop settings — no billing, team or branding). Permissions are checked on the server for every write; roles that don't fit the company's products can't be assigned.
+- **Photos.** Up to 6 photos per product and per vehicle, plus a company logo. Images are shrunk in the browser to WebP, checked by their real file bytes (an HTML file renamed .png is refused), stored in the database and served from signed, cacheable URLs. First photo is the cover; reorder by "make cover".
+- **Sale prices and discount codes.** Optional online sale price/rate with an end date, shown with the regular price struck through and a "Deals" strip. Discount codes (percent or fixed, shop/hire/both, minimum order, start/end dates, usage limit) — a limited code can't be over-used even by simultaneous orders.
+- **Branded websites.** Each company sets its colour, logo, headline, "About us" and its web address (`/shop/<address>`). The storefront, customer area and the company's own workspace sidebar use the company's name, logo and colour — e.g. a KFL Logistics booking site and an Ikaze e-shop, side by side on one platform.
+- **Customer accounts per company.** Shoppers and renters create an account on a company's site to track orders and bookings, cancel a booking request, keep their delivery details and reset a forgotten password. Accounts are separate per company (signing in at one shop doesn't sign you in at another), separate from staff logins, and give no access to the business workspace. Checkout and hire forms fill in automatically when signed in.
+- Product detail view with photo gallery; discount code box in the cart and in the hire form.
+- Demo: `nadia@saledeck.io` (shop manager), `eric@saledeck.io` (dispatcher) and the website customer `amani@example.com` on both demo sites; Northwind runs Sales + Shop, Kigali Electronics Sales only, Iteka Logistics Logistics only.
+- `scripts/platform-test.mjs` — 86 checks (product gating, roles, photo security, sale prices, the code-usage race, customer isolation, password reset, branding, web addresses).
+
+### Fixed
+
+- Editing a product through the API without sending the stock quantity (e.g. only setting a sale price) reset its stock to 0. Fields that aren't sent are now kept.
+
+### Upgrade
+
+Automatic (schema v7: `media`, `discount_codes`, `shop_customers`, `shop_sessions`, `shop_tokens`; product/vehicle sale columns; branding columns). **Existing companies keep all three products**, so nothing disappears; owners can trim them under Settings → Your platform. New sign-ups get only what they pick.
+
+## 2.6.0 — 2026-12-04
+
+### Added
+
+- **Fleet & bookings (car, truck, van, bus, motorbike, equipment hire).** Fleet board with vehicle illustrations tinted to each vehicle's colour, live status (available / on hire / maintenance), 30-day utilisation and monthly hire revenue. Bookings page with a 21-day availability calendar (click an empty day to book, click a bar to manage), live quote and clash check while typing, drivers, discounts, deposits, payment tracking and a request → confirmed → on hire → completed flow with enforced transitions. The vehicle row is locked while booking, so simultaneous requests can never double-book. Plan limits: Starter 3 vehicles, Pro 40, Business unlimited.
+- **Online shop.** Public storefront at `/shop/<company>` (Pro and Business): equipment catalogue with categories, search, cart and checkout (delivery or pick-up, pay on delivery or mobile money), plus a vehicle hire page with live price and availability. Orders become pending online sales that reserve stock; hire requests land in Bookings; owners/admins and the customer are emailed. Server-side pricing (tampering ignored), no cost prices or exact stock exposed, per-IP and per-shop rate limits, honeypot spam trap, CSRF protection. Managed from the new **Online shop** page (switches, tagline, link, which products and vehicles are listed). Products get a "Show in my online shop" switch; Sales shows 🌐 online orders with delivery address.
+- **Scroll animations everywhere** — content rises into view as you scroll on every page (landing, sign-in, registration, dashboard, shop), tables reveal row by row; respects reduced motion. Landing page restyled in liquid glass with the new modules.
+- Grouped sidebar (Workspace · Sell · Stock · Hire · Account · Platform).
+- `scripts/fleet-shop-test.mjs` — 53 checks (double-booking race, transitions, isolation, plan limits, public shop security).
+
+### Fixed
+
+- **Demo accounts saw each other's data.** The demo seed made the platform owner and Lena members of Northwind, so every demo login showed Northwind's sales. Now each demo account belongs only to its own company, and the platform owner sees only the admin console. Existing databases are cleaned up automatically on start.
+- Landing page chart bars never rendered (zero height).
+
+### Upgrade
+
+Automatic (schema v6: `vehicles`, `bookings`, shop columns). Existing products start unlisted and the shop starts switched off — turn it on under **Online shop**.
+
+## 2.5.0 — 2026-12-04
+
+### Added — liquid glass & motion
+
+- **Liquid-glass surfaces:** translucent cards with edge highlights and sheen over a slowly drifting colour background; frosted (live-blur) dialogs, notifications and mobile top bar; dark glass sidebar with a glowing pill for the active page.
+- **Loading:** liquid "metaball" loader, logo badge that fills with liquid, glassy shimmer skeletons, gradient ring spinners, and a glowing progress bar that starts the moment a link is clicked.
+- **Motion:** page sections rise in one after another, dashboard figures count up, cards lift on hover, buttons get a light sweep and a springy press, dialogs and notifications spring in, the mobile menu slides in.
+- Turned off automatically when the device asks for reduced motion; plain white surfaces when printing.
+- Built for low-end phones: no animation libraries, live blur only where content sits behind it, animated background uses soft gradients rather than blur filters.
+
+## 2.4.1 — 2026-12-01
+
+### Changed
+
+- **Renamed SaleDeck → Itekadeck** everywhere users see it: app, logo badge (ID), emails, invoices, MoMo payment notes, authenticator-app label, downloads and docs. Internal identifiers (cookies, the `saledeck_meta` table) are unchanged, so upgrading signs nobody out and needs no database changes. Existing 2FA codes keep working.
+- Server install script now uses the `itekadeck` service, user and folder (`/opt/itekadeck`).
+
+## 2.4.0 — 2026-12-01
+
+### Added — Vercel + Supabase support (see DEPLOY-VERCEL.md)
+
+- Works through **transaction-mode poolers** (Supabase port 6543, PgBouncer): the startup lock is skipped there and otherwise held on one dedicated connection (it could previously leak across pooled connections).
+- **Supabase TLS**: `DATABASE_SSL_CA` accepts the certificate text itself (no files needed on Vercel). URL `sslmode=` parameters no longer override `DATABASE_SSL` — node-postgres turned `sslmode=require` into verification against system CAs, which fails for Supabase. Supabase without a CA connects encrypted (`require`) and the admin checklist asks for the CA.
+- Smaller connection pools on serverless (`DATABASE_POOL_MAX`, default 3 on Vercel).
+- Account-lockout alert emails use `after()`, so serverless functions don't stop before the email is sent.
+- `vercel.json` daily health check (keeps a free Supabase project active).
+- Tested: smoke (100) + security (25) suites through PgBouncer in transaction mode with a private CA, plus a wrong-CA rejection test.
+
+## 2.3.1 — 2026-12-01
+
+### Fixed
+
+- First page load after upgrading could fail with `Failed query … sessions.last_seen_at` (Unknown column): the page looked up the session while the automatic schema upgrade was still running. Session lookups now wait for the upgrade.
+- The Next.js dev badge ("Compiling…") is hidden during `npm run dev`.
+
+## 2.3.0 — 2026-12-01
+
+### Added — security layers (see SECURITY.md)
+
+- **Two-factor required** for the platform owner and organisation owners/admins in production (`REQUIRE_2FA=admins`; `all` for everyone; `off`). Until it's set up the user only sees a setup page — pages, invoices and API return no business data — and required 2FA can't be turned off.
+- **Account lockout across IPs:** 10 wrong passwords for one account from anywhere pause password sign-in for 15 minutes, and the account owner is emailed.
+- **Persistent rate limits** in a new `rate_limits` table (hashed keys, no emails/IPs stored): limits survive restarts and are shared by every server instance. 429 responses include `Retry-After`.
+- **Session hardening:** idle timeout (2 h, `SESSION_IDLE_MINUTES`), 7-day maximum (`SESSION_MAX_DAYS`, was 30), `__Host-` cookie prefix in production.
+- **CSRF guard:** writes to `/api` coming from another website are refused (Origin / Sec-Fetch-Site).
+- **Database TLS:** encrypted, certificate-verified connections to any non-local database by default (`DATABASE_SSL`, `DATABASE_SSL_CA`).
+- **Trusted client IP:** `CLIENT_IP_HEADER` / `TRUSTED_PROXY_HOPS` so forged `X-Forwarded-For` can't dodge IP limits.
+- **Brevo HTTPS email API** (`BREVO_API_KEY` + `MAIL_FROM`) for hosts that block SMTP ports.
+- **Free hosting kit:** `DEPLOY-FREE.md`, `render.yaml` (Render + Neon), `deploy/oracle/` (one-command Oracle Cloud Always Free install with Caddy HTTPS, firewall, automatic security updates, local-only Postgres, nightly backups).
+- Admin security checklist now flags non-HTTPS URLs, 2FA off, and unencrypted database connections.
+- `scripts/security-test.mjs`: 25 checks for the above.
+
+### Fixed
+
+- MySQL: column defaults like `created_at` were written in the server's local time zone but read as UTC (3 hours off in Uganda). Connections now use UTC.
+- `/api/health` shows only `ok` and `schemaVersion` in production.
+
+### Upgrade
+
+Automatic (schema v5). Everyone is signed out once (new cookie name). In production, owners and admins are asked to set up 2FA at their next sign-in — have an authenticator app ready, or set `REQUIRE_2FA=off` temporarily.
+
+## 2.2.0 — 2026-11-30
+
+### Added — printable invoices and receipts
+
+- **Invoice for every sale** at `/invoice/<id>`: business name, address, phone, email and TIN; customer ("Bill to"), payment method, who served; numbered lines; subtotal, discount, tax with rate, total; *Paid in full* / *Amount due*; a REFUNDED stamp for refunds; notes and your invoice footer.
+- **Three formats:** A4 and A5 invoices, and an **80 mm thermal receipt** whose paper length fits the content. Each prints as exactly one page; use *Save as PDF* in the print dialog for a PDF.
+- **Sales screen:** an *Invoice* button on every sale, and a *Print invoice* / *Print receipt* prompt right after recording a sale.
+- **Settings → "Shown on invoices & receipts":** business phone, email, tax ID (TIN/VAT), address and invoice footer (payment instructions, return policy, thank-you note).
+- Invoices are tenant-scoped like everything else: another company's invoice shows "not found".
+- Smoke test: 100 checks (adds invoice rendering, receipt format and cross-company isolation).
+
+### Database
+
+- Schema v4 adds the five business-detail columns to `settings`. Upgrades automatically on first start.
+
+## 2.1.1 — 2026-11-30
+
+### Fixed — mobile money
+
+- **Wrong amount sent to MTN.** Plan prices are in USD, but the USD number was sent with the local currency code — with `MTN_MOMO_CURRENCY=UGX` a $29 plan would have asked for UGX 29. Prices are now converted with `MTN_MOMO_USD_RATE` (rounded up; whole units for RWF/UGX/XOF/XAF/GNF). Owner payouts use the same conversion. Without a rate, live MoMo is disabled instead of under-charging.
+- **Country list.** Removed Kenya, Nigeria and Sierra Leone (not MTN MoMo API markets) and added Rwanda, Zambia, Cameroon, Côte d'Ivoire, Benin, Congo-Brazzaville, Guinea, Eswatini and South Sudan.
+- **One country in live mode.** MTN issues production keys per country, so the checkout now offers only the country of `MTN_MOMO_TARGET_ENV`, and the server rejects numbers from other countries.
+- The checkout shows the exact amount the customer will approve in their wallet currency (with the USD equivalent), and a leading 0 typed in the phone number is ignored.
+- Payouts → Integration status shows the MoMo country and currency, or why MoMo is disabled.
+
+## 2.1.0 — 2026-11-29
+
+Security upgrade. The database upgrades itself (schema v3); **everyone is signed out once** because session ids are now stored hashed. Set `AUTH_SECRET` before deploying — see DEPLOYMENT.md.
+
+### Fixed — "login goes nowhere"
+
+- **Opening the app through the computer's network address (`http://192.168.x.x:3000`) in development left the login page dead.** Next.js 16 blocks its development connection for any host except `localhost`, so the page never became interactive and *Sign in* only reloaded the page. The app now allows this computer's own network addresses (and private LAN ranges) in development only.
+- If the page's script hasn't loaded, the sign-in form now does nothing visible instead of reloading the page with the form contents in the address bar.
+
+### Added
+
+- **Two-factor authentication** with any authenticator app (Google/Microsoft Authenticator, 1Password, Authy…): QR-code setup, 10 single-use recovery codes (downloadable), regenerate and turn-off flows (password + code). Codes can't be replayed; secrets are encrypted with AES-256-GCM using `AUTH_SECRET`.
+- Sign-in becomes two steps for 2FA accounts: a correct password returns a 10-minute single-use challenge, not a session. Wrong codes are limited to 5 per attempt and 10 per account per 15 minutes. A password-reset link no longer signs a 2FA account in.
+- **Stronger new passwords:** at least 10 characters, not a common password, not containing your email, and not found in known data breaches (Have I Been Pwned range API with k-anonymity; fails open if unreachable; `PASSWORD_BREACH_CHECK=false` disables it). Existing passwords keep working for sign-in. A rejected password no longer uses up a reset/invite link.
+- **Hashed session ids** — the database stores only SHA-256 digests of session cookies.
+- **Sign-in log** of every attempt (success, wrong password, unknown email, wrong 2FA code, blocked, rate-limited), kept 180 days.
+- **Settings → security:** two-factor status, active sessions with device and IP, "sign out other devices", and recent sign-in activity.
+- **Security alert emails** for sign-ins from a new device/network, password changes, 2FA on/off and recovery-code use.
+- **Content-Security-Policy** with a fresh nonce per request (`strict-dynamic`; inline/injected scripts blocked, `frame-ancestors 'none'`, `object-src 'none'`), and **HSTS** in production.
+- Reminder banner asking organisation owners and the platform owner to turn on 2FA; platform admin shows a 2FA badge per account and checklist items for `AUTH_SECRET` and owner 2FA.
+- Smoke test grows from 70 to 95 checks (2FA, replay, recovery codes, password policy, sessions, CSP); passing on MariaDB 10.11 and PostgreSQL 16.
+
+## 2.0.0 — 2026-11-26
+
+A hardening and completion release. Existing databases upgrade automatically on first start — **read "Upgrading an existing 1.x deployment" in DEPLOYMENT.md first.**
+
+### Security fixes (critical)
+
+- **Cross-tenant access.** Any signed-in user could read, edit or delete another company's products, customers, sales, purchases and stock adjustments by changing the id in the URL. Every route is now scoped to the caller's organisation, and foreign records return 404.
+- **Writes landing in the wrong company.** Purchases and stock adjustments were saved without an organisation and silently defaulted to organisation 1. Tenant columns no longer have a default and are foreign keys.
+- **Data leaking between companies.** The dashboard activity feed, the sales chart, low-stock counts and plan-usage counters were computed across all companies.
+- **Public demo logins in production.** Every deployment seeded a platform-owner account and three others with the password `password123`. Demo data is now off in production; the platform owner comes from `PLATFORM_OWNER_EMAIL` / `PLATFORM_OWNER_PASSWORD`, and the admin console warns if your password is still the demo one.
+- **Free paid plans.** Without payment keys, any card number passing a Luhn check activated a paid plan, also in production. Sandbox payments are now off in production unless `ALLOW_SANDBOX_PAYMENTS=true`, and live Stripe keys are refused (the integration only ever used a test token).
+- **MoMo plan tampering and double settlement.** Confirming a mobile-money payment used the plan from the confirm request (pay for Pro monthly, confirm as Business yearly) and could settle twice. Confirmation now uses the stored payment, is scoped to the organisation and settles at most once.
+- **Staff could change billing.** Any member could upgrade, downgrade or cancel the organisation's plan. Billing, settings, team management and deletions now require an owner or admin.
+- **Password hash returned to the browser** by the profile update endpoint.
+- **Email injection.** User-supplied names were inserted into email HTML unescaped, and the recipient display name could add extra recipients.
+
+### Security hardening
+
+- Emailed tokens are stored as SHA-256 digests, are single-use (atomic claim) and have purpose-specific lifetimes.
+- Changing or resetting a password signs out other sessions; suspending an account signs it out everywhere.
+- Rate limiting on login (failed attempts per IP+email), registration, password reset, verification resend and billing.
+- Constant-time login for unknown emails; generic health-check errors in production.
+- Security headers (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP); `X-Powered-By` removed.
+- CSV export neutralises spreadsheet formulas.
+- Suspended organisations become read-only for their members.
+- Payout destinations are scoped to the platform owner.
+
+### Data integrity
+
+- Sales, purchases, stock adjustments and product stock edits run in database transactions.
+- Stock can no longer go negative or be oversold: decrements are conditional and fail with a clear message ("Not enough stock for X: 3 available, 5 needed") instead of being silently clamped to zero.
+- SKUs and invoice/PO references are unique per organisation instead of platform-wide.
+- Sales validate that the customer belongs to the organisation; archived products can't be sold.
+- Editing a sale keeps each line's historical cost; editing a purchase keeps real product names.
+- "Recount" adjustments now subtract stock, matching the Stock control screen.
+- Editing a product's stock quantity records a recount adjustment so stock history stays complete.
+- Input limits on quantities, prices, line counts and dates to prevent integer overflow and junk data.
+
+### Bug fixes
+
+- **Settings: the tax rate was never saved** (wrong field name). Currency and company name now also update the organisation.
+- **Changing your password always failed** ("Name is required").
+- **Overview page buttons rendered unstyled** (a client-only style object imported into a server component).
+- **Redirect loop** between `/login` and `/dashboard` when the session cookie had expired.
+- Email-verification links could fail in development because React ran the verification twice.
+- Signing up before any other page had been opened failed on a brand-new database (registration didn't bootstrap it).
+- The one-click demo button for the owner pointed at an account that didn't exist.
+- Organisation backups only showed counts — they now download the JSON file.
+- Plan copy promised "Unlimited monthly sales" and "3 team seats" on Pro while enforcing 2,000 and 5.
+- The `middleware.ts` file convention (deprecated in Next.js 16) is replaced by `proxy.ts`.
+- Lint error in the verify-email page; missing favicon (404).
+
+### New features
+
+- **Team management** for organisation owners and admins: invite by email with a role, resend invitations, change roles, remove members, seat limits per plan. New people set their own password from the invite link.
+- **Forgot / reset password** flow.
+- **CSV export** of sales, products, customers and purchases (Pro and Business — previously advertised but missing).
+- **Per-organisation currency** across the app (RWF, UGX, KES, TZS, NGN, GHS, ZAR, XOF, USD, EUR, GBP and more; zero-decimal currencies shown without cents).
+- **Platform admin:** account directory with suspend/reactivate, security checklist, real backup downloads.
+- Company name on sign-up; resend-verification button; organisation name shown in the sidebar; role-aware navigation (staff no longer see delete buttons or billing actions).
+- Banners for users without an organisation and for suspended organisations.
+
+### Database
+
+- Versioned schema (`saledeck_meta`) with automatic, tolerant upgrades from 1.x on both MySQL/MariaDB and PostgreSQL. See DATABASE.md.
+- `schema.pg.ts` is the single source of truth; the MySQL schema and the DDL are generated (`npm run db:ddl`). The generated MySQL DDL no longer uses `CREATE INDEX IF NOT EXISTS`, which MySQL 8 does not support.
+
+### Developer experience
+
+- `npm run check`, `npm run db:ddl`, `npm run test:smoke` (70 end-to-end checks, passing on MariaDB 10.11 and PostgreSQL 16).
+- `.gitignore` added; `.env` files, build output and `tsconfig.tsbuildinfo` are no longer part of the project.
+- README, DEPLOYMENT and DATABASE docs rewritten for 2.0.

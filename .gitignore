@@ -1,0 +1,56 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next.js / build output
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# environment & secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# database dumps & backups (mysqldump, pg_dump, admin "Backup" exports)
+*.sql
+*.sql.gz
+*.dump
+*.bak
+backup*/
+backups/
+itekadeck-backup-*.json
+
+# release zips
+*.zip
+
+# hosting tools' local folders
+.vercel/
+.netlify/
+.render/
+
+# tests & coverage
+coverage/
+test-results/
+playwright-report/
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# editors & OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

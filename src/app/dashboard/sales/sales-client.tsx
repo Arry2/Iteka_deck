@@ -1,0 +1,703 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { SaleItem, Sale } from "@/db/schema";
+import type { SaleRow } from "@/lib/queries";
+import { centsToInput, formatDate, formatMoney, monthLabel, statusTone, titleize, toZonedInput } from "@/lib/format";
+import { api } from "@/lib/client";
+import { useApiList } from "@/components/use-api-list";
+import { RevenueChart } from "@/components/charts";
+import {
+  Badge,
+  btn,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  inputClass,
+  Modal,
+  SearchInput,
+  SectionHeader,
+  Spinner,
+} from "@/components/ui";
+import { useCurrency, useWorkspace } from "@/components/currency";
+import { ExportButton } from "@/components/export-button";
+
+type Line = { key: string; productId: number; quantity: number; unitPriceCents: number };
+
+type CustomerOption = { id: number; name: string; tier: string };
+type ProductOption = { id: number; name: string; sku: string; priceCents: number; stockQty: number; unit: string };
+
+const STATUSES = ["paid", "pending", "refunded"];
+const METHODS = [
+  { value: "cash", label: "Cash" },
+  { value: "card", label: "Card" },
+  { value: "bank_transfer", label: "Bank transfer" },
+  { value: "wallet", label: "Wallet" },
+];
+
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+export function SalesClient({
+  initialSales,
+  initialItems,
+  customers,
+  products,
+  series,
+  taxRateBp,
+  openNew,
+  canUseReports,
+  monthlyLimit,
+}: {
+  initialSales: SaleRow[];
+  initialItems: Record<string, SaleItem[]>;
+  customers: CustomerOption[];
+  products: ProductOption[];
+  series: Array<{ key: string; revenueCents: number; costCents: number; orders: number }>;
+  taxRateBp: number;
+  openNew: boolean;
+  canUseReports: boolean;
+  monthlyLimit: number;
+}) {
+  const currency = useCurrency();
+  const { canManage } = useWorkspace();
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [monthFilter, setMonthFilter] = useState("all");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<SaleRow | null>(null);
+  const [deleting, setDeleting] = useState<SaleRow | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** The sale just recorded, offered for printing. */
+  const [justSaved, setJustSaved] = useState<{ docId: string; reference: string } | null>(null);
+
+  // form state
+  const [customerId, setCustomerId] = useState<string>("");
+  const [status, setStatus] = useState("paid");
+  const [paymentMethod, setPaymentMethod] = useState("card");
+  const [soldAt, setSoldAt] = useState(() => toZonedInput(Date.now()).slice(0, 10));
+  const [discount, setDiscount] = useState("0.00");
+  const [notes, setNotes] = useState("");
+  const [lines, setLines] = useState<Line[]>([{ key: uid(), productId: products[0]?.id ?? 0, quantity: 1, unitPriceCents: products[0]?.priceCents ?? 0 }]);
+
+  const list = useApiList<SaleRow>({
+    initial: initialSales,
+    endpoint: "/api/sales",
+    itemKey: "sale",
+  });
+
+  const [itemsBySale, setItemsBySale] = useState<Record<string, SaleItem[]>>(initialItems);
+
+  useEffect(() => {
+    if (openNew) {
+      startCreate();
+      router.replace("/dashboard/sales");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openNew]);
+
+  const months = useMemo(() => {
+    const set = new Set(list.items.map((s) => `${s.soldAt.toISOString().slice(0, 7)}`));
+    return [...set].sort().reverse();
+  }, [list.items]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return list.items.filter((sale) => {
+      if (statusFilter !== "all" && sale.status !== statusFilter) return false;
+      if (monthFilter !== "all" && sale.soldAt.toISOString().slice(0, 7) !== monthFilter) return false;
+      if (!q) return true;
+      return [sale.reference, sale.customerName, sale.soldByName]
+        .filter(Boolean)
+        .some((field) => String(field).toLowerCase().includes(q));
+    });
+  }, [list.items, query, statusFilter, monthFilter]);
+
+  const summary = useMemo(() => {
+    const revenue = filtered.reduce((sum, s) => (s.status === "refunded" ? sum : sum + s.totalCents), 0);
+    const cost = filtered.reduce((sum, s) => (s.status === "refunded" ? sum : sum + s.costCents), 0);
+    const outstanding = filtered
+      .filter((s) => s.status === "pending")
+      .reduce((sum, s) => sum + s.totalCents, 0);
+    return { revenue, cost, profit: revenue - cost, outstanding, count: filtered.length };
+  }, [filtered]);
+
+  const totals = useMemo(() => {
+    const subtotal = lines.reduce((sum, l) => sum + l.quantity * l.unitPriceCents, 0);
+    const discountCents = Math.min(Math.round((Number.parseFloat(discount) || 0) * 100), subtotal);
+    const taxCents = Math.round(((subtotal - discountCents) * taxRateBp) / 10000);
+    return { subtotal, discountCents, taxCents, total: subtotal - discountCents + taxCents };
+  }, [lines, discount, taxRateBp]);
+
+  function startCreate() {
+    setEditing(null);
+    setCustomerId("");
+    setStatus("paid");
+    setPaymentMethod("card");
+    setSoldAt(toZonedInput(Date.now()).slice(0, 10));
+    setDiscount("0.00");
+    setNotes("");
+    const first = products[0];
+    setLines([{ key: uid(), productId: first?.id ?? 0, quantity: 1, unitPriceCents: first?.priceCents ?? 0 }]);
+    setError(null);
+    setModalOpen(true);
+  }
+
+  function startEdit(sale: SaleRow) {
+    const existing = itemsBySale[String(sale.id)] ?? [];
+    setEditing(sale);
+    setCustomerId(sale.customerId ? String(sale.customerId) : "");
+    setStatus(sale.status);
+    setPaymentMethod(sale.paymentMethod);
+    setSoldAt(toZonedInput(sale.soldAt).slice(0, 10));
+    setDiscount(centsToInput(sale.discountCents));
+    setNotes(sale.notes ?? "");
+    setLines(
+      existing.length
+        ? existing.map((item) => ({
+            key: uid(),
+            productId: item.productId ?? 0,
+            quantity: item.quantity,
+            unitPriceCents: item.unitPriceCents,
+          }))
+        : [{ key: uid(), productId: products[0]?.id ?? 0, quantity: 1, unitPriceCents: products[0]?.priceCents ?? 0 }],
+    );
+    setError(null);
+    setModalOpen(true);
+  }
+
+  
+
+  function addLine() {
+    const used = new Set(lines.map((l) => l.productId));
+    const next = products.find((p) => !used.has(p.id)) ?? products[0];
+    if (!next) return;
+    setLines((prev) => [...prev, { key: uid(), productId: next.id, quantity: 1, unitPriceCents: next.priceCents }]);
+  }
+
+  async function save() {
+    const valid = lines.filter((l) => l.productId > 0 && l.quantity > 0);
+    if (valid.length === 0) {
+      setError("Add at least one product line.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    const payload = {
+      customerId: customerId || null,
+      status,
+      paymentMethod,
+      soldAt: new Date(`${soldAt}T12:00:00Z`).toISOString(),
+      discountCents: totals.discountCents,
+      taxRateBp,
+      notes: notes || null,
+      items: valid.map((l) => ({
+        productId: l.productId,
+        quantity: l.quantity,
+        unitPriceCents: l.unitPriceCents,
+      })),
+    };
+
+    try {
+      if (editing) {
+        const response = await api<{ sale: Sale; items: SaleItem[] }>(`/api/sales/${editing.id}`, {
+          method: "PATCH",
+          body: payload,
+        });
+        setItemsBySale((prev) => ({ ...prev, [String(response.sale.id)]: response.items }));
+        setModalOpen(false);
+        router.refresh();
+      } else {
+        const response = await api<{ sale: Sale & { docId: string } }>("/api/sales", { method: "POST", body: payload });
+        const items = valid.map((l) => {
+          const product = products.find((p) => p.id === l.productId);
+          return {
+            id: -Math.random(),
+            saleId: response.sale.id,
+            productId: l.productId,
+            productName: product?.name ?? "",
+            quantity: l.quantity,
+            unitPriceCents: l.unitPriceCents,
+            unitCostCents: 0,
+            lineTotalCents: l.quantity * l.unitPriceCents,
+          } satisfies SaleItem;
+        });
+        setItemsBySale((prev) => ({ ...prev, [String(response.sale.id)]: items }));
+        setModalOpen(false);
+        setJustSaved({ docId: response.sale.docId, reference: response.sale.reference });
+        router.refresh();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the sale.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    const ok = await list.remove(deleting.id);
+    if (ok) {
+      setDeleting(null);
+      router.refresh();
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Transactions</p>
+          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Sales</h1>
+          <p className="mt-1.5 text-sm text-slate-500">
+            {list.items.length} invoices recorded · {formatMoney(summary.revenue, currency)} in view
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <ExportButton type="sales" />
+          <button type="button" className={btn.accent} onClick={startCreate}>
+            <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M10 4v12M4 10h12" strokeLinecap="round" />
+            </svg>
+            New sale
+          </button>
+        </div>
+      </header>
+      {justSaved ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <span>
+            Sale <strong>{justSaved.reference}</strong> recorded.
+          </span>
+          <span className="flex items-center gap-2">
+            <a href={`/invoice/${justSaved.docId}?print=1`} target="_blank" rel="noopener" className={btn.accent}>
+              Print invoice
+            </a>
+            <a href={`/invoice/${justSaved.docId}?size=receipt&print=1`} target="_blank" rel="noopener" className={btn.outline}>
+              Print receipt
+            </a>
+            <button
+              type="button"
+              aria-label="Dismiss"
+              className="px-2 text-emerald-700 hover:text-emerald-900"
+              onClick={() => setJustSaved(null)}
+            >
+              ✕
+            </button>
+          </span>
+        </div>
+      ) : null}
+
+      {canUseReports ? (
+        <Card>
+          <SectionHeader
+            title="Sales performance"
+            description="Monthly revenue across the last 12 months."
+            action={
+              <div className="flex items-center gap-2">
+                <select
+                  className={`${inputClass} w-auto py-1.5 text-xs`}
+                  value={monthFilter}
+                  onChange={(e) => setMonthFilter(e.target.value)}
+                >
+                  <option value="all">All months</option>
+                  {months.map((m) => (
+                    <option key={m} value={m}>
+                      {monthLabel(m)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            }
+          />
+          <div className="mt-6">
+            <RevenueChart data={series.slice(-8)} />
+          </div>
+        </Card>
+      ) : (
+        <Card className="border-dashed">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-semibold tracking-tight text-slate-900">Sales analytics</h3>
+                <Badge tone="amber">Pro feature</Badge>
+              </div>
+              <p className="mt-1 text-sm text-slate-500">
+                Monthly trend charts, margin breakdowns and exports are available on paid plans.
+              </p>
+            </div>
+            <Link href="/dashboard/subscription" className={btn.accent}>
+              Upgrade
+            </Link>
+          </div>
+        </Card>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Revenue (view)", value: formatMoney(summary.revenue, currency) },
+          { label: "Gross profit", value: formatMoney(summary.profit, currency) },
+          { label: "Outstanding", value: formatMoney(summary.outstanding, currency) },
+          { label: "Invoices", value: String(summary.count) },
+        ].map((stat) => (
+          <Card key={stat.label}>
+            <p className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">{stat.label}</p>
+            <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">{stat.value}</p>
+          </Card>
+        ))}
+      </div>
+
+      <Card padded={false}>
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-100 px-5 py-4">
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search invoice, customer or rep…"
+            className="min-w-[220px] flex-1"
+          />
+          <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+            {[{ value: "all", label: "All" }, ...STATUSES.map((s) => ({ value: s, label: titleize(s) }))].map(
+              (option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setStatusFilter(option.value)}
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
+                    statusFilter === option.value
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ),
+            )}
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          list.items.length === 0 ? (
+            <EmptyState
+              icon="🧾"
+              title="No sales recorded"
+              description="Create your first invoice — stock levels update automatically when a sale is paid."
+              action={
+                <button type="button" className={btn.accent} onClick={startCreate}>
+                  Record a sale
+                </button>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon="🔍"
+              title="No invoices match"
+              description="Adjust the search term, status or month filter."
+              action={
+                <button
+                  type="button"
+                  className={btn.outline}
+                  onClick={() => {
+                    setQuery("");
+                    setStatusFilter("all");
+                    setMonthFilter("all");
+                  }}
+                >
+                  Reset filters
+                </button>
+              }
+            />
+          )
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[940px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                  <th className="px-5 py-3">Invoice</th>
+                  <th className="px-3 py-3">Customer</th>
+                  <th className="px-3 py-3">Date</th>
+                  <th className="px-3 py-3">Payment</th>
+                  <th className="px-3 py-3 text-right">Items</th>
+                  <th className="px-3 py-3 text-right">Total</th>
+                  <th className="px-3 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="rows-enter divide-y divide-slate-100/80">
+                {filtered.map((sale) => (
+                  <tr key={sale.id} className="transition hover:bg-white/50">
+                    <td className="px-5 py-3.5">
+                      <p className="font-mono text-xs font-bold text-slate-700">{sale.reference}</p>
+                      <p className="text-[11px] text-slate-400">
+                        {sale.channel === "online" ? <span className="font-semibold text-sky-600">🌐 Online shop</span> : (sale.soldByName ?? "—")}
+                      </p>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <p className="truncate font-semibold text-slate-800">{sale.customerName ?? "Walk-in"}</p>
+                      {sale.deliveryAddress ? <p className="max-w-56 truncate text-[11px] text-slate-500">🚚 {sale.deliveryAddress}</p> : null}
+                    </td>
+                    <td className="px-3 py-3.5 text-xs text-slate-500">{formatDate(sale.soldAt)}</td>
+                    <td className="px-3 py-3.5">
+                      <Badge tone="slate">{titleize(sale.paymentMethod)}</Badge>
+                    </td>
+                    <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-600">{sale.itemCount}</td>
+                    <td className="px-3 py-3.5 text-right">
+                      <p className="font-bold text-slate-900">{formatMoney(sale.totalCents, currency)}</p>
+                      {sale.discountCents > 0 ? (
+                        <p className="text-[11px] text-slate-400">−{formatMoney(sale.discountCents, currency)} disc.</p>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${statusTone(sale.status)}`}
+                      >
+                        {titleize(sale.status)}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <a
+                        href={`/invoice/${sale.docId}`}
+                        target="_blank"
+                        rel="noopener"
+                        className={btn.tiny}
+                        title="Open a printable invoice (save as PDF from the print dialog)"
+                      >
+                        Invoice
+                      </a>
+                      <button type="button" className={btn.tiny} onClick={() => startEdit(sale)}>
+                        Edit
+                      </button>
+                      {canManage ? (
+                        <button
+                          type="button"
+                          className={btn.tinyDanger}
+                          onClick={() => setDeleting(sale)}
+                          disabled={list.isBusy(sale.id)}
+                        >
+                          Delete
+                        </button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? `Edit ${editing.reference}` : "New sale"}
+        description={editing ? "Stock movements are reconciled automatically." : "Deducts stock for every line item."}
+        width="max-w-3xl"
+        footer={
+          <>
+            <button type="button" className={btn.outline} onClick={() => setModalOpen(false)} disabled={saving}>
+              Cancel
+            </button>
+            <button type="button" className={btn.accent} onClick={() => void save()} disabled={saving}>
+              {saving ? <Spinner /> : null}
+              {editing ? "Save changes" : "Record sale"}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Customer" hint="Optional">
+              <select className={inputClass} value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+                <option value="">Walk-in customer</option>
+                {customers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.name}
+                    {customer.tier === "vip" ? " ★" : ""}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Sale date">
+              <input
+                type="date"
+                className={inputClass}
+                value={soldAt}
+                onChange={(e) => setSoldAt(e.target.value)}
+              />
+            </Field>
+            <Field label="Status">
+              <select className={inputClass} value={status} onChange={(e) => setStatus(e.target.value)}>
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {titleize(s)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Payment method">
+              <select
+                className={inputClass}
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+              >
+                {METHODS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-semibold tracking-wide text-slate-700 uppercase">Line items</p>
+              <button type="button" className={btn.tiny} onClick={addLine}>
+                + Add line
+              </button>
+            </div>
+            <div className="space-y-2">
+              {lines.map((line) => {
+                const product = products.find((p) => p.id === line.productId);
+                return (
+                  <div key={line.key} className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
+                    <select
+                      className={`${inputClass} col-span-12 py-1.5 text-sm sm:col-span-5`}
+                      value={line.productId}
+                      onChange={(e) => {
+                        const id = Number(e.target.value);
+                        const next = products.find((p) => p.id === id);
+                        setLines((prev) =>
+                          prev.map((l) =>
+                            l.key === line.key
+                              ? { ...l, productId: id, unitPriceCents: next?.priceCents ?? l.unitPriceCents }
+                              : l,
+                          ),
+                        );
+                      }}
+                    >
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} · {p.stockQty} in stock
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min={1}
+                      className={`${inputClass} col-span-4 py-1.5 text-sm sm:col-span-2`}
+                      value={line.quantity}
+                      onChange={(e) =>
+                        setLines((prev) =>
+                          prev.map((l) =>
+                            l.key === line.key ? { ...l, quantity: Math.max(1, Number(e.target.value) || 1) } : l,
+                          ),
+                        )
+                      }
+                    />
+                    <input
+                      className={`${inputClass} col-span-5 py-1.5 text-sm sm:col-span-3`}
+                      value={(line.unitPriceCents / 100).toFixed(2)}
+                      onChange={(e) =>
+                        setLines((prev) =>
+                          prev.map((l) =>
+                            l.key === line.key
+                              ? { ...l, unitPriceCents: Math.max(0, Math.round((Number(e.target.value) || 0) * 100)) }
+                              : l,
+                          ),
+                        )
+                      }
+                    />
+                    <div className="col-span-2 flex items-center justify-end gap-1 sm:col-span-2">
+                      <span className="font-mono text-xs font-semibold text-slate-700">
+                        {formatMoney(line.quantity * line.unitPriceCents, currency)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="col-span-1 text-slate-400 transition hover:text-rose-600"
+                      onClick={() => setLines((prev) => (prev.length > 1 ? prev.filter((l) => l.key !== line.key) : prev))}
+                      aria-label="Remove line"
+                    >
+                      <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                    {product && line.quantity > product.stockQty ? (
+                      <p className="col-span-12 text-[11px] font-medium text-amber-600">
+                        Only {product.stockQty} {product.unit} of {product.name} in stock — this sale will take it
+                        negative unless you restock.
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Discount" hint="Amount">
+              <input
+                className={inputClass}
+                value={discount}
+                onChange={(e) => setDiscount(e.target.value)}
+                inputMode="decimal"
+              />
+            </Field>
+            <Field label="Notes" hint="Optional">
+              <input
+                className={inputClass}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Delivery instructions, PO reference…"
+              />
+            </Field>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Subtotal</dt>
+                <dd className="font-semibold text-slate-900">{formatMoney(totals.subtotal, currency)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Discount</dt>
+                <dd className="font-semibold text-rose-600">−{formatMoney(totals.discountCents, currency)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Tax ({(taxRateBp / 100).toFixed(2)}%)</dt>
+                <dd className="font-semibold text-slate-900">{formatMoney(totals.taxCents, currency)}</dd>
+              </div>
+              <div className="flex justify-between border-t border-slate-200 pt-2">
+                <dt className="font-bold text-slate-900">Total</dt>
+                <dd className="text-lg font-black text-slate-900">{formatMoney(totals.total, currency)}</dd>
+              </div>
+            </dl>
+            <p className="mt-3 text-[11px] text-slate-400">
+              {editing
+                ? "Editing recalculates stock: previous quantities are returned and the new ones reserved."
+                : `Recording a paid sale removes ${lines.reduce((sum, l) => sum + l.quantity, 0)} units from stock. Your plan allows ${monthlyLimit >= 100000 ? "unlimited" : monthlyLimit} paid sales per month.`}
+            </p>
+          </div>
+
+          {error ? (
+            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title="Delete sale?"
+        message={`${deleting?.reference} will be deleted and the stock it reserved returned to inventory.`}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => void confirmDelete()}
+        busy={deleting ? list.isBusy(deleting.id) : false}
+      />
+    </div>
+  );
+}

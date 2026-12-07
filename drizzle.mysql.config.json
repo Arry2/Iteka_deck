@@ -1,0 +1,7 @@
+{
+  "dialect": "mysql",
+  "schema": "./src/db/schema.mysql.ts",
+  "dbCredentials": {
+    "url": "mysql://itekadeck:itekadeck@127.0.0.1:3306/app_db"
+  }
+}
