@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Purchase, PurchaseItem } from "@/db/schema";
 import type { PurchaseRow } from "@/lib/queries";
-import { centsToInput, formatDate, formatMoney, formatNumber, statusTone, titleize, toZonedInput } from "@/lib/format";
+import { centsToInput, formatDate, formatMoney, formatNumber, statusTone, titleize, toZonedInput, zonedDateFromToday } from "@/lib/format";
 import { api } from "@/lib/client";
 import { useApiList } from "@/components/use-api-list";
 import {
@@ -372,6 +372,7 @@ export function PurchasesClient({
                 type="date"
                 className={inputClass}
                 value={purchasedAt}
+                max={zonedDateFromToday()}
                 onChange={(e) => setPurchasedAt(e.target.value)}
               />
             </Field>

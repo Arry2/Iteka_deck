@@ -5,7 +5,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { payoutAccounts, users } from "@/db/schema";
 import { appBaseUrl, sendEmail, type EmailTemplate } from "@/lib/mailer";
-import { formatMoney, formatDate } from "@/lib/format";
+import { formatMoney, formatDate, formatDateTime } from "@/lib/format";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { escapeHtml, firstName } from "@/lib/html";
 
@@ -417,6 +417,8 @@ export async function sendShopNotification(input: {
   totalLabel: string;
   lines: string[];
   staff: { email: string; name: string }[];
+  /** Private link to follow this order or hire without an account. */
+  trackUrl?: string | null;
 }) {
   const what = input.kind === "order" ? "online order" : "vehicle hire request";
   const link = `${appBaseUrl()}/dashboard/${input.kind === "order" ? "sales" : "bookings"}`;
@@ -450,10 +452,18 @@ export async function sendShopNotification(input: {
       template: input.kind === "order" ? "shop_order" : "booking_request",
       html: layout({
         heading: `Thank you, ${escapeHtml(firstName(input.customerName))}`,
-        body: `<p>${escapeHtml(input.shopName)} received your ${input.kind === "order" ? "order" : "booking request"} and will contact you on ${escapeHtml(input.customerPhone)} to confirm${input.kind === "order" ? " delivery and payment" : " the booking"}.</p>${detailTable(row("Reference", input.reference) + row("Total", input.totalLabel))}<ul style="padding-left:18px;">${list}</ul>`,
+        body: `<p>${escapeHtml(input.shopName)} received your ${input.kind === "order" ? "order" : "booking request"} and will contact you on ${escapeHtml(input.customerPhone)} to confirm${input.kind === "order" ? " delivery and payment" : " the booking"}.</p>${detailTable(
+          row(input.kind === "order" ? "Order number" : "Booking number", `<strong>${escapeHtml(input.reference)}</strong>`) +
+            row("Placed", escapeHtml(formatDateTime(new Date()))) +
+            row("Total", input.totalLabel),
+        )}<ul style="padding-left:18px;">${list}</ul>${
+          input.trackUrl
+            ? `<p style="margin:24px 0 8px;"><a href="${escapeHtml(input.trackUrl)}" style="background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Track your ${input.kind === "order" ? "order" : "booking"}</a></p><p style="font-size:13px;color:#64748b;">Keep this email: the button shows the progress, what you've paid and what's still due, at any time, with no account. You can also send proof of payment from there. Or go to the shop's Track page and enter ${escapeHtml(input.reference)} with your phone number.</p>`
+            : ""
+        }`,
         footer: `Sent on behalf of ${escapeHtml(input.shopName)} by Itekadeck.`,
       }),
-      text: `${input.shopName} received your ${input.kind} ${input.reference}. Total ${input.totalLabel}. They will contact you on ${input.customerPhone}.`,
+      text: `${input.shopName} received your ${input.kind} ${input.reference}. Total ${input.totalLabel}. They will contact you on ${input.customerPhone}.${input.trackUrl ? `\nTrack it (no account needed): ${input.trackUrl}` : ""}`,
     }).catch(() => {});
   }
 }

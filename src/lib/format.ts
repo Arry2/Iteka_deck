@@ -203,3 +203,28 @@ export function statusTone(status: string) {
 export function titleize(value: string) {
   return value.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+/** End of today (23:59:59.999) in the company's time zone. */
+export function endOfZonedToday(now = Date.now()) {
+  return startOfZonedDay(now) + 86400000 - 1;
+}
+
+/**
+ * A plain date from a date picker ("2026-12-10") means the whole of that day,
+ * company time: this returns the last millisecond of it. Other values are parsed as given.
+ */
+export function endOfDateInput(value: string) {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!day) return new Date(value);
+  return new Date(zonedTimeToMs(Number(day[1]), Number(day[2]), Number(day[3]), 23, 59) + 59_999);
+}
+
+/** "YYYY-MM-DDTHH:mm" for a datetime picker's min/max, company time, offset from now. */
+export function zonedInputFromNow(offsetMs = 0) {
+  return toZonedInput(Date.now() + offsetMs);
+}
+
+/** "YYYY-MM-DD" for a date picker's min/max, company time, offset in days from today. */
+export function zonedDateFromToday(offsetDays = 0) {
+  return toZonedInput(Date.now() + offsetDays * 86400000).slice(0, 10);
+}

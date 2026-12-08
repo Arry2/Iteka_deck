@@ -22,7 +22,7 @@ import { MYSQL_DDL, POSTGRES_DDL } from "./ddl";
  */
 
 /** Bump whenever ddl.ts or UPGRADES changes. */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 type BootstrapResult = {
   dialect: "mysql" | "postgres";
@@ -149,6 +149,13 @@ const PG_UPGRADES: string[] = [
   `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "discount_percent" integer DEFAULT 0 NOT NULL`,
   `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "discount_ends_at" timestamp with time zone`,
   `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "discount_note" varchar(160)`,
+  // v10 — part payments, balance reminders, payment instructions (payments / payment_proofs come from the main DDL)
+  `ALTER TABLE "sales" ADD COLUMN IF NOT EXISTS "paid_cents" integer DEFAULT 0 NOT NULL`,
+  `ALTER TABLE "sales" ADD COLUMN IF NOT EXISTS "balance_reminder_at" timestamp with time zone`,
+  `ALTER TABLE "bookings" ADD COLUMN IF NOT EXISTS "balance_reminder_at" timestamp with time zone`,
+  `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "shop_payment_instructions" text`,
+  // Orders already marked paid were paid in full.
+  `UPDATE "sales" SET "paid_cents" = "total_cents" WHERE "status" = 'paid' AND "paid_cents" = 0`,
 ];
 
 const MYSQL_UPGRADES: string[] = [
@@ -213,6 +220,12 @@ const MYSQL_UPGRADES: string[] = [
   "ALTER TABLE `organizations` ADD COLUMN `discount_percent` int NOT NULL DEFAULT 0",
   "ALTER TABLE `organizations` ADD COLUMN `discount_ends_at` datetime(3)",
   "ALTER TABLE `organizations` ADD COLUMN `discount_note` varchar(160)",
+  // v10 — part payments, balance reminders, payment instructions
+  "ALTER TABLE `sales` ADD COLUMN `paid_cents` int NOT NULL DEFAULT 0",
+  "ALTER TABLE `sales` ADD COLUMN `balance_reminder_at` datetime(3)",
+  "ALTER TABLE `bookings` ADD COLUMN `balance_reminder_at` datetime(3)",
+  "ALTER TABLE `settings` ADD COLUMN `shop_payment_instructions` text",
+  "UPDATE `sales` SET `paid_cents` = `total_cents` WHERE `status` = 'paid' AND `paid_cents` = 0",
 ];
 
 /* ------------------------------------------------------------------ */

@@ -14,6 +14,7 @@ import {
   purchaseItems,
   purchases,
   saleItems,
+  shopCustomers,
   sales,
   settings as settingsTable,
   stockAdjustments,
@@ -295,21 +296,27 @@ export async function getSales(orgId: number, limit = 200) {
       discountCents: sales.discountCents,
       taxCents: sales.taxCents,
       totalCents: sales.totalCents,
+      paidCents: sales.paidCents,
       costCents: sales.costCents,
       notes: sales.notes,
       soldAt: sales.soldAt,
       soldByName: users.name,
+      shopCustomerId: sales.shopCustomerId,
+      shopperVerifiedAt: shopCustomers.emailVerifiedAt,
+      // Other orders from the same customer record (repeat customers are easier to trust).
+      earlierOrders: sql<number>`(select count(*) from sales s2 where s2.organization_id = ${sales.organizationId} and s2.customer_id = ${sales.customerId} and s2.id <> ${sales.id} and s2.status <> 'refunded')`,
       itemCount: sql<number>`(select coalesce(sum(${saleItems.quantity}), 0) from ${saleItems} where ${saleItems.saleId} = ${sales.id})`,
     })
     .from(sales)
     .leftJoin(customers, eq(customers.id, sales.customerId))
     .leftJoin(users, eq(users.id, sales.soldBy))
+    .leftJoin(shopCustomers, eq(shopCustomers.id, sales.shopCustomerId))
     .where(eq(sales.organizationId, orgId))
     .orderBy(desc(sales.soldAt))
     .limit(limit);
 
   // docId: the unguessable code used in invoice links instead of the number.
-  return rows.map((row) => ({ ...row, itemCount: Number(row.itemCount), docId: encodeId("sale", row.id) }));
+  return rows.map((row) => ({ ...row, itemCount: Number(row.itemCount), earlierOrders: Number(row.earlierOrders ?? 0), docId: encodeId("sale", row.id) }));
 }
 
 export async function getSaleItems(saleIds: number[]) {

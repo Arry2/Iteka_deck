@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { paymentState } from "@/lib/balances";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { bookings, customers } from "@/db/schema";
+import { bookings, customers, orderPayments } from "@/db/schema";
 import { insertReturning, withTransaction } from "@/db/crud";
-import { auth, jsonError, logActivity, optionalString, parseMoney, readJson, reference, requireOrg, requirePermission, requireString, toInt } from "@/lib/api-helpers";
+import { ApiError, auth, jsonError, logActivity, optionalString, parseMoney, readJson, reference, requireOrg, requirePermission, requireString, toInt } from "@/lib/api-helpers";
 import { resolveCustomerId } from "@/lib/documents";
-import { lockAvailableVehicle, parseRange, pickBookingStatus, pickPaymentStatus, quoteBooking } from "@/lib/fleet";
+import { DAY, lockAvailableVehicle, parseRange, pickBookingStatus, pickPaymentStatus, quoteBooking } from "@/lib/fleet";
 import { formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -37,15 +38,28 @@ export async function GET(request: Request) {
 
 type BookingBody = Record<string, unknown>;
 
+/** Amount received at booking time. "Paid in full" with no amount typed means the whole total. */
+function paidNow(body: { paid?: unknown; paymentStatus?: unknown }, totalCents: number) {
+  const typed = parseMoney(body.paid);
+  if (!typed && body.paymentStatus === "paid") return totalCents;
+  return Math.min(typed, totalCents);
+}
+
 export async function POST(request: Request) {
   try {
     const session = await auth();
     const { orgId } = requirePermission(session, "bookings.write");
     const body = await readJson<BookingBody>(request);
-    const { start, end } = parseRange(body.startAt, body.endAt);
+    const status = pickBookingStatus(body.status, "confirmed");
+    // A vehicle that's already out (or back) can be written up late — up to 90 days.
+    // A booking still to happen can't start in the past (24 hours' leeway for today's walk-ins).
+    const onTheRoad = status === "active" || status === "completed";
+    const { start, end } = parseRange(body.startAt, body.endAt, { pastGraceMs: onTheRoad ? 90 * DAY : DAY });
+    if (status === "active" && start.getTime() > Date.now() + 60 * 60 * 1000) {
+      throw new ApiError("A hire that's on the road has already started — set the pick-up to now or earlier, or save it as confirmed.", 422, "validation");
+    }
     const vehicleId = toInt(body.vehicleId, 0);
     const withDriver = Boolean(body.withDriver);
-    const status = pickBookingStatus(body.status, "confirmed");
     const created = await withTransaction(async (tx) => {
       const vehicle = await lockAvailableVehicle(tx, orgId, vehicleId, start, end);
       const customerId = await resolveCustomerId(tx, orgId, body.customerId);
@@ -63,7 +77,7 @@ export async function POST(request: Request) {
         };
       }
       const quote = quoteBooking(vehicle, start, end, withDriver, parseMoney(body.discount));
-      return insertReturning(
+      const booking = await insertReturning(
         bookings,
         {
           organizationId: orgId,
@@ -80,15 +94,21 @@ export async function POST(request: Request) {
           withDriver,
           driverName: optionalString(body.driverName, 120),
           status,
-          paymentStatus: pickPaymentStatus(body.paymentStatus),
           ...quote,
-          paidCents: Math.min(parseMoney(body.paid), quote.totalCents + quote.depositCents),
+          // The status follows the money: unpaid, part-paid or paid (a refund is set separately).
+          paidCents: paidNow(body, quote.totalCents),
+          paymentStatus: body.paymentStatus === "refunded" ? "refunded" : paymentState(paidNow(body, quote.totalCents), quote.totalCents),
           channel: "pos",
           notes: optionalString(body.notes, 1000),
           createdBy: session.user.id,
         },
         tx,
       );
+      // Money taken at the counter goes into the payment history too.
+      if (booking.paidCents > 0) {
+        await tx.insert(orderPayments).values({ organizationId: orgId, sourceType: "booking", sourceId: booking.id, amountCents: booking.paidCents, method: "cash", note: "Received when booking", recordedBy: session.user.id });
+      }
+      return booking;
     });
     await logActivity(
       orgId,

@@ -1,4 +1,5 @@
 import { notifyStaff } from "@/lib/notify";
+import { proofToken, trackUrl } from "@/lib/balances";
 import { after, NextResponse } from "next/server";
 import { bookings } from "@/db/schema";
 import { insertReturning, withTransaction } from "@/db/crud";
@@ -14,7 +15,7 @@ import {
   reference,
   requireString,
 } from "@/lib/api-helpers";
-import { lockAvailableVehicle, onlinePriced, parseRange, quoteBooking } from "@/lib/fleet";
+import { candidateIds, lockAvailableVehicle, onlinePriced, parseRange, quoteBooking } from "@/lib/fleet";
 import { applyDiscountCode } from "@/lib/pricing";
 import { getShopper } from "@/lib/shop-auth";
 import { formatMoney } from "@/lib/format";
@@ -30,11 +31,12 @@ export async function POST(request: Request, { params }: Params) {
   try {
     const shop = await loadStorefront((await params).slug);
     if (!shop || !shop.rentalsEnabled) throw new ApiError("Vehicle hire isn't available here.", 404, "not_found");
-    await rateLimit(`shop:booking:${clientIp(request)}`, 6, 60 * 60_000);
+    await rateLimit(`shop:booking:${clientIp(request)}`, 10, 60 * 60_000);
     await rateLimit(`shop:booking:org:${shop.org.id}`, 200, 60 * 60_000);
 
     const body = await readJson<Record<string, unknown>>(request);
-    if (body.website) throw new ApiError("Request could not be sent.", 422, "validation");
+    // Spam trap (an invisible field only robots fill). Its old name, "website", was autofilled by phones.
+    if (body.hpx) throw new ApiError("Request could not be sent.", 422, "validation");
     const name = requireString(body.name, "Your name", 160);
     const phone = requireString(body.phone, "Phone number", 40);
     if (!/^[+0-9 ()-]{7,20}$/.test(phone)) throw new ApiError("Enter a valid phone number.", 422, "validation");
@@ -46,8 +48,29 @@ export async function POST(request: Request, { params }: Params) {
     const shopper = await getShopper(orgId);
 
     const booking = await withTransaction(async (tx) => {
-      const locked = await lockAvailableVehicle(tx, orgId, boundedInt(body.vehicleId), start, end);
-      if (!locked.shopPublished) throw new ApiError("That vehicle isn't offered online.", 404, "not_found");
+      // Identical cars are offered as one listing: take the first unit that's free on these dates.
+      const ids = candidateIds(Array.isArray(body.vehicleIds) ? body.vehicleIds.join(",") : body.vehicleIds, body.vehicleId);
+      if (!ids.length) boundedInt(body.vehicleId);
+      let locked: Awaited<ReturnType<typeof lockAvailableVehicle>> | null = null;
+      let lastError: unknown = null;
+      for (const id of ids) {
+        try {
+          const unit = await lockAvailableVehicle(tx, orgId, id, start, end);
+          if (!unit.shopPublished) throw new ApiError("That vehicle isn't offered online.", 404, "not_found");
+          locked = unit;
+          break;
+        } catch (error) {
+          if (!(error instanceof ApiError)) throw error;
+          lastError = error;
+        }
+      }
+      if (!locked) {
+        // Visitors never see other customers' booking references.
+        if (ids.length > 1 || (lastError instanceof ApiError && lastError.code === "double_booking")) {
+          throw new ApiError(ids.length > 1 ? "All of these are booked on those dates. Choose other dates." : "Already booked on those dates. Choose other dates.", 409, "double_booking");
+        }
+        throw lastError ?? new ApiError("Vehicle not found.", 404, "not_found");
+      }
       const vehicle = onlinePriced(locked);
       const before = quoteBooking(vehicle, start, end, withDriver);
       const discount = await applyDiscountCode(tx, orgId, body.code, "hire", before.totalCents, { consume: true });
@@ -96,6 +119,7 @@ export async function POST(request: Request, { params }: Params) {
           `${start.toISOString().slice(0, 16).replace("T", " ")} → ${end.toISOString().slice(0, 16).replace("T", " ")} UTC`,
         ],
         staff: await orgManagers(orgId),
+        trackUrl: trackUrl(shop.org.slug, orgId, "booking", booking.created.id, booking.created.reference),
       });
       await notifyStaff(orgId, "bookings", {
         kind: "booking_request",
@@ -105,7 +129,13 @@ export async function POST(request: Request, { params }: Params) {
       });
     });
     return NextResponse.json(
-      { reference: booking.created.reference, totalCents: booking.created.totalCents, days: booking.created.days },
+      {
+        reference: booking.created.reference,
+        totalCents: booking.created.totalCents,
+        days: booking.created.days,
+        // Lets this visitor send a proof of payment later, even as a guest.
+        proofToken: proofToken(orgId, "booking", booking.created.id),
+      },
       { status: 201 },
     );
   } catch (error) {

@@ -1,5 +1,71 @@
 # Changelog
 
+## 2.11.0 — 2026-12-08
+
+### Added
+
+- **Track an order or booking without an account.**
+  - Every website order and hire request now ends with a private "Track your order / booking" link, on the confirmation screen and in the confirmation email. The email also shows the order or booking number and when it was placed.
+  - The tracking page on the company website (/shop/company/track) shows:
+    - the status with progress steps (order: received, delivered, invoice issued; hire: requested, confirmed, on hire, returned);
+    - what was ordered or hired, with the dates for a hire;
+    - total, paid, balance due and a progress bar;
+    - the state of the latest proof of payment, and a button to send one.
+  - A customer without the link can type the order or booking number and the phone number they used, in any format (+250 785…, 0785…).
+  - Payment, rejected-proof and balance-reminder emails to guests carry the same tracking link.
+  - Only the customer's first name is shown: no phone, email or other customers' details. A wrong number, a wrong phone and a reference that doesn't exist all get the same answer, and lookups are rate-limited (10 per 15 minutes per connection, 8 per order).
+  - "Track an order or booking" links are in the website footer and on the account sign-in page.
+- **Who placed it, for staff.** Online orders (Sales) and website hire requests (Bookings) show:
+  - **Guest · new**, **Account**, or **✓ Account, email confirmed**;
+  - how many earlier orders the same customer has, or how many finished hires on the same phone number.
+
+  This tells staff on the confirmation call how well they know the customer.
+
+### Fixed
+
+- The notify test assumed a demo vehicle was free tomorrow; at some times of day none is. It now adds its own vehicle when needed.
+
+## 2.10.0 — 2026-12-08
+
+### Fixed
+
+- **"Request could not be sent." when hiring a car.** The website's hidden anti-robot field was called `website`, and phone and Chrome autofill filled it in, so real customers were treated as robots. Every retry also counted towards the hourly limit, which is why it then locked for about 50 minutes. The field now has a name autofill ignores, and the limit is 10 requests an hour per connection (was 6).
+- **Past and far-future dates.**
+  - Website hires and quotes: the pick-up can't be in the past (1 hour's leeway) or more than a year ahead.
+  - Staff bookings: a booking still to happen can start at most 24 hours back. A hire that is already on the road or finished can be written up late (up to 90 days back), and an "on hire" booking can't start in the future.
+  - Sales and purchases can't be dated in the future.
+  - Discount codes: the end date must be in the future and counts to the end of that day.
+  - Every date picker now limits what you can choose.
+- Website visitors no longer see another customer's booking reference when a vehicle is taken.
+- **Long lists stayed blank.** A table much taller than the screen (for example Sales with about 200 rows) never appeared, because its scroll-in animation waited for 6 % of it to be visible. Any part in view now shows it, and very tall blocks skip the animation.
+
+### Added
+
+- **Proof of payment.** After ordering or booking, and later from *My account*, a customer can send a receipt photo, paste the MoMo/bank message, or enter the transaction ID. Guests can do this from their confirmation screen through a signed link.
+- **Payment checks page** (sidebar, with a count of what's waiting). Staff see the receipt, the message and the order's total, paid and balance, then:
+  - **approve**, with an editable amount, which adds the money to the order or hire;
+  - or **reject** with a reason.
+  
+  The customer is told either way, in their account and by email.
+- **Part payments that add up.** Orders and hires keep track of what has been paid, with a payment history. *Pay* / *Record payment* takes any amount up to the balance.
+  - Lists, invoices, receipts and the customer's account show **Paid** and **Balance due**.
+  - A walk-in sale becomes *Paid* when the balance reaches zero.
+  - An online order keeps its delivery status: being paid doesn't mark it delivered.
+- **Balance reminders.** Customers who have paid part, or who have returned a vehicle with money still owed, get a reminder by email and in their account every 3 days until it's paid.
+- **"How customers pay you ahead"** in Online shop / Booking website settings. This is your MoMo number or bank details, shown when a customer sends a proof.
+- **Company website: separate Shop and Vehicle hire tabs.** Each tab shows only its own items. The menu, buttons and `#hire` / `#equipment` links switch tabs.
+- **Sliding ad of everything you offer.** It shows products and vehicles in turn, 2 seconds each. It pauses when you hover over it, stays still for people who turn off motion, and clicking a slide opens that item.
+- **Identical vehicles listed once, with counts.**
+  - A listing shows how many are free, for example "3 of 5 available now".
+  - When all are out, it says **Hired** and when the next one is free, and offers "Book for later" starting from then.
+  - A booking takes whichever unit is free.
+- Products show how many are in stock and **Sold out**.
+- `npm run test:payments` (47 checks).
+
+### Upgrade
+
+Database version 10: on first start the app adds the `order_payments` and `payment_proofs` tables and columns for amounts paid and reminders, so there is nothing to run by hand. Sales already marked paid are recorded as paid in full. Then fill in *How customers pay you ahead* in your website settings.
+
 ## 2.9.0 — 2026-12-07
 
 ### Added

@@ -2,7 +2,8 @@ import "server-only";
 
 import { and, asc, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { bookings, customers, invoices, vehicles } from "@/db/schema";
+import { bookings, customers, invoices, shopCustomers, vehicles } from "@/db/schema";
+import { phoneKey } from "@/lib/tracking";
 
 const DAY = 86_400_000;
 const HOLDING = new Set(["request", "confirmed", "active"]);
@@ -90,7 +91,34 @@ export async function getBookingsBoard(orgId: number) {
         .from(invoices)
         .where(and(eq(invoices.organizationId, orgId), eq(invoices.sourceType, "booking"), inArray(invoices.sourceId, finished)))
     : [];
-  return { vehicles: fleet, bookings: rows, customers: people, invoicedBookingIds: invoiced.map((i) => i.id) };
+  // Who sent each request: website account (email confirmed?) or guest, and finished hires on the same phone.
+  const shopperIds = [...new Set(rows.map((b) => b.shopCustomerId).filter((x): x is number => Boolean(x)))];
+  const [shoppers, history] = await Promise.all([
+    shopperIds.length
+      ? db.select({ id: shopCustomers.id, verifiedAt: shopCustomers.emailVerifiedAt }).from(shopCustomers).where(and(eq(shopCustomers.organizationId, orgId), inArray(shopCustomers.id, shopperIds)))
+      : [],
+    db
+      .select({ id: bookings.id, phone: bookings.customerPhone })
+      .from(bookings)
+      .where(and(eq(bookings.organizationId, orgId), eq(bookings.status, "completed")))
+      .limit(20000),
+  ]);
+  const verified = new Set(shoppers.filter((x) => x.verifiedAt).map((x) => x.id));
+  const finishedByPhone = new Map<string, Set<number>>();
+  for (const h of history) {
+    const key = phoneKey(h.phone);
+    if (key) finishedByPhone.set(key, (finishedByPhone.get(key) ?? new Set()).add(h.id));
+  }
+  const trust: Record<number, { account: boolean; verified: boolean; earlier: number }> = {};
+  for (const b of rows) {
+    const done = finishedByPhone.get(phoneKey(b.customerPhone));
+    trust[b.id] = {
+      account: Boolean(b.shopCustomerId),
+      verified: Boolean(b.shopCustomerId && verified.has(b.shopCustomerId)),
+      earlier: done ? done.size - (done.has(b.id) ? 1 : 0) : 0,
+    };
+  }
+  return { vehicles: fleet, bookings: rows, customers: people, invoicedBookingIds: invoiced.map((i) => i.id), trust };
 }
 
 export type BookingsBoard = Awaited<ReturnType<typeof getBookingsBoard>>;

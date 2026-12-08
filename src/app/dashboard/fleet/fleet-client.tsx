@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FleetVehicle } from "@/lib/fleet-queries";
 import { api } from "@/lib/client";
-import { centsToInput, formatDate, formatMoney, formatNumber, toZonedInput } from "@/lib/format";
+import { centsToInput, formatDate, formatMoney, formatNumber, toZonedInput, zonedDateFromToday } from "@/lib/format";
 import { Badge, btn, Card, ConfirmDialog, EmptyState, Field, inputClass, Modal, SearchInput, Spinner, useToast } from "@/components/ui";
 import { useCan, useCurrency } from "@/components/currency";
 import { ImageUploader, type UploadedImage } from "@/components/image-uploader";
@@ -465,7 +465,7 @@ export function FleetClient({
             <input className={inputClass} inputMode="decimal" value={draft.saleDailyRate} onChange={set("saleDailyRate")} placeholder="0.00" />
           </Field>
           <Field label="Offer ends" hint="optional">
-            <input type="date" className={inputClass} value={draft.saleEndsAt} onChange={set("saleEndsAt")} />
+            <input type="date" className={inputClass} min={zonedDateFromToday()} value={draft.saleEndsAt} onChange={set("saleEndsAt")} />
           </Field>
           <div className="sm:col-span-2">
             <p className="mb-1.5 text-xs font-semibold tracking-wide text-slate-700 uppercase">Photos</p>

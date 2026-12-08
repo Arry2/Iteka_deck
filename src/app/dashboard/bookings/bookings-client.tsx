@@ -1,10 +1,12 @@
 "use client";
 
+import { RecordPaymentModal } from "@/components/record-payment";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BookingRow, BookingsBoard, VehicleRow } from "@/lib/fleet-queries";
+import { CustomerTrust } from "@/components/customer-trust";
 import { api } from "@/lib/client";
-import { centsToInput, formatMoney, formatZoned, fromZonedInput, startOfZonedDay, startOfZonedMonth, toZonedInput, zonedParts } from "@/lib/format";
+import { centsToInput, formatMoney, formatZoned, fromZonedInput, startOfZonedDay, startOfZonedMonth, toZonedInput, zonedParts, zonedInputFromNow } from "@/lib/format";
 import { Badge, btn, Card, ConfirmDialog, EmptyState, Field, inputClass, Modal, SearchInput, Spinner, useToast } from "@/components/ui";
 import { useCurrency, useWorkspace } from "@/components/currency";
 import { CountUp } from "@/components/count-up";
@@ -24,7 +26,8 @@ const STATUS: Record<string, { label: string; tone: Tone; bar: string }> = {
 };
 const PAYMENT: Record<string, { label: string; tone: Tone }> = {
   unpaid: { label: "Unpaid", tone: "rose" },
-  deposit: { label: "Deposit", tone: "amber" },
+  partial: { label: "Part-paid", tone: "amber" },
+  deposit: { label: "Part-paid", tone: "amber" },
   paid: { label: "Paid", tone: "emerald" },
   refunded: { label: "Refunded", tone: "slate" },
 };
@@ -130,7 +133,6 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
   const [selected, setSelected] = useState<BookingRow | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [paymentFor, setPaymentFor] = useState<BookingRow | null>(null);
-  const [payment, setPayment] = useState({ status: "deposit", paid: "" });
   const [deleting, setDeleting] = useState<BookingRow | null>(null);
   const [pending, setPending] = useState<{ booking: BookingRow; step: Step } | null>(null);
   const [invoiced] = useState(() => new Set(board.invoicedBookingIds));
@@ -335,25 +337,6 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
     } finally {
       setBusy(null);
       setPending(null);
-    }
-  }
-
-  async function savePayment() {
-    if (!paymentFor) return;
-    setBusy("payment");
-    try {
-      const { booking } = await api<{ booking: BookingRow }>(`/api/bookings/${paymentFor.id}`, {
-        method: "PATCH",
-        body: { paymentStatus: payment.status, paid: payment.paid },
-      });
-      upsert(booking);
-      setSelected((s) => (s?.id === booking.id ? booking : s));
-      setPaymentFor(null);
-      toast.push({ title: "Payment recorded", tone: "success" });
-    } catch (e) {
-      toast.push({ title: "Couldn't record payment", description: e instanceof Error ? e.message : undefined, tone: "error" });
-    } finally {
-      setBusy(null);
     }
   }
 
@@ -602,6 +585,11 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                       <td className="px-5 py-3">
                         <p className="font-mono text-xs font-bold text-slate-900">{b.reference}</p>
                         <p className="text-[11px] text-slate-400">{b.channel === "online" ? "🌐 Online request" : "Desk"}</p>
+                        {b.channel === "online" && board.trust?.[b.id] ? (
+                          <span className="mt-1 block">
+                            <CustomerTrust {...board.trust[b.id]} noun="hire" />
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-3 py-3">
                         <p className="font-semibold text-slate-900">{v?.name ?? "—"}</p>
@@ -673,10 +661,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                 <button
                   type="button"
                   className={btn.ghost}
-                  onClick={() => {
-                    setPaymentFor(selected);
-                    setPayment({ status: selected.paymentStatus === "unpaid" ? "deposit" : selected.paymentStatus, paid: centsToInput(selected.paidCents || selected.depositCents) });
-                  }}
+                  onClick={() => setPaymentFor(selected)}
                 >
                   Payment
                 </button>
@@ -715,6 +700,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                   <Badge tone={STATUS[selected.status].tone}>{STATUS[selected.status].label}</Badge>
                   <Badge tone={PAYMENT[selected.paymentStatus]?.tone ?? "slate"}>{PAYMENT[selected.paymentStatus]?.label}</Badge>
                   {selected.channel === "online" ? <Badge tone="sky">Online</Badge> : null}
+                  {selected.channel === "online" && board.trust?.[selected.id] ? <CustomerTrust {...board.trust[selected.id]} noun="hire" /> : null}
                 </div>
               </div>
             </div>
@@ -779,10 +765,10 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
             </select>
           </Field>
           <Field label="Pick-up">
-            <input type="datetime-local" className={inputClass} value={draft.startAt} onChange={set("startAt")} />
+            <input type="datetime-local" className={inputClass} value={draft.startAt} min={editing ? undefined : zonedInputFromNow(draft.status === "active" || draft.status === "completed" ? -90 * 86400000 : -86400000)} max={zonedInputFromNow(365 * 86400000)} onChange={set("startAt")} />
           </Field>
           <Field label="Return">
-            <input type="datetime-local" className={inputClass} value={draft.endAt} onChange={set("endAt")} />
+            <input type="datetime-local" className={inputClass} value={draft.endAt} min={draft.startAt || undefined} onChange={set("endAt")} />
           </Field>
 
           <div
@@ -861,14 +847,14 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
             <Field label="Payment">
               <select className={inputClass} value={draft.paymentStatus} onChange={set("paymentStatus")}>
                 <option value="unpaid">Not paid yet</option>
-                <option value="deposit">Deposit received</option>
+                <option value="partial">Part-paid</option>
                 <option value="paid">Paid in full</option>
               </select>
             </Field>
           ) : null}
           {!editing && draft.paymentStatus !== "unpaid" ? (
             <Field label="Amount received">
-              <input className={inputClass} inputMode="decimal" value={draft.paid} onChange={set("paid")} placeholder={quote ? centsToInput(draft.paymentStatus === "paid" ? quote.totalCents : quote.depositCents) : "0.00"} />
+              <input className={inputClass} inputMode="decimal" value={draft.paid} onChange={set("paid")} placeholder={quote ? centsToInput(draft.paymentStatus === "paid" ? quote.totalCents : Math.round(quote.totalCents / 2)) : "0.00"} />
             </Field>
           ) : null}
           <Field label="Notes" className="sm:col-span-2">
@@ -878,37 +864,23 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
         {formError ? <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{formError}</p> : null}
       </Modal>
 
-      <Modal
-        open={Boolean(paymentFor)}
-        onClose={() => setPaymentFor(null)}
-        title={`Payment · ${paymentFor?.reference ?? ""}`}
-        description={paymentFor ? `Total ${formatMoney(paymentFor.totalCents, currency)}` : undefined}
-        footer={
-          <>
-            <button type="button" className={btn.outline} onClick={() => setPaymentFor(null)}>
-              Cancel
-            </button>
-            <button type="button" className={btn.accent} onClick={savePayment} disabled={busy === "payment"}>
-              {busy === "payment" ? <Spinner /> : null}
-              Save payment
-            </button>
-          </>
-        }
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Status">
-            <select className={inputClass} value={payment.status} onChange={(e) => setPayment((p) => ({ ...p, status: e.target.value }))}>
-              <option value="unpaid">Unpaid</option>
-              <option value="deposit">Deposit received</option>
-              <option value="paid">Paid in full</option>
-              <option value="refunded">Refunded</option>
-            </select>
-          </Field>
-          <Field label="Amount received" hint={currency}>
-            <input className={inputClass} inputMode="decimal" value={payment.paid} onChange={(e) => setPayment((p) => ({ ...p, paid: e.target.value }))} />
-          </Field>
-        </div>
-      </Modal>
+      {paymentFor ? (
+        <RecordPaymentModal
+          sourceType="booking"
+          sourceId={paymentFor.id}
+          reference={paymentFor.reference}
+          totalCents={paymentFor.totalCents}
+          paidCents={paymentFor.paidCents}
+          currency={currency}
+          onClose={() => setPaymentFor(null)}
+          onRecorded={({ paidCents, state }) => {
+            const updated = { ...paymentFor, paidCents, paymentStatus: state };
+            upsert(updated);
+            setSelected((s) => (s?.id === updated.id ? updated : s));
+            setPaymentFor(null);
+          }}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(pending)}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { proofsForCustomer } from "@/lib/balances";
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -77,6 +78,7 @@ export async function GET(_request: Request, { params }: Params) {
           reference: sales.reference,
           status: sales.status,
           totalCents: sales.totalCents,
+          paidCents: sales.paidCents,
           discountCents: sales.discountCents,
           soldAt: sales.soldAt,
           deliveryAddress: sales.deliveryAddress,
@@ -95,6 +97,7 @@ export async function GET(_request: Request, { params }: Params) {
           endAt: bookings.endAt,
           days: bookings.days,
           totalCents: bookings.totalCents,
+          paidCents: bookings.paidCents,
           withDriver: bookings.withDriver,
           vehicleName: vehicles.name,
           vehicleType: vehicles.type,
@@ -106,7 +109,7 @@ export async function GET(_request: Request, { params }: Params) {
         .orderBy(desc(bookings.startAt))
         .limit(50),
     ]);
-    const [issued, notes, unread] = await Promise.all([
+    const [issued, notes, unread, proofs] = await Promise.all([
       db.select().from(invoices).where(and(eq(invoices.organizationId, orgId), eq(invoices.shopCustomerId, me.id))).orderBy(desc(invoices.issuedAt)).limit(50),
       db
         .select({ id: notifications.id, kind: notifications.kind, title: notifications.title, body: notifications.body, link: notifications.link, readAt: notifications.readAt, createdAt: notifications.createdAt })
@@ -118,7 +121,10 @@ export async function GET(_request: Request, { params }: Params) {
         .select({ value: count() })
         .from(notifications)
         .where(and(eq(notifications.organizationId, orgId), eq(notifications.shopCustomerId, me.id), isNull(notifications.readAt))),
+      proofsForCustomer(orgId, me.id),
     ]);
+    // Latest proof of payment for each order/hire (pending, approved or rejected with the reason).
+    const lastProof = (type: string, id: number) => proofs.find((p) => p.sourceType === type && p.sourceId === id) ?? null;
     const invoiceFor = (type: string, id: number) => issued.find((i) => i.sourceType === type && i.sourceId === id);
     const items = orders.length
       ? await db
@@ -133,11 +139,15 @@ export async function GET(_request: Request, { params }: Params) {
         items: items.filter((i) => i.saleId === o.id).map(({ name, quantity }) => ({ name, quantity })),
         invoiceId: invoiceFor("sale", o.id)?.id ?? null,
         canConfirm: !invoiceFor("sale", o.id) && readyToInvoice({ type: "sale", id: o.id }, o.status),
+        balanceCents: o.status === "refunded" ? 0 : Math.max(0, o.totalCents - o.paidCents),
+        proof: lastProof("sale", o.id),
       })),
       bookings: hires.map((b) => ({
         ...b,
         invoiceId: invoiceFor("booking", b.id)?.id ?? null,
         canConfirm: !invoiceFor("booking", b.id) && readyToInvoice({ type: "booking", id: b.id }, b.status),
+        balanceCents: b.status === "cancelled" || b.paymentStatus === "refunded" ? 0 : Math.max(0, b.totalCents - b.paidCents),
+        proof: lastProof("booking", b.id),
       })),
       invoices: issued.map(publicInvoice),
       notifications: notes,

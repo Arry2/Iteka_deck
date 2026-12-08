@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { encodeId } from "@/lib/opaque-id";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { saleItems, sales } from "@/db/schema";
+import { saleItems, sales, orderPayments } from "@/db/schema";
 import { insertReturning, withTransaction } from "@/db/crud";
 import { ApiError, assertWithinLimit, auth, boundedInt, jsonError, logActivity, optionalString, readJson, reference, requireOrg, requirePermission } from "@/lib/api-helpers";
 import {
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     const body = await readJson<SaleInput>(request);
     const lines = normaliseLines(body.items, "unitPriceCents");
     const status = pickStatus(body.status, SALE_STATUSES, "paid");
-    const soldAt = parseDate(body.soldAt, new Date(), "sale date");
+    const soldAt = parseDate(body.soldAt, new Date(), "sale date", { notFuture: true });
 
     const created = await withTransaction(async (tx) => {
       if (status === "paid") await assertWithinLimit(session, "salesPerMonth", tx);
@@ -90,12 +90,17 @@ export async function POST(request: Request) {
           status,
           paymentMethod: optionalString(body.paymentMethod, 30) ?? "cash",
           ...totals,
+          // A paid sale is paid in full; a pending one starts with nothing received.
+          paidCents: status === "paid" ? totals.totalCents : 0,
           notes: optionalString(body.notes, 1000),
           soldBy: session.user.id,
           soldAt,
         },
         tx,
       );
+      if (sale.paidCents > 0) {
+        await tx.insert(orderPayments).values({ organizationId: orgId, sourceType: "sale", sourceId: sale.id, amountCents: sale.paidCents, method: (sale.paymentMethod || "cash").slice(0, 30), note: "Paid at sale", recordedBy: session.user.id });
+      }
 
       await tx.insert(saleItems).values(
         priced.map((line) => ({

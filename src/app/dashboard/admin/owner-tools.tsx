@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { centsToInput, formatDate, formatMoney, toZonedInput } from "@/lib/format";
+import { centsToInput, formatDate, formatMoney, toZonedInput, zonedDateFromToday } from "@/lib/format";
 import { btn, inputClass } from "@/components/styles";
 import { Card, Field, Modal, SectionHeader, Spinner, useToast } from "@/components/ui";
 
@@ -185,7 +185,7 @@ export function DiscountDialog({ org, onClose, onDone }: { org: OrgLite; onClose
           <input className={inputClass} inputMode="numeric" value={percent} onChange={(e) => setPercent(e.target.value.replace(/\D/g, "").slice(0, 2))} />
         </Field>
         <Field label="Until" hint="optional">
-          <input className={inputClass} type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+          <input className={inputClass} type="date" min={zonedDateFromToday()} value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
         </Field>
         <Field label="Note for the company" hint="optional" className="sm:col-span-2">
           <input className={inputClass} value={note} maxLength={160} onChange={(e) => setNote(e.target.value)} placeholder="Thanks for being one of our first customers!" />

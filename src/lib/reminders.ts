@@ -123,6 +123,13 @@ export async function runReminders(now = new Date()) {
       );
     }
   }
+  // Part-paid orders and hires: a reminder every 3 days until the balance is paid.
+  try {
+    const { remindBalances } = await import("@/lib/balances");
+    await remindBalances(now);
+  } catch (error) {
+    console.error("[reminders] balances", error);
+  }
   // Plans the platform owner gifted for a limited time end here too.
   try {
     const { expireGifts } = await import("@/lib/owner-actions");

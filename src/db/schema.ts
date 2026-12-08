@@ -15,6 +15,8 @@ const active = (isMySql ? mysql : pg) as unknown as typeof pg;
 
 export const organizations = active.organizations;
 export const platformSettings = active.platformSettings;
+export const orderPayments = active.orderPayments;
+export const paymentProofs = active.paymentProofs;
 export const memberships = active.memberships;
 export const users = active.users;
 export const sessions = active.sessions;

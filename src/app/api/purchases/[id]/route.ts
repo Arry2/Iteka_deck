@@ -103,7 +103,7 @@ export async function PATCH(request: Request, { params }: Params) {
           taxCents,
           totalCents: subtotalCents + taxCents,
           notes: body.notes === undefined ? existing.notes : optionalString(body.notes, 1000),
-          purchasedAt: parseDate(body.purchasedAt, existing.purchasedAt, "purchase date"),
+          purchasedAt: parseDate(body.purchasedAt, existing.purchasedAt, "purchase date", { notFuture: true }),
         },
         { where: eq(purchases.organizationId, orgId), exec: tx },
       );

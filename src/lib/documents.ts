@@ -1,5 +1,6 @@
 import "server-only";
 
+import { endOfZonedToday } from "@/lib/format";
 import { and, eq } from "drizzle-orm";
 import { customers, settings } from "@/db/schema";
 import type { Executor } from "@/db/crud";
@@ -81,13 +82,17 @@ export function clampTaxRate(value: unknown, fallback: number) {
   return boundedInt(value, { min: 0, max: 5000, fallback });
 }
 
-export function parseDate(value: unknown, fallback: Date, label: string) {
+export function parseDate(value: unknown, fallback: Date, label: string, { notFuture = false } = {}) {
   if (value === undefined || value === null || value === "") return fallback;
   const date = new Date(String(value));
   if (Number.isNaN(date.getTime())) throw new ApiError(`Invalid ${label}.`, 422, "validation");
   const year = date.getUTCFullYear();
   if (year < 2000 || date.getTime() > Date.now() + 366 * 86400000) {
     throw new ApiError(`The ${label} is out of range.`, 422, "validation");
+  }
+  // Something that already happened (a sale, a purchase) can't be dated after today.
+  if (notFuture && date.getTime() > endOfZonedToday()) {
+    throw new ApiError(`The ${label} can't be in the future.`, 422, "validation");
   }
   return date;
 }

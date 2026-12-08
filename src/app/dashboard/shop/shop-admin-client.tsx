@@ -51,7 +51,7 @@ export function ShopAdminClient({
   companyName: string;
   companyProducts: string[];
   canBrand: boolean;
-  branding: { brandColor: string; shopHeadline: string; shopAbout: string; logo: UploadedImage[] };
+  branding: { brandColor: string; shopHeadline: string; shopAbout: string; shopPaymentInstructions: string; logo: UploadedImage[] };
   codes: CodeRow[];
   slug: string;
   allowed: boolean;

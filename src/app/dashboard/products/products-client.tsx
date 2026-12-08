@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ImageUploader, type UploadedImage } from "@/components/image-uploader";
 import Link from "next/link";
 import type { Product } from "@/db/schema";
-import { centsToInput, formatMoney, toZonedInput } from "@/lib/format";
+import { centsToInput, formatMoney, toZonedInput, zonedDateFromToday } from "@/lib/format";
 import { useApiList } from "@/components/use-api-list";
 import {
   Badge,
@@ -542,7 +542,7 @@ export function ProductsClient({
             <input className={inputClass} inputMode="decimal" value={draft.salePrice} onChange={(e) => setDraft({ ...draft, salePrice: e.target.value })} placeholder="e.g. 89.00" />
           </Field>
           <Field label="Sale ends" hint="optional">
-            <input type="date" className={inputClass} value={draft.saleEndsAt} onChange={(e) => setDraft({ ...draft, saleEndsAt: e.target.value })} />
+            <input type="date" className={inputClass} min={zonedDateFromToday()} value={draft.saleEndsAt} onChange={(e) => setDraft({ ...draft, saleEndsAt: e.target.value })} />
           </Field>
           <label className="flex items-center gap-3 rounded-xl bg-white/60 p-3 text-sm ring-1 ring-slate-200 sm:col-span-2">
             <input

@@ -90,7 +90,9 @@ export function ScrollReveal() {
           );
         }
       },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.06 },
+      // Any pixel in view counts: a ratio threshold can never be met by an element
+      // much taller than the screen (a 200-row table), which then stays invisible.
+      { rootMargin: "0px 0px -6% 0px", threshold: 0 },
     );
 
     function scan() {
@@ -104,6 +106,7 @@ export function ScrollReveal() {
         if (el.parentElement?.closest(".reveal-pending")) continue;
         const rect = el.getBoundingClientRect();
         if (rect.height === 0 || rect.top < fold - 10) continue; // on screen (or hidden) now
+        if (rect.height > fold * 1.5) continue; // too tall to animate as one piece; its rows can still rise in
         el.classList.add("reveal-pending");
         observer.observe(el);
       }

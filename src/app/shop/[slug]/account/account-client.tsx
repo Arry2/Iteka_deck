@@ -1,5 +1,6 @@
 "use client";
 
+import { PaymentProofForm } from "../payment-proof-form";
 import { PoweredBy } from "@/components/support";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -10,8 +11,10 @@ import { noticeIcon, timeAgo } from "@/components/notification-bell";
 import { LiquidBackground } from "@/components/liquid";
 import { brandStyle, initialsOf, StoreHeader, type Shopper } from "../store-chrome";
 
-type Order = { id: number; reference: string; status: string; totalCents: number; discountCents: number; soldAt: string; deliveryAddress: string | null; items: { name: string; quantity: number }[]; invoiceId: number | null; canConfirm: boolean };
-type Hire = { id: number; reference: string; status: string; paymentStatus: string; startAt: string; endAt: string; days: number; totalCents: number; withDriver: boolean; vehicleName: string; invoiceId: number | null; canConfirm: boolean };
+type Proof = { id: number; amountCents: number; status: "pending" | "approved" | "rejected"; reviewNote: string | null; createdAt: string } | null;
+type Money = { paidCents: number; balanceCents: number; proof: Proof };
+type Order = Money & { id: number; reference: string; status: string; totalCents: number; discountCents: number; soldAt: string; deliveryAddress: string | null; items: { name: string; quantity: number }[]; invoiceId: number | null; canConfirm: boolean };
+type Hire = Money & { id: number; reference: string; status: string; paymentStatus: string; startAt: string; endAt: string; days: number; totalCents: number; withDriver: boolean; vehicleName: string; invoiceId: number | null; canConfirm: boolean };
 type InvoiceLine = { name: string; quantity: number; unitCents: number; totalCents: number };
 type Invoice = {
   id: number;
@@ -49,8 +52,9 @@ const STATUS_STYLE: Record<string, string> = {
   issued: "bg-emerald-100 text-emerald-800",
   refund_requested: "bg-amber-100 text-amber-800",
   declined: "bg-rose-100 text-rose-700",
+  part_paid: "bg-amber-100 text-amber-800",
 };
-const STATUS_TEXT: Record<string, string> = { pending: "Received — we'll call you", request: "Requested — we'll call you", active: "On hire", refund_requested: "Refund requested", declined: "Refunded · declined" };
+const STATUS_TEXT: Record<string, string> = { part_paid: "Part-paid", pending: "Received — we'll call you", request: "Requested — we'll call you", active: "On hire", refund_requested: "Refund requested", declined: "Refunded · declined" };
 
 function StatusPill({ status }: { status: string }) {
   return <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${STATUS_STYLE[status] ?? "bg-slate-100 text-slate-700"}`}>{STATUS_TEXT[status] ?? titleize(status)}</span>;
@@ -229,6 +233,10 @@ function SignIn({ shop, resetToken, onSignedIn }: { shop: Storefront; resetToken
             <p className="text-xs text-slate-500">Orders and bookings you place while signed in show up here.</p>
           )}
         </div>
+        <p className="mt-3 text-center text-xs text-slate-500">
+          Ordered without an account?{" "}
+          <Link href={`/shop/${shop.org.slug}/track`} className="brand-text font-semibold underline">Track it here</Link>
+        </p>
       </div>
     </div>
   );
@@ -251,6 +259,7 @@ function Dashboard({ shop, account, me, reload, initialTab, onSignedOut }: { sho
   const [busy, setBusy] = useState<string | null>(null);
   const [refundFor, setRefundFor] = useState<Invoice | null>(null);
   const [resent, setResent] = useState(false);
+  const [payFor, setPayFor] = useState<{ kind: "order" | "booking"; reference: string; balanceCents: number } | null>(null);
 
   async function run(key: string, body: Record<string, unknown>, success: string) {
     if (busy) return;
@@ -354,6 +363,13 @@ function Dashboard({ shop, account, me, reload, initialTab, onSignedOut }: { sho
                     {o.discountCents ? ` · saved ${money(o.discountCents)}` : ""}
                     {o.deliveryAddress ? ` · deliver to ${o.deliveryAddress}` : ""}
                   </p>
+                  <PaymentLine
+                    item={o}
+                    totalCents={o.totalCents}
+                    money={money}
+                    closed={o.status === "refunded"}
+                    onPay={() => setPayFor({ kind: "order", reference: o.reference, balanceCents: o.balanceCents })}
+                  />
                   <ServiceActions
                     canConfirm={o.canConfirm}
                     invoiceId={o.invoiceId}
@@ -377,7 +393,7 @@ function Dashboard({ shop, account, me, reload, initialTab, onSignedOut }: { sho
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-sm font-bold text-slate-900">{b.reference}</span>
                       <StatusPill status={b.status} />
-                      {b.paymentStatus !== "unpaid" ? <StatusPill status={b.paymentStatus} /> : null}
+                      {b.paymentStatus !== "unpaid" ? <StatusPill status={b.paymentStatus === "partial" || b.paymentStatus === "deposit" ? "part_paid" : b.paymentStatus} /> : null}
                     </div>
                     <span className="text-lg font-black text-slate-900">{money(b.totalCents)}</span>
                   </div>
@@ -389,6 +405,13 @@ function Dashboard({ shop, account, me, reload, initialTab, onSignedOut }: { sho
                       Cancel request
                     </button>
                   ) : null}
+                  <PaymentLine
+                    item={b}
+                    totalCents={b.totalCents}
+                    money={money}
+                    closed={b.status === "cancelled" || b.paymentStatus === "refunded"}
+                    onPay={() => setPayFor({ kind: "booking", reference: b.reference, balanceCents: b.balanceCents })}
+                  />
                   <ServiceActions
                     canConfirm={b.canConfirm}
                     invoiceId={b.invoiceId}
@@ -458,6 +481,25 @@ function Dashboard({ shop, account, me, reload, initialTab, onSignedOut }: { sho
         )}
       </div>
 
+      {payFor ? (
+        <Modal open onClose={() => setPayFor(null)} title={`Send proof of payment · ${payFor.reference}`} description={`Balance still due: ${money(payFor.balanceCents)}`}>
+          <PaymentProofForm
+            slug={slug}
+            kind={payFor.kind}
+            reference={payFor.reference}
+            balanceCents={payFor.balanceCents}
+            money={money}
+            instructions={shop.paymentInstructions}
+            payerName={me.name}
+            onCancel={() => setPayFor(null)}
+            onSent={async (cents) => {
+              setPayFor(null);
+              toast.push({ title: `Proof of ${money(cents)} sent`, description: "We'll check it and let you know.", tone: "success" });
+              await reload();
+            }}
+          />
+        </Modal>
+      ) : null}
       {refundFor ? (
         <RefundRequest
           invoice={refundFor}
@@ -589,5 +631,45 @@ function Profile({ shop, me, reload }: { shop: Storefront; me: Shopper; reload: 
         <button type="submit" disabled={busy} className="brand-btn px-6">{busy ? <Spinner /> : null}Save changes</button>
       </div>
     </form>
+  );
+}
+
+/** Paid so far, balance, and the customer's last proof of payment. */
+function PaymentLine({ item, totalCents, money, closed, onPay }: { item: Money; totalCents: number; money: (c: number) => string; closed: boolean; onPay: () => void }) {
+  if (closed || totalCents <= 0) return null;
+  const { paidCents, balanceCents, proof } = item;
+  const waiting = proof?.status === "pending";
+  return (
+    <div className="mt-3 rounded-xl bg-white/60 p-3 ring-1 ring-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-slate-600">
+          Paid <strong className="text-slate-900">{money(paidCents)}</strong> of {money(totalCents)}
+        </span>
+        {balanceCents > 0 ? (
+          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-800">Balance {money(balanceCents)}</span>
+        ) : (
+          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800">Paid in full</span>
+        )}
+      </div>
+      {balanceCents > 0 ? (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, Math.round((paidCents / totalCents) * 100))}%` }} />
+        </div>
+      ) : null}
+      {proof ? (
+        <p className={`mt-2 text-xs ${proof.status === "rejected" ? "text-rose-700" : proof.status === "approved" ? "text-emerald-700" : "text-slate-600"}`}>
+          {proof.status === "pending"
+            ? `⏳ Your proof of ${money(proof.amountCents)} is being checked.`
+            : proof.status === "approved"
+              ? `✓ Your payment of ${money(proof.amountCents)} was confirmed.`
+              : `✗ Payment of ${money(proof.amountCents)} not confirmed: ${proof.reviewNote ?? "please contact us"}.`}
+        </p>
+      ) : null}
+      {balanceCents > 0 && !waiting ? (
+        <button type="button" onClick={onPay} className="press mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50">
+          💳 Paid? Send proof of payment
+        </button>
+      ) : null}
+    </div>
   );
 }

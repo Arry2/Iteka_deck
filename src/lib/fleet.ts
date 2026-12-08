@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq, gt, inArray, lt, ne } from "drizzle-orm";
 import { bookings, vehicles } from "@/db/schema";
 import type { Executor } from "@/db/crud";
-import { ApiError, boundedInt, optionalString, parseMoney, requireString } from "@/lib/api-helpers";
+import { ApiError, boundedInt, optionalString, parseMoney, requireString, toInt } from "@/lib/api-helpers";
 import { effectiveCents, parseSaleFields } from "@/lib/pricing";
 import { formatDate } from "@/lib/format";
 
@@ -15,7 +15,8 @@ import { formatDate } from "@/lib/format";
 export const VEHICLE_TYPES = ["car", "suv", "van", "pickup", "truck", "bus", "motorcycle", "equipment"] as const;
 export const VEHICLE_STATUSES = ["available", "maintenance", "retired"] as const;
 export const BOOKING_STATUSES = ["request", "confirmed", "active", "completed", "cancelled"] as const;
-export const PAYMENT_STATUSES = ["unpaid", "deposit", "paid", "refunded"] as const;
+// "partial" = some paid, balance still due. "deposit" is kept for bookings saved before 2.10.
+export const PAYMENT_STATUSES = ["unpaid", "partial", "deposit", "paid", "refunded"] as const;
 /** Bookings in these states hold the vehicle. */
 export const HOLDING_STATUSES = ["request", "confirmed", "active"] as const;
 
@@ -76,9 +77,14 @@ export function parseVehicleInput(body: VehicleBody) {
   };
 }
 
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 
-export function parseRange(startRaw: unknown, endRaw: unknown, { allowPast = true } = {}) {
+/**
+ * Pick-up / return from a form. `pastGraceMs` is how far back a pick-up may be:
+ * 1 hour on the website (a customer filling the form slowly), 24 hours for staff
+ * (recording a walk-in a little late), unlimited only where noted.
+ */
+export function parseRange(startRaw: unknown, endRaw: unknown, { allowPast = true, pastGraceMs = Infinity } = {}) {
   const start = new Date(String(startRaw ?? ""));
   const end = new Date(String(endRaw ?? ""));
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
@@ -93,8 +99,12 @@ export function parseRange(startRaw: unknown, endRaw: unknown, { allowPast = tru
   if (start.getUTCFullYear() < 2000 || end.getTime() > Date.now() + 2 * 366 * DAY) {
     throw new ApiError("Those dates are out of range.", 422, "validation");
   }
-  if (!allowPast && start.getTime() < Date.now() - 60 * 60 * 1000) {
-    throw new ApiError("The pick-up time is in the past.", 422, "validation");
+  const grace = allowPast ? pastGraceMs : 60 * 60 * 1000;
+  if (start.getTime() < Date.now() - grace) {
+    throw new ApiError("The pick-up time is in the past. Choose a time from now on.", 422, "validation");
+  }
+  if (!allowPast && start.getTime() > Date.now() + 366 * DAY) {
+    throw new ApiError("Bookings open up to one year ahead.", 422, "validation");
   }
   return { start, end };
 }
@@ -194,3 +204,14 @@ export function pickPaymentStatus(value: unknown, fallback: (typeof PAYMENT_STAT
 export function onlinePriced<T extends { dailyRateCents: number; saleDailyRateCents: number | null; saleEndsAt: Date | null }>(vehicle: T): T {
   return { ...vehicle, dailyRateCents: effectiveCents(vehicle.dailyRateCents, vehicle.saleDailyRateCents, vehicle.saleEndsAt) };
 }
+
+/** Ids to try, in order: ?vehicleIds=1,2,3 (identical cars listed once) or ?vehicleId=1. */
+export function candidateIds(list: unknown, single: unknown) {
+  const ids = String(list ?? "")
+    .split(",")
+    .map((x) => toInt(x.trim(), 0))
+    .filter((x) => x > 0);
+  const one = toInt(single, 0);
+  return Array.from(new Set(ids.length ? ids : one ? [one] : [])).slice(0, 25);
+}
+

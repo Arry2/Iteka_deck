@@ -331,6 +331,10 @@ export const sales = pgTable(
     /** Website customer account that placed an online order. */
     shopCustomerId: integer("shop_customer_id"),
     discountCode: varchar("discount_code", { length: 40 }),
+    /** Money received so far. The order is "paid" once this reaches the total. */
+    paidCents: integer("paid_cents").notNull().default(0),
+    /** Last "balance still due" reminder sent to the customer. */
+    balanceReminderAt: timestamp("balance_reminder_at", { withTimezone: true }),
     soldBy: integer("sold_by").references(() => users.id, { onDelete: "set null" }),
     soldAt: timestamp("sold_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: createdAt(),
@@ -463,6 +467,8 @@ export const settings = pgTable(
     logoMediaId: integer("logo_media_id"),
     shopHeadline: varchar("shop_headline", { length: 120 }),
     shopAbout: text("shop_about"),
+    /** Shown to customers who pay ahead: MoMo number, bank account, name to pay to… */
+    shopPaymentInstructions: text("shop_payment_instructions"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("settings_org_uq").on(table.organizationId)],
@@ -549,6 +555,8 @@ export const bookings = pgTable(
     pickupReminderAt: timestamp("pickup_reminder_at", { withTimezone: true }),
     returnReminderAt: timestamp("return_reminder_at", { withTimezone: true }),
     overdueAlertAt: timestamp("overdue_alert_at", { withTimezone: true }),
+    /** Last "balance still due" reminder sent to the customer. */
+    balanceReminderAt: timestamp("balance_reminder_at", { withTimezone: true }),
     createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
@@ -838,3 +846,60 @@ export type DiscountCode = typeof discountCodes.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
 export type ShopCustomer = typeof shopCustomers.$inferSelect;
+
+/* ------------------------------------------------------------------ */
+/* Payments: every amount received, and customers' proofs of payment   */
+/* ------------------------------------------------------------------ */
+
+/** One row per amount received for an order (sale) or a hire (booking). */
+export const orderPayments = pgTable(
+  "order_payments",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: orgId(),
+    // sale | booking
+    sourceType: varchar("source_type", { length: 10 }).notNull(),
+    sourceId: integer("source_id").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    // cash | mobile_money | bank | card | other
+    method: varchar("method", { length: 30 }).notNull().default("cash"),
+    /** Transaction ID from the MoMo message or bank slip. */
+    reference: varchar("reference", { length: 80 }),
+    /** The customer's proof this payment was approved from, if any. */
+    proofId: integer("proof_id"),
+    note: varchar("note", { length: 200 }),
+    recordedBy: integer("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (table) => [index("order_payments_org_source_idx").on(table.organizationId, table.sourceType, table.sourceId)],
+);
+
+/**
+ * A customer's "I've paid": a receipt photo and/or the pasted MoMo/bank
+ * message. Staff approve it (which records the payment) or reject it.
+ */
+export const paymentProofs = pgTable(
+  "payment_proofs",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: orgId(),
+    sourceType: varchar("source_type", { length: 10 }).notNull(),
+    sourceId: integer("source_id").notNull(),
+    shopCustomerId: integer("shop_customer_id"),
+    payerName: varchar("payer_name", { length: 160 }),
+    amountCents: integer("amount_cents").notNull(),
+    method: varchar("method", { length: 30 }).notNull().default("mobile_money"),
+    reference: varchar("reference", { length: 80 }),
+    message: text("message"),
+    // pending | approved | rejected
+    status: varchar("status", { length: 20 }).notNull().default("pending"),
+    reviewNote: varchar("review_note", { length: 240 }),
+    reviewedBy: integer("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("payment_proofs_org_status_idx").on(table.organizationId, table.status),
+    index("payment_proofs_source_idx").on(table.organizationId, table.sourceType, table.sourceId),
+  ],
+);

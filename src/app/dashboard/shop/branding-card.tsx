@@ -18,7 +18,7 @@ export function BrandingCard({
 }: {
   slug: string;
   companyName: string;
-  initial: { brandColor: string; shopHeadline: string; shopAbout: string; logo: UploadedImage[] };
+  initial: { brandColor: string; shopHeadline: string; shopAbout: string; shopPaymentInstructions: string; logo: UploadedImage[] };
   canBrand: boolean;
   canEditText: boolean;
   cta?: string;
@@ -33,7 +33,7 @@ export function BrandingCard({
   async function saveBrand() {
     setSaving("brand");
     try {
-      await api("/api/storefront/settings", { method: "PATCH", body: { brandColor: color, shopHeadline: form.shopHeadline, shopAbout: form.shopAbout } });
+      await api("/api/storefront/settings", { method: "PATCH", body: { brandColor: color, shopHeadline: form.shopHeadline, shopAbout: form.shopAbout, shopPaymentInstructions: form.shopPaymentInstructions } });
       toast.push({ title: "Branding saved", tone: "success" });
     } catch (e) {
       toast.push({ title: "Couldn't save", description: e instanceof Error ? e.message : undefined, tone: "error" });
@@ -122,6 +122,16 @@ export function BrandingCard({
           </Field>
           <Field label="About your company" hint="optional">
             <textarea className={`${inputClass} min-h-20`} maxLength={2000} disabled={!canEditText} value={form.shopAbout} onChange={(e) => setForm((f) => ({ ...f, shopAbout: e.target.value }))} placeholder="Since 2015 we've moved goods across Rwanda…" />
+          </Field>
+          <Field label="How customers pay you ahead" hint="shown when they send proof of payment">
+            <textarea
+              className={`${inputClass} min-h-20`}
+              maxLength={1000}
+              disabled={!canEditText}
+              value={form.shopPaymentInstructions}
+              onChange={(e) => setForm((f) => ({ ...f, shopPaymentInstructions: e.target.value }))}
+              placeholder={"MoMo Pay code 123456 — name: Iteka Logistics Ltd\nBank of Kigali 000-123456789-00 (Iteka Logistics Ltd)"}
+            />
           </Field>
           {canEditText ? (
             <button type="button" className={btn.accent} onClick={saveBrand} disabled={Boolean(saving)}>

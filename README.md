@@ -100,6 +100,7 @@ All settings are environment variables — the full list with comments is in [`.
 | `npm run reset-passwords` | Reset demo or chosen account passwords, 2FA and lockouts — see *Resetting passwords* |
 | `npm run remove-non-demo` | Delete every account, company and website customer that isn't demo data — see *Removing non-demo data* |
 | `npm run test:owner` | 53 checks for the Itekadeck contact, sign-up contacts, owner prices, discounts, Pro gifts, ban/delete and link codes |
+| `npm run test:payments` | 60 checks for date rules, part payments, proofs of payment, balance reminders, grouped vehicle listings and guest tracking |
 | `npm run test:notify` | 98 checks for notifications, fleet reminders, customer email confirmation, invoices and refunds (server needs `CRON_SECRET`, `REMINDERS=off`) |
 
 ### Smoke test

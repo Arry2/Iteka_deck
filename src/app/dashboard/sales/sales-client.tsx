@@ -1,11 +1,13 @@
 "use client";
 
+import { RecordPaymentModal } from "@/components/record-payment";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { SaleItem, Sale } from "@/db/schema";
 import type { SaleRow } from "@/lib/queries";
-import { centsToInput, formatDate, formatMoney, monthLabel, statusTone, titleize, toZonedInput } from "@/lib/format";
+import { CustomerTrust } from "@/components/customer-trust";
+import { centsToInput, formatDate, formatMoney, monthLabel, statusTone, titleize, toZonedInput, zonedDateFromToday } from "@/lib/format";
 import { api } from "@/lib/client";
 import { useApiList } from "@/components/use-api-list";
 import { RevenueChart } from "@/components/charts";
@@ -84,6 +86,7 @@ export function SalesClient({
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<Line[]>([{ key: uid(), productId: products[0]?.id ?? 0, quantity: 1, unitPriceCents: products[0]?.priceCents ?? 0 }]);
 
+  const [payingFor, setPayingFor] = useState<SaleRow | null>(null);
   const list = useApiList<SaleRow>({
     initial: initialSales,
     endpoint: "/api/sales",
@@ -122,7 +125,7 @@ export function SalesClient({
     const cost = filtered.reduce((sum, s) => (s.status === "refunded" ? sum : sum + s.costCents), 0);
     const outstanding = filtered
       .filter((s) => s.status === "pending")
-      .reduce((sum, s) => sum + s.totalCents, 0);
+      .reduce((sum, s) => sum + Math.max(0, s.totalCents - s.paidCents), 0);
     return { revenue, cost, profit: revenue - cost, outstanding, count: filtered.length };
   }, [filtered]);
 
@@ -433,6 +436,11 @@ export function SalesClient({
                       <p className="text-[11px] text-slate-400">
                         {sale.channel === "online" ? <span className="font-semibold text-sky-600">🌐 Online shop</span> : (sale.soldByName ?? "—")}
                       </p>
+                      {sale.channel === "online" ? (
+                        <span className="mt-1 block">
+                          <CustomerTrust account={Boolean(sale.shopCustomerId)} verified={Boolean(sale.shopperVerifiedAt)} earlier={Number(sale.earlierOrders ?? 0)} noun="order" />
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-3 py-3.5">
                       <p className="truncate font-semibold text-slate-800">{sale.customerName ?? "Walk-in"}</p>
@@ -455,6 +463,11 @@ export function SalesClient({
                       >
                         {titleize(sale.status)}
                       </span>
+                      {sale.status === "pending" && sale.paidCents > 0 && sale.paidCents < sale.totalCents ? (
+                        <p className="mt-1 text-[11px] font-semibold text-amber-700">
+                          Paid {formatMoney(sale.paidCents, currency)} · {formatMoney(sale.totalCents - sale.paidCents, currency)} due
+                        </p>
+                      ) : null}
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
                       <a
@@ -466,6 +479,11 @@ export function SalesClient({
                       >
                         Invoice
                       </a>
+                      {sale.status === "pending" && sale.paidCents < sale.totalCents ? (
+                        <button type="button" className={`${btn.tiny} text-emerald-700`} onClick={() => setPayingFor(sale)}>
+                          Pay
+                        </button>
+                      ) : null}
                       <button type="button" className={btn.tiny} onClick={() => startEdit(sale)}>
                         Edit
                       </button>
@@ -524,6 +542,7 @@ export function SalesClient({
                 type="date"
                 className={inputClass}
                 value={soldAt}
+                max={zonedDateFromToday()}
                 onChange={(e) => setSoldAt(e.target.value)}
               />
             </Field>
@@ -689,6 +708,23 @@ export function SalesClient({
           ) : null}
         </div>
       </Modal>
+
+      {payingFor ? (
+        <RecordPaymentModal
+          sourceType="sale"
+          sourceId={payingFor.id}
+          reference={payingFor.reference}
+          totalCents={payingFor.totalCents}
+          paidCents={payingFor.paidCents}
+          currency={currency}
+          onClose={() => setPayingFor(null)}
+          onRecorded={({ paidCents, state }) => {
+            const id = payingFor.id;
+            list.setItems((prev) => prev.map((s) => (s.id === id ? { ...s, paidCents, status: state === "paid" && s.channel !== "online" ? "paid" : s.status } : s)));
+            setPayingFor(null);
+          }}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(deleting)}

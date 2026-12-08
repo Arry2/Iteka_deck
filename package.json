@@ -16,7 +16,8 @@
     "test:notify": "node scripts/notify-test.mjs",
     "reset-passwords": "node scripts/reset-passwords.mjs",
     "remove-non-demo": "node scripts/remove-non-demo.mjs",
-    "test:owner": "node scripts/owner-test.mjs"
+    "test:owner": "node scripts/owner-test.mjs",
+    "test:payments": "node scripts/payments-test.mjs"
   },
   "dependencies": {
     "@types/nodemailer": "^8.0.2",
@@ -44,7 +45,7 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3"
   },
-  "version": "2.9.0",
+  "version": "2.11.0",
   "description": "Itekadeck — multi-tenant sales, inventory and team management (Next.js + MySQL/PostgreSQL).",
   "engines": {
     "node": ">=20.9"

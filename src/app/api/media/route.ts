@@ -9,7 +9,8 @@ import type { Permission } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
 
-const PERMISSION: Record<MediaOwner, Permission> = { product: "products.write", vehicle: "fleet.write", logo: "brand.manage" };
+// Payment receipts are only ever uploaded by customers (see the payment-proof route).
+const PERMISSION: Record<Exclude<MediaOwner, "proof">, Permission> = { product: "products.write", vehicle: "fleet.write", logo: "brand.manage" };
 
 /** POST { ownerType, ownerId, dataUrl, width, height } — add a photo (already resized in the browser). */
 export async function POST(request: Request) {

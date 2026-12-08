@@ -22,7 +22,9 @@ export type EmailTemplate =
   | "return_reminder"
   | "overdue_alert"
   | "fleet_digest"
-  | "plan_gift";
+  | "plan_gift"
+  | "payment_update"
+  | "balance_reminder";
 
 export type SendEmailInput = {
   to: string;

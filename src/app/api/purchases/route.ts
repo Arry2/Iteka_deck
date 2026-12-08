@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     const supplierName = optionalString(body.supplierName, 160);
     if (!supplierName) throw new ApiError("Supplier name is required.", 422, "validation");
     const status = pickStatus(body.status, PURCHASE_STATUSES, "received");
-    const purchasedAt = parseDate(body.purchasedAt, new Date(), "purchase date");
+    const purchasedAt = parseDate(body.purchasedAt, new Date(), "purchase date", { notFuture: true });
 
     const created = await withTransaction(async (tx) => {
       // Default to the organisation's configured tax rate.

@@ -163,6 +163,8 @@ async function main() {
       break;
     }
   }
+  // The demo hires move with the clock; at some hours every demo vehicle is taken for these days.
+  if (!freeVehicle) freeVehicle = (await moses.post("/api/vehicles", { name: "Reminder Test Car", type: "car", plate: `RT ${RUN}`.slice(0, 20), dailyRate: "40000" })).json?.vehicle ?? null;
   r = await moses.patch(`/api/bookings/${myBooking.id}`, { vehicleId: freeVehicle?.id, startAt: iso(20), endAt: iso(20 + 48) });
   check("booking moved to start tomorrow", r.status === 200, r.json);
   // The demo bookings move with today's date, so try vehicles until one is free for those days.

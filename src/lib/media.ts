@@ -13,7 +13,7 @@ import { ApiError } from "@/lib/api-helpers";
  * type from its bytes and serves them from signed, cache-friendly URLs.
  */
 
-export const MEDIA_LIMITS = { product: 6, vehicle: 6, logo: 1 } as const;
+export const MEDIA_LIMITS = { product: 6, vehicle: 6, logo: 1, proof: 1 } as const;
 export type MediaOwner = keyof typeof MEDIA_LIMITS;
 export const MAX_IMAGE_BYTES = 1_500_000;
 

@@ -9,7 +9,7 @@ import type { Permission } from "@/lib/access";
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }> };
-const PERMISSION: Record<MediaOwner, Permission> = { product: "products.write", vehicle: "fleet.write", logo: "brand.manage" };
+const PERMISSION: Record<MediaOwner, Permission> = { product: "products.write", vehicle: "fleet.write", logo: "brand.manage", proof: "sales.write" };
 
 /** GET ?v=signature — serves the image. Public, but only with a valid signed URL. */
 export async function GET(request: Request, { params }: Params) {

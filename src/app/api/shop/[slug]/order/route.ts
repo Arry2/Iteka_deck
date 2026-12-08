@@ -1,4 +1,5 @@
 import { notifyStaff } from "@/lib/notify";
+import { proofToken, trackUrl } from "@/lib/balances";
 import { after, NextResponse } from "next/server";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { customers, products, saleItems, sales } from "@/db/schema";
@@ -36,7 +37,7 @@ type OrderBody = {
   address?: string;
   payment?: string;
   note?: string;
-  website?: string; // honeypot — real visitors never fill it
+  hpx?: string; // spam trap — real visitors never fill it
   code?: string;
   items?: Array<{ productId?: number | string; quantity?: number | string }>;
 };
@@ -51,7 +52,8 @@ export async function POST(request: Request, { params }: Params) {
     await rateLimit(`shop:order:org:${shop.org.id}`, 300, 60 * 60_000);
 
     const body = await readJson<OrderBody>(request);
-    if (body.website) throw new ApiError("Order could not be placed.", 422, "validation");
+    // Spam trap (an invisible field only robots fill). Its old name, "website", was autofilled by phones.
+    if (body.hpx) throw new ApiError("Order could not be placed.", 422, "validation");
     const name = requireString(body.name, "Your name", 160);
     const phone = requireString(body.phone, "Phone number", 40);
     if (!/^[+0-9 ()-]{7,20}$/.test(phone)) throw new ApiError("Enter a valid phone number.", 422, "validation");
@@ -184,6 +186,7 @@ export async function POST(request: Request, { params }: Params) {
         totalLabel,
         lines: result.priced.map((l) => `${l.quantity} × ${l.productName}`),
         staff: await orgManagers(orgId),
+        trackUrl: trackUrl(shop.org.slug, orgId, "sale", result.sale.id, result.sale.reference),
       });
       await notifyStaff(orgId, "orders", {
         kind: "online_order",
@@ -192,7 +195,10 @@ export async function POST(request: Request, { params }: Params) {
         link: "/dashboard/sales",
       });
     });
-    return NextResponse.json({ reference: result.sale.reference, totalCents: result.sale.totalCents }, { status: 201 });
+    return NextResponse.json(
+      { reference: result.sale.reference, totalCents: result.sale.totalCents, proofToken: proofToken(shop.org.id, "sale", result.sale.id) },
+      { status: 201 },
+    );
   } catch (error) {
     return jsonError(error);
   }

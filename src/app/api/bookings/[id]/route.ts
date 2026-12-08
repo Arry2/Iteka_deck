@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { paymentState } from "@/lib/balances";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, invoices } from "@/db/schema";
 import { deleteReturning, updateReturning, withTransaction } from "@/db/crud";
 import { ApiError, auth, jsonError, logActivity, optionalString, parseId, parseMoney, readJson, requireManager, requirePermission } from "@/lib/api-helpers";
 import {
+  DAY,
   assertTransition,
   HOLDING_STATUSES,
   lockAvailableVehicle,
@@ -63,15 +65,23 @@ export async function PATCH(request: Request, { params }: Params) {
         // Someone may have booked the vehicle for the remaining days since it came back.
         await lockAvailableVehicle(tx, orgId, current.vehicleId, current.startAt, current.endAt, current.id);
       } else if (datesChanged || reopening) {
-        const { start, end } = parseRange(body.startAt ?? current.startAt.toISOString(), body.endAt ?? current.endAt.toISOString());
+        // Moving the pick-up back into the past isn't allowed (24 h grace); keeping an old one is fine.
+        const startMoved = body.startAt !== undefined && new Date(String(body.startAt)).getTime() !== current.startAt.getTime();
+        const { start, end } = parseRange(body.startAt ?? current.startAt.toISOString(), body.endAt ?? current.endAt.toISOString(), { pastGraceMs: startMoved ? DAY : Infinity });
         const vehicleId = body.vehicleId === undefined ? current.vehicleId : Number(body.vehicleId);
         const vehicle = await lockAvailableVehicle(tx, orgId, vehicleId, start, end, current.id);
         const withDriver = body.withDriver === undefined ? current.withDriver : Boolean(body.withDriver);
         const discount = body.discount === undefined ? current.discountCents : parseMoney(body.discount);
         Object.assign(changes, { vehicleId, startAt: start, endAt: end, withDriver }, quoteBooking(vehicle, start, end, withDriver, discount));
       }
-      if (body.paymentStatus !== undefined) changes.paymentStatus = pickPaymentStatus(body.paymentStatus, current.paymentStatus as never);
-      if (body.paid !== undefined) changes.paidCents = parseMoney(body.paid);
+      // Paid amount and payment status stay consistent: the status follows the money.
+      const total = (changes.totalCents as number | undefined) ?? current.totalCents;
+      const paid = Math.min(body.paid !== undefined ? parseMoney(body.paid) : current.paidCents, total);
+      if (body.paid !== undefined || changes.totalCents !== undefined || body.paymentStatus !== undefined) {
+        changes.paidCents = paid;
+        const asked = body.paymentStatus === undefined ? current.paymentStatus : pickPaymentStatus(body.paymentStatus, current.paymentStatus as never);
+        changes.paymentStatus = asked === "refunded" ? "refunded" : paymentState(paid, total);
+      }
       if (body.driverName !== undefined) changes.driverName = optionalString(body.driverName, 120);
       if (body.pickupLocation !== undefined) changes.pickupLocation = optionalString(body.pickupLocation, 200);
       if (body.dropoffLocation !== undefined) changes.dropoffLocation = optionalString(body.dropoffLocation, 200);

@@ -11,8 +11,8 @@ import { ensureSeeded } from "@/lib/seed";
 import { twoFactorSetupRequired } from "@/lib/security-policy";
 import { headers } from "next/headers";
 import { db } from "@/db";
-import { settings } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { paymentProofs, settings } from "@/db/schema";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { mediaUrl } from "@/lib/media";
 import { getPlatform } from "@/lib/platform";
 import { DashboardFooter, TopBar } from "@/components/top-bar";
@@ -52,6 +52,20 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const seesStock = has("sales") && (can("stock.write") || org.role === "admin" || org.role === "owner");
   const seesHire = has("logistics") && (can("bookings.write") || can("fleet.write"));
   const seesWebsite = (has("shop") || has("logistics")) && can("shop.manage");
+  // Proofs of payment waiting for someone who can approve them.
+  const proofTypes = [...(seesSales ? ["sale"] : []), ...(has("logistics") && can("bookings.write") ? ["booking"] : [])];
+  let pendingProofs = 0;
+  if (hasOrg && proofTypes.length) {
+    try {
+      const [row] = await db
+        .select({ n: sql<number>`count(*)` })
+        .from(paymentProofs)
+        .where(and(eq(paymentProofs.organizationId, org.id), eq(paymentProofs.status, "pending"), inArray(paymentProofs.sourceType, proofTypes)));
+      pendingProofs = Number(row?.n ?? 0);
+    } catch {
+      /* badge is a nicety */
+    }
+  }
   const items: NavItem[] = hasOrg
     ? [
         ...(seesSales || !seesHire ? [{ href: "/dashboard", label: "Overview", icon: "overview", section: "Workspace" }] : []),
@@ -80,6 +94,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           ? [{ href: "/dashboard/shop", label: "Booking website", icon: "shop", section: "Logistics", locked: shopLocked }]
           : []),
         ...(seesSales || seesHire ? [{ href: "/dashboard/invoices", label: "Invoices", icon: "invoices", section: "People" }] : []),
+        ...(proofTypes.length
+          ? [{ href: "/dashboard/payment-checks", label: "Payment checks", icon: "checks", section: "People", ...(pendingProofs ? { badge: String(pendingProofs) } : {}) }]
+          : []),
         { href: "/dashboard/customers", label: "Customers", icon: "customers", section: "People" },
         ...(canManage
           ? [

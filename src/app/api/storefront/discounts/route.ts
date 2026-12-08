@@ -5,6 +5,7 @@ import { discountCodes } from "@/db/schema";
 import { insertReturning } from "@/db/crud";
 import { ApiError, auth, boundedInt, isUniqueViolation, jsonError, logActivity, parseMoney, readJson, requireOrg, requirePermission } from "@/lib/api-helpers";
 import { normaliseCode } from "@/lib/pricing";
+import { endOfDateInput } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +26,11 @@ function parseCodeInput(body: Record<string, unknown>) {
   const kind = body.kind === "fixed" ? "fixed" : "percent";
   const value = kind === "percent" ? boundedInt(body.value, { min: 0, max: 90 }) : parseMoney(body.value);
   if (value <= 0) throw new ApiError(kind === "percent" ? "Enter a percentage between 1 and 90." : "Enter an amount off.", 422, "validation");
-  const date = (v: unknown) => (v ? new Date(String(v)) : null);
-  const endsAt = date(body.endsAt);
+  // A plain date means the code works until the end of that day, company time.
+  const endsAt = body.endsAt ? endOfDateInput(String(body.endsAt)) : null;
   if (endsAt && Number.isNaN(endsAt.getTime())) throw new ApiError("Invalid end date.", 422, "validation");
+  if (endsAt && endsAt.getTime() <= Date.now()) throw new ApiError("The end date has already passed.", 422, "validation");
+  if (endsAt && endsAt.getTime() > Date.now() + 3 * 366 * 86400000) throw new ApiError("Choose an end date within 3 years.", 422, "validation");
   return {
     code,
     kind,

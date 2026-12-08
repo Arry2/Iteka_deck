@@ -7,7 +7,7 @@ import { Spinner, useToast } from "@/components/ui";
 export type UploadedImage = { id: number; url: string; width?: number | null; height?: number | null };
 
 /** Shrinks a photo in the browser (max 1600px, WebP/JPEG) so uploads are small even on mobile data. */
-async function shrink(file: File, maxSide = 1600): Promise<{ dataUrl: string; width: number; height: number }> {
+export async function shrink(file: File, maxSide = 1600): Promise<{ dataUrl: string; width: number; height: number }> {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Choose a JPEG, PNG or WebP photo.");
   if (file.size > 25_000_000) throw new Error("That photo is too large.");
   const bitmap = await createImageBitmap(file);

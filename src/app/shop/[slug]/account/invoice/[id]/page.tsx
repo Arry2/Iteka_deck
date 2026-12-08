@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { invoices } from "@/db/schema";
+import { bookings, invoices, sales } from "@/db/schema";
 import { ensureSchema } from "@/db/bootstrap";
 import { loadStorefront } from "@/lib/shop";
 import { getShopper } from "@/lib/shop-auth";
@@ -41,6 +41,13 @@ export default async function CustomerInvoicePage({ params }: Params) {
   const company = await getWorkspaceSettings(shop.org.id);
   const money = (c: number) => formatMoney(c, shop.org.currency);
   const declined = inv.status === "refunded";
+  // What has reached the company so far, from the order or hire itself.
+  const [src] =
+    row.sourceType === "sale"
+      ? await db.select({ paid: sales.paidCents }).from(sales).where(and(eq(sales.id, row.sourceId), eq(sales.organizationId, shop.org.id))).limit(1)
+      : await db.select({ paid: bookings.paidCents }).from(bookings).where(and(eq(bookings.id, row.sourceId), eq(bookings.organizationId, shop.org.id))).limit(1);
+  const paid = Math.min(src?.paid ?? 0, inv.totalCents);
+  const balance = declined ? 0 : Math.max(inv.totalCents - paid, 0);
 
   return (
     <div className="min-h-screen bg-slate-100 py-8 print:bg-white print:py-0" style={{ ["--brand" as string]: shop.brandColor }}>
@@ -113,6 +120,14 @@ export default async function CustomerInvoicePage({ params }: Params) {
           {inv.discountCents ? <div className="flex justify-between text-emerald-700"><span>Discount</span><span>−{money(inv.discountCents)}</span></div> : null}
           {inv.taxCents ? <div className="flex justify-between text-slate-600"><span>Tax</span><span>{money(inv.taxCents)}</span></div> : null}
           <div className="flex justify-between border-t border-slate-200 pt-2 text-lg font-black text-slate-900"><span>Total</span><span>{money(inv.totalCents)}</span></div>
+          {!declined && paid > 0 ? <div className="flex justify-between text-emerald-700"><span>Paid</span><span>−{money(paid)}</span></div> : null}
+          {!declined ? (
+            balance > 0 ? (
+              <div className="flex justify-between rounded-lg bg-amber-50 px-2 py-1 font-black text-amber-700"><span>Balance due</span><span>{money(balance)}</span></div>
+            ) : paid > 0 ? (
+              <p className="text-right text-xs font-semibold text-emerald-700">Paid in full — thank you</p>
+            ) : null
+          ) : null}
           {declined ? <div className="flex justify-between font-bold text-rose-600"><span>Refunded{inv.refundedAt ? ` ${formatDate(inv.refundedAt)}` : ""}</span><span>−{money(inv.refundedCents)}</span></div> : null}
         </div>
         {declined && inv.refundNote ? <p className="mt-6 rounded-lg bg-rose-50 p-3 text-xs text-rose-800">Refund note: {inv.refundNote}</p> : null}

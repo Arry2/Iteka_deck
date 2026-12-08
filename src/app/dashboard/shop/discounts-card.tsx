@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, zonedDateFromToday } from "@/lib/format";
 import { Badge, btn, Card, Field, inputClass, Modal, Spinner, useToast } from "@/components/ui";
 
 export type CodeRow = {
@@ -156,7 +156,7 @@ export function DiscountsCard({ initial, currency, scopes, canEdit }: { initial:
             <input className={inputClass} inputMode="numeric" value={form.maxUses} onChange={(e) => setForm((f) => ({ ...f, maxUses: e.target.value }))} />
           </Field>
           <Field label="Ends" hint="optional" className="sm:col-span-2">
-            <input type="date" className={inputClass} value={form.endsAt} onChange={(e) => setForm((f) => ({ ...f, endsAt: e.target.value }))} />
+            <input type="date" className={inputClass} min={zonedDateFromToday()} value={form.endsAt} onChange={(e) => setForm((f) => ({ ...f, endsAt: e.target.value }))} />
           </Field>
         </div>
         {error ? <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p> : null}

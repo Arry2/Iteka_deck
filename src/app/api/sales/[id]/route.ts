@@ -115,8 +115,10 @@ export async function PATCH(request: Request, { params }: Params) {
           status: nextStatus,
           paymentMethod: optionalString(body.paymentMethod, 30) ?? existing.paymentMethod,
           ...totals,
+          // Marked paid = paid in full; otherwise keep what was received (never more than the total).
+          paidCents: nextStatus === "paid" ? totals.totalCents : Math.min(existing.paidCents, totals.totalCents),
           notes: body.notes === undefined ? existing.notes : optionalString(body.notes, 1000),
-          soldAt: parseDate(body.soldAt, existing.soldAt, "sale date"),
+          soldAt: parseDate(body.soldAt, existing.soldAt, "sale date", { notFuture: true }),
         },
         { where: eq(sales.organizationId, orgId), exec: tx },
       );

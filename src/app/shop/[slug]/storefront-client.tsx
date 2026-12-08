@@ -1,10 +1,11 @@
 "use client";
 
+import { PayAheadBox } from "./payment-proof-form";
 import { PoweredBy, telHref } from "@/components/support";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { PublicProduct, PublicVehicle, Storefront } from "@/lib/shop";
-import { formatDate, formatMoney, formatNumber, fromZonedInput, startOfZonedDay, toZonedInput } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney, formatNumber, fromZonedInput, startOfZonedDay, toZonedInput, zonedInputFromNow } from "@/lib/format";
 import { Field, inputClass, Modal, SearchInput, Spinner, useToast } from "@/components/ui";
 import { LiquidBackground } from "@/components/liquid";
 import { VEHICLE_TYPE_LABELS, VehicleArt } from "@/components/vehicle-art";
@@ -86,6 +87,100 @@ function Price({ now, regular, money, big = false }: { now: number; regular: num
   );
 }
 
+/* ---------------- Identical vehicles are listed once ---------------- */
+export type VehicleGroup = { key: string; lead: PublicVehicle; units: PublicVehicle[]; freeNow: number; nextFreeAt: string | null };
+
+function groupVehicles(vehicles: PublicVehicle[]): VehicleGroup[] {
+  const map = new Map<string, PublicVehicle[]>();
+  for (const v of vehicles) {
+    const key = [v.name.trim().toLowerCase(), v.type, v.dailyRateCents, v.driverDailyCents, v.depositCents].join("|");
+    map.set(key, [...(map.get(key) ?? []), v]);
+  }
+  return Array.from(map, ([key, list]) => {
+    // Free units first, so a booking tries them before the ones out on hire.
+    const units = [...list].sort((a, b) => Number(a.hiredNow) - Number(b.hiredNow) || (a.freeAt ?? "").localeCompare(b.freeAt ?? ""));
+    const freeNow = units.filter((u) => !u.hiredNow).length;
+    const times = units.map((u) => u.freeAt).filter((t): t is string => Boolean(t)).sort();
+    return { key, lead: units.find((u) => u.photos.length) ?? units[0], units, freeNow, nextFreeAt: freeNow ? null : (times[0] ?? null) };
+  });
+}
+
+/* ---------------- "Everything we offer" sliding ad ---------------- */
+type AdSlide = { key: string; kind: "product" | "vehicle"; title: string; price: string; sub: string; photo: string | null; art: React.ReactNode; onPick: () => void };
+
+function ServicesAd({ slides, label }: { slides: AdSlide[]; label: string }) {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setStill(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
+    if (paused || still || slides.length < 2) return;
+    const t = window.setInterval(() => setI((n) => (n + 1) % slides.length), 2000);
+    return () => window.clearInterval(t);
+  }, [paused, still, slides.length]);
+  if (slides.length < 2) return null;
+  const at = i % slides.length;
+  return (
+    <section className="mx-auto max-w-6xl px-4 sm:px-6" aria-roledescription="carousel" aria-label={label} data-reveal>
+      <div
+        className="glass relative overflow-hidden rounded-3xl"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+      >
+        <div className={`flex ${still ? "" : "transition-transform duration-700 ease-out"}`} style={{ transform: `translateX(-${at * 100}%)` }}>
+          {slides.map((slide, n) => (
+            <button
+              key={slide.key}
+              type="button"
+              onClick={slide.onPick}
+              aria-hidden={n !== at}
+              tabIndex={n === at ? 0 : -1}
+              className="flex w-full shrink-0 items-center gap-4 p-3 text-left sm:gap-6 sm:p-4"
+            >
+              <span className="relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-sky-50 to-indigo-100 shadow-inner sm:h-24 sm:w-40">
+                {slide.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={slide.photo} alt="" className="size-full object-cover" />
+                ) : (
+                  slide.art
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="brand-text block text-[11px] font-bold tracking-widest uppercase">{slide.kind === "vehicle" ? "🚗 Hire" : "🛍️ Shop"}</span>
+                <span className="block truncate text-base font-black text-slate-900 sm:text-lg">{slide.title}</span>
+                <span className="block text-xs text-slate-500">{slide.sub}</span>
+              </span>
+              <span className="hidden shrink-0 text-right sm:block">
+                <span className="block text-lg font-black text-slate-900">{slide.price}</span>
+                <span className="brand-text text-xs font-semibold">{slide.kind === "vehicle" ? "Check dates →" : "View →"}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="absolute right-3 bottom-2 flex gap-1">
+          {slides.map((slide, n) => (
+            <button
+              key={slide.key}
+              type="button"
+              aria-label={`Show ${slide.title}`}
+              onClick={() => setI(n)}
+              className={`h-1.5 rounded-full transition-all ${n === at ? "w-4 bg-[var(--brand)]" : "w-1.5 bg-slate-300"}`}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: Storefront; products: PublicProduct[]; vehicles: PublicVehicle[] }) {
   // A section with nothing in it is hidden rather than shown empty.
   const shop = { ...rawShop, shopEnabled: rawShop.shopEnabled && products.length > 0, rentalsEnabled: rawShop.rentalsEnabled && (vehicles.length > 0 || !rawShop.shopEnabled) };
@@ -103,13 +198,16 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
   const [step, setStep] = useState<"cart" | "checkout" | "done">("cart");
   const [placing, setPlacing] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [placed, setPlaced] = useState<{ reference: string; totalCents: number } | null>(null);
-  const [form, setForm] = useState({ name: "", phone: "", email: "", fulfilment: "delivery", address: "", payment: "cash", note: "", website: "" });
+  const [placed, setPlaced] = useState<{ reference: string; totalCents: number; proofToken?: string } | null>(null);
+  const [form, setForm] = useState({ name: "", phone: "", email: "", fulfilment: "delivery", address: "", payment: "cash", note: "", hpx: "" });
   const [codeInput, setCodeInput] = useState("");
   const [discount, setDiscount] = useState<{ code: string; discountCents: number } | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [checkingCode, setCheckingCode] = useState(false);
-  const [hire, setHire] = useState<PublicVehicle | null>(null);
+  const [hire, setHire] = useState<VehicleGroup | null>(null);
+  // Shop and Hire are separate tabs; each shows only its own items.
+  const [view, setView] = useState<"shop" | "hire">(rawShop.shopEnabled && products.length > 0 ? "shop" : "hire");
+  const groups = useMemo(() => groupVehicles(vehicles), [vehicles]);
   const [viewing, setViewing] = useState<PublicProduct | null>(null);
 
   // Restore / persist the cart for this shop (storage can be unavailable — that's fine).
@@ -136,6 +234,24 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
       setForm((f) => ({ ...f, name: f.name || shopper.name, phone: f.phone || shopper.phone || "", email: f.email || shopper.email, address: f.address || shopper.address || "" })),
     );
   }, [shopper]);
+
+  // #hire / #equipment links (and the browser's back button) pick the tab.
+  useEffect(() => {
+    const sync = () => {
+      const h = window.location.hash;
+      if (h === "#hire" && shop.rentalsEnabled) setView("hire");
+      else if ((h === "#equipment" || h === "#shop") && shop.shopEnabled) setView("shop");
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [shop.rentalsEnabled, shop.shopEnabled]);
+  function openTab(next: "shop" | "hire") {
+    setView(next);
+    const id = next === "hire" ? "hire" : "equipment";
+    if (window.location.hash !== `#${id}`) window.history.pushState(null, "", `#${id}`);
+    window.requestAnimationFrame(() => document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
 
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const categories = useMemo(() => ["All", ...Array.from(new Set(products.map((p) => p.category)))], [products]);
@@ -215,6 +331,40 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
     }
   }
 
+  const slides: AdSlide[] = useMemo(() => {
+    const ps: AdSlide[] = shop.shopEnabled
+      ? products.filter((p) => p.inStock).slice(0, 8).map((p) => ({
+          key: `p${p.id}`,
+          kind: "product",
+          title: p.name,
+          price: formatMoney(p.priceCents, currency),
+          sub: p.priceCents < p.regularPriceCents ? `${percentOff(p.regularPriceCents, p.priceCents)}% off · ${p.category}` : p.category,
+          photo: p.photos[0] ?? null,
+          art: <ProductArt product={p} className="!text-3xl" />,
+          onPick: () => { openTab("shop"); setViewing(p); },
+        }))
+      : [];
+    const vs: AdSlide[] = shop.rentalsEnabled
+      ? groups.slice(0, 8).map((g) => ({
+          key: `v${g.key}`,
+          kind: "vehicle",
+          title: g.lead.name,
+          price: `${formatMoney(g.lead.dailyRateCents, currency)}/day`,
+          sub: g.freeNow ? `${g.freeNow} available now` : g.nextFreeAt ? `Hired · free ${formatDate(g.nextFreeAt)}` : "Hired",
+          photo: g.lead.photos[0] ?? null,
+          art: <VehicleArt type={g.lead.type} color={g.lead.color} className="absolute inset-x-1 bottom-1 h-16 w-[calc(100%-0.5rem)]" />,
+          onPick: () => { openTab("hire"); setHire(g); },
+        }))
+      : [];
+    // Alternate so both services show up within a few seconds.
+    const mixed: AdSlide[] = [];
+    for (let n = 0; n < Math.max(ps.length, vs.length); n++) {
+      if (vs[n]) mixed.push(vs[n]);
+      if (ps[n]) mixed.push(ps[n]);
+    }
+    return mixed;
+  }, [products, groups, currency, shop.shopEnabled, shop.rentalsEnabled]);
+
   const heroVehicle = vehicles[Math.min(1, vehicles.length - 1)];
   const defaultHeadline = shop.shopEnabled && shop.rentalsEnabled ? ["Equipment to buy.", "Vehicles to hire."] : shop.rentalsEnabled ? ["Hire the right vehicle,", "ready when you are."] : ["Quality products,", "delivered to you."];
   const headline = shop.headline ? [shop.headline, ""] : defaultHeadline;
@@ -227,8 +377,8 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
         shopper={shopper}
         nav={
           <>
-            {shop.shopEnabled ? <a href="#equipment" className="rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900">Shop</a> : null}
-            {shop.rentalsEnabled ? <a href="#hire" className="rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900">Vehicle hire</a> : null}
+            {shop.shopEnabled ? <a href="#equipment" onClick={(e) => { e.preventDefault(); openTab("shop"); }} className={`rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900 ${view === "shop" ? "bg-white/70 text-slate-900" : ""}`}>Shop</a> : null}
+            {shop.rentalsEnabled ? <a href="#hire" onClick={(e) => { e.preventDefault(); openTab("hire"); }} className={`rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900 ${view === "hire" ? "bg-white/70 text-slate-900" : ""}`}>Vehicle hire</a> : null}
             {shop.about ? <a href="#about" className="rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900">About</a> : null}
             <a href="#contact" className="rounded-lg px-3 py-1.5 transition hover:bg-white/70 hover:text-slate-900">Contact</a>
           </>
@@ -272,9 +422,9 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
             </h1>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-600">{shop.tagline ?? `Order online from ${shop.org.name}. We confirm every order by phone.`}</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              {shop.shopEnabled ? <a href="#equipment" className="brand-btn px-5 py-3 text-base">Shop now</a> : null}
+              {shop.shopEnabled ? <a href="#equipment" onClick={(e) => { e.preventDefault(); openTab("shop"); }} className="brand-btn px-5 py-3 text-base">Shop now</a> : null}
               {shop.rentalsEnabled ? (
-                <a href="#hire" className={shop.shopEnabled ? "press inline-flex items-center rounded-lg bg-white/70 px-5 py-3 text-base font-semibold text-slate-800 shadow-sm ring-1 ring-white backdrop-blur hover:bg-white" : "brand-btn px-5 py-3 text-base"}>
+                <a href="#hire" onClick={(e) => { e.preventDefault(); openTab("hire"); }} className={shop.shopEnabled ? "press inline-flex items-center rounded-lg bg-white/70 px-5 py-3 text-base font-semibold text-slate-800 shadow-sm ring-1 ring-white backdrop-blur hover:bg-white" : "brand-btn px-5 py-3 text-base"}>
                   Hire a vehicle
                 </a>
               ) : null}
@@ -303,7 +453,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setViewing(p)}
+                    onClick={() => { openTab("shop"); setViewing(p); }}
                     className={`glass absolute flex items-center gap-3 rounded-2xl p-3 text-left ${i === 0 ? "float-a top-0 right-0" : i === 1 ? "float-b bottom-6 left-0" : "float-c right-6 bottom-0"}`}
                   >
                     <span className="size-12 overflow-hidden rounded-xl shadow-lg">
@@ -320,8 +470,37 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
         </div>
       </section>
 
+      {/* Tabs: each holds only its own items */}
+      <div id="catalogue" className="scroll-mt-20" />
+      {shop.shopEnabled && shop.rentalsEnabled ? (
+        <div className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
+          <div role="tablist" aria-label="What are you looking for?" className="glass inline-flex rounded-2xl p-1">
+            {(
+              [
+                ["shop", "🛍️ Shop", `${products.length} product${products.length === 1 ? "" : "s"}`],
+                ["hire", "🚗 Vehicle hire", `${groups.reduce((n, g) => n + g.freeNow, 0)} of ${vehicles.length} free now`],
+              ] as const
+            ).map(([key, label, sub]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={view === key}
+                onClick={() => openTab(key)}
+                className={`press rounded-xl px-4 py-2 text-left transition sm:px-6 ${view === key ? "brand-chip-on shadow" : "text-slate-600 hover:bg-white/70"}`}
+              >
+                <span className="block text-sm font-bold">{label}</span>
+                <span className="block text-[11px] opacity-80">{sub}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <ServicesAd slides={slides} label="Everything we offer" />
+
       {/* Deals strip */}
-      {shop.shopEnabled && onSale.length ? (
+      {view === "shop" && shop.shopEnabled && onSale.length ? (
         <section className="mx-auto max-w-6xl px-4 sm:px-6" data-reveal>
           <div className="glass flex items-center gap-4 overflow-x-auto rounded-2xl p-3">
             <span className="shrink-0 rounded-xl bg-rose-500 px-3 py-2 text-xs font-black tracking-wide text-white uppercase shadow">Deals</span>
@@ -336,7 +515,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
       ) : null}
 
       {/* Products */}
-      {shop.shopEnabled ? (
+      {view === "shop" && shop.shopEnabled ? (
         <section id="equipment" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6">
           <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -380,9 +559,10 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                         <div>
                           <Price now={p.priceCents} regular={p.regularPriceCents} money={money} />
                           <p className="text-[11px] text-slate-400">{sale && p.saleEndsAt ? `Sale ends ${formatDate(p.saleEndsAt)}` : `per ${p.unit}`}</p>
+                          <p className={`text-[11px] font-semibold ${p.inStock ? "text-emerald-600" : "text-rose-600"}`}>{p.inStock ? `${formatNumber(p.stock)} in stock` : "Sold out"}</p>
                         </div>
                         <button type="button" disabled={!p.inStock} onClick={() => add(p)} className={`brand-btn px-3 py-2 text-xs ${added === p.id ? "!bg-emerald-500 !bg-none" : ""}`}>
-                          {added === p.id ? "Added ✓" : inCart ? `In cart (${inCart}) +` : "Add to cart"}
+                          {!p.inStock ? "Sold out" : added === p.id ? "Added ✓" : inCart ? `In cart (${inCart}) +` : "Add to cart"}
                         </button>
                       </div>
                     </div>
@@ -395,51 +575,62 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
       ) : null}
 
       {/* Vehicle hire */}
-      {shop.rentalsEnabled ? (
+      {view === "hire" && shop.rentalsEnabled ? (
         <section id="hire" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6">
           <div data-reveal>
             <p className="brand-text text-xs font-bold tracking-widest uppercase">Hire</p>
             <h2 className="mt-1 text-3xl font-black tracking-tight text-slate-900">Cars, vans & trucks</h2>
             <p className="mt-1.5 text-sm text-slate-500">Pick your dates to see the price and availability instantly. We call you to confirm.</p>
           </div>
-          {vehicles.length === 0 ? (
-            <p className="glass mt-6 rounded-2xl p-10 text-center text-sm text-slate-500">All vehicles are currently booked — call us for options.</p>
+          {groups.length === 0 ? (
+            <p className="glass mt-6 rounded-2xl p-10 text-center text-sm text-slate-500">No vehicles are listed right now — call us for options.</p>
           ) : (
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {vehicles.map((v) => (
-                <article key={v.id} data-reveal className="glass glass-hover group flex flex-col overflow-hidden rounded-3xl">
-                  <button type="button" onClick={() => setHire(v)} className="relative h-44 overflow-hidden bg-gradient-to-br from-sky-50 via-white to-indigo-100 text-left">
-                    {v.photos[0] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={v.photos[0]} alt={v.name} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
-                    ) : (
-                      <>
-                        <div className="road-lines absolute inset-x-0 bottom-3 h-1" aria-hidden />
-                        <VehicleArt type={v.type} color={v.color} className="absolute inset-x-5 bottom-3 h-32 w-[calc(100%-2.5rem)] transition-transform duration-700 ease-out group-hover:translate-x-3" />
-                      </>
-                    )}
-                    <span className="absolute top-3 left-3 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 shadow">{VEHICLE_TYPE_LABELS[v.type] ?? v.type}</span>
-                    {v.dailyRateCents < v.regularDailyRateCents ? (
-                      <span className="absolute top-3 right-3 rounded-full bg-rose-500 px-2.5 py-0.5 text-[11px] font-black text-white shadow">-{percentOff(v.regularDailyRateCents, v.dailyRateCents)}% online</span>
-                    ) : null}
-                  </button>
-                  <div className="flex flex-1 flex-col p-5">
-                    <h3 className="text-lg font-bold text-slate-900">{v.name}</h3>
-                    <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-600">
-                      {[v.year, v.seats ? `${v.seats} seats` : null, v.capacityKg ? `${formatNumber(v.capacityKg / 1000)} t` : null, v.transmission, v.fuel].filter(Boolean).map((t) => (
-                        <span key={String(t)} className="rounded-md bg-white/70 px-2 py-0.5 ring-1 ring-slate-200">{t}</span>
-                      ))}
-                    </div>
-                    <div className="mt-auto flex items-end justify-between gap-2 pt-5">
-                      <div>
-                        <Price now={v.dailyRateCents} regular={v.regularDailyRateCents} money={money} />
-                        <p className="text-[11px] text-slate-400">per day{v.driverDailyCents ? ` · driver +${money(v.driverDailyCents)}` : ""}</p>
+              {groups.map((g) => {
+                const v = g.lead;
+                const allOut = g.freeNow === 0;
+                return (
+                  <article key={g.key} data-reveal className="glass glass-hover group flex flex-col overflow-hidden rounded-3xl">
+                    <button type="button" onClick={() => setHire(g)} className="relative h-44 overflow-hidden bg-gradient-to-br from-sky-50 via-white to-indigo-100 text-left">
+                      {v.photos[0] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={v.photos[0]} alt={v.name} loading="lazy" className={`absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${allOut ? "grayscale-[60%]" : ""}`} />
+                      ) : (
+                        <>
+                          <div className="road-lines absolute inset-x-0 bottom-3 h-1" aria-hidden />
+                          <VehicleArt type={v.type} color={v.color} className="absolute inset-x-5 bottom-3 h-32 w-[calc(100%-2.5rem)] transition-transform duration-700 ease-out group-hover:translate-x-3" />
+                        </>
+                      )}
+                      <span className="absolute top-3 left-3 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 shadow">{VEHICLE_TYPE_LABELS[v.type] ?? v.type}</span>
+                      {allOut ? (
+                        <span className="absolute top-3 right-3 rounded-full bg-slate-900/85 px-2.5 py-0.5 text-[11px] font-black text-white shadow">Hired</span>
+                      ) : v.dailyRateCents < v.regularDailyRateCents ? (
+                        <span className="absolute top-3 right-3 rounded-full bg-rose-500 px-2.5 py-0.5 text-[11px] font-black text-white shadow">-{percentOff(v.regularDailyRateCents, v.dailyRateCents)}% online</span>
+                      ) : null}
+                    </button>
+                    <div className="flex flex-1 flex-col p-5">
+                      <h3 className="text-lg font-bold text-slate-900">{v.name}</h3>
+                      <p className={`mt-1 text-xs font-semibold ${allOut ? "text-rose-600" : "text-emerald-600"}`}>
+                        {allOut
+                          ? `All ${g.units.length > 1 ? g.units.length + " " : ""}hired${g.nextFreeAt ? ` · next free ${formatDateTime(g.nextFreeAt)}` : ""}`
+                          : `${g.freeNow} of ${g.units.length} available now`}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-600">
+                        {[v.year, v.seats ? `${v.seats} seats` : null, v.capacityKg ? `${formatNumber(v.capacityKg / 1000)} t` : null, v.transmission, v.fuel].filter(Boolean).map((t) => (
+                          <span key={String(t)} className="rounded-md bg-white/70 px-2 py-0.5 ring-1 ring-slate-200">{t}</span>
+                        ))}
                       </div>
-                      <button type="button" className="brand-btn px-4 py-2" onClick={() => setHire(v)}>Check dates</button>
+                      <div className="mt-auto flex items-end justify-between gap-2 pt-5">
+                        <div>
+                          <Price now={v.dailyRateCents} regular={v.regularDailyRateCents} money={money} />
+                          <p className="text-[11px] text-slate-400">per day{v.driverDailyCents ? ` · driver +${money(v.driverDailyCents)}` : ""}</p>
+                        </div>
+                        <button type="button" className="brand-btn px-4 py-2" onClick={() => setHire(g)}>{allOut ? "Book for later" : "Check dates"}</button>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
@@ -466,6 +657,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
             {shop.phone ? <a href={telHref(shop.phone)} className="block font-semibold text-slate-900 hover:underline">📞 {shop.phone}</a> : null}
             {shop.email ? <a href={`mailto:${shop.email}`} className="mt-1 block text-slate-600 hover:underline">✉️ {shop.email}</a> : null}
             <Link href={`/shop/${shop.org.slug}/account`} className="brand-text mt-2 block font-semibold hover:underline">{shopper ? "My account" : "Create an account / sign in"}</Link>
+            <Link href={`/shop/${shop.org.slug}/track`} className="mt-1 block text-slate-600 hover:underline">Track an order or booking</Link>
           </div>
           <p className="text-xs text-slate-400 sm:text-right">
             Orders are confirmed by phone before delivery.
@@ -483,7 +675,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
             <div className="flex flex-col">
               <Price now={viewing.priceCents} regular={viewing.regularPriceCents} money={money} big />
               {viewing.priceCents < viewing.regularPriceCents && viewing.saleEndsAt ? <p className="mt-1 text-xs font-semibold text-rose-600">Sale ends {formatDate(viewing.saleEndsAt)}</p> : null}
-              <p className={`mt-2 text-xs font-semibold ${viewing.inStock ? "text-emerald-600" : "text-slate-500"}`}>{viewing.inStock ? (viewing.left ? `Only ${viewing.left} left` : "In stock") : "Sold out"}</p>
+              <p className={`mt-2 text-xs font-semibold ${viewing.inStock ? "text-emerald-600" : "text-slate-500"}`}>{viewing.inStock ? (viewing.left ? `Only ${viewing.left} left` : `${formatNumber(viewing.stock)} in stock`) : "Sold out"}</p>
               {viewing.description ? <p className="mt-4 text-sm leading-relaxed whitespace-pre-line text-slate-600">{viewing.description}</p> : null}
               <button
                 type="button"
@@ -491,7 +683,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                 onClick={() => { add(viewing); setViewing(null); }}
                 className="brand-btn mt-auto w-full py-3 text-base"
               >
-                Add to cart
+                {viewing.inStock ? "Add to cart" : "Sold out"}
               </button>
             </div>
           </div>
@@ -512,11 +704,18 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
             </div>
 
             {step === "done" && placed ? (
-              <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+              <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-8 py-6 text-center">
                 <div className="success-pop flex size-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-4xl text-white shadow-xl shadow-emerald-500/40">✓</div>
                 <h3 className="mt-6 text-xl font-black tracking-tight text-slate-900">Thank you, {form.name.split(" ")[0]}!</h3>
                 <p className="mt-2 text-sm text-slate-600">Order <span className="font-mono font-bold">{placed.reference}</span> · {money(placed.totalCents)}</p>
                 <p className="mt-3 text-sm text-slate-500">{shop.org.name} will call you on <strong>{form.phone}</strong> to confirm {form.fulfilment === "delivery" ? "delivery" : "pick-up"}.</p>
+                <PayAheadBox slug={shop.org.slug} kind="order" reference={placed.reference} token={placed.proofToken} balanceCents={placed.totalCents} money={money} instructions={shop.paymentInstructions} payerName={form.name} />
+                {placed.proofToken ? (
+                  <Link href={`/shop/${shop.org.slug}/track?ref=${encodeURIComponent(placed.reference)}&t=${placed.proofToken}`} className="brand-text mt-4 text-sm font-semibold underline">
+                    Track this order
+                  </Link>
+                ) : null}
+                {!shopper && form.email ? <p className="mt-2 text-xs text-slate-500">We emailed the order number and a tracking link to {form.email}.</p> : null}
                 {shopper ? (
                   <Link href={`/shop/${shop.org.slug}/account`} className="brand-btn mt-8">Track it in My account</Link>
                 ) : (
@@ -590,12 +789,12 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
         </div>
       ) : null}
 
-      {hire ? <HireModal shop={shop} vehicle={hire} shopper={shopper ?? null} onClose={() => setHire(null)} /> : null}
+      {hire ? <HireModal shop={shop} group={hire} shopper={shopper ?? null} onClose={() => setHire(null)} /> : null}
     </div>
   );
 }
 
-type FormState = { name: string; phone: string; email: string; fulfilment: string; address: string; payment: string; note: string; website: string };
+type FormState = { name: string; phone: string; email: string; fulfilment: string; address: string; payment: string; note: string; hpx: string };
 
 function CheckoutForm({
   shop,
@@ -664,7 +863,8 @@ function CheckoutForm({
           <input className={inputClass} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} placeholder="Landmark, preferred time…" />
         </Field>
         {/* Honeypot: hidden from people, irresistible to bots */}
-        <input tabIndex={-1} autoComplete="off" className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden value={form.website} onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))} name="website" />
+        {/* Spam trap: invisible to people. Its name means nothing to browser autofill, which fills "website"-like fields even when told not to. */}
+        <input tabIndex={-1} autoComplete="off" type="text" className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden value={form.hpx} onChange={(e) => setForm((f) => ({ ...f, hpx: e.target.value }))} name="zq_hpx" id="zq_hpx" data-lpignore="true" data-1p-ignore="true" />
         {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p> : null}
       </div>
       <div className="border-t border-white/60 p-5">
@@ -681,11 +881,15 @@ function CheckoutForm({
   );
 }
 
-function HireModal({ shop, vehicle, shopper, onClose }: { shop: Storefront; vehicle: PublicVehicle; shopper: Shopper | null; onClose: () => void }) {
+function HireModal({ shop, group, shopper, onClose }: { shop: Storefront; group: VehicleGroup; shopper: Shopper | null; onClose: () => void }) {
+  const vehicle = group.lead;
+  const ids = group.units.map((u) => u.id).join(",");
   const money = (cents: number) => formatMoney(cents, shop.org.currency);
   const [form, setForm] = useState(() => {
-    // Tomorrow at 09:00 in the company's time zone.
-    const start = new Date(startOfZonedDay(startOfZonedDay(Date.now()) + 26 * 3600000) + 9 * 3600000);
+    // Tomorrow at 09:00 in the company's time zone — or, if every unit is out, the hour after one is back.
+    const tomorrow = startOfZonedDay(startOfZonedDay(Date.now()) + 26 * 3600000) + 9 * 3600000;
+    const back = group.nextFreeAt ? Math.ceil((new Date(group.nextFreeAt).getTime() + 3600000) / 3600000) * 3600000 : 0;
+    const start = new Date(Math.max(tomorrow, back));
     return {
       startAt: toLocalInput(start),
       endAt: toLocalInput(new Date(start.getTime() + 2 * 86400000)),
@@ -696,22 +900,22 @@ function HireModal({ shop, vehicle, shopper, onClose }: { shop: Storefront; vehi
       email: shopper?.email ?? "",
       note: "",
       code: "",
-      website: "",
+      hpx: "",
     };
   });
   const [appliedCode, setAppliedCode] = useState("");
-  const [quote, setQuote] = useState<{ available: boolean; quote: { days: number; totalCents: number; driverCents: number; discountCents: number; depositCents: number }; code: string | null; codeError: string | null } | null>(null);
+  const [quote, setQuote] = useState<{ available: boolean; freeUnits?: number; units?: number; quote: { days: number; totalCents: number; driverCents: number; discountCents: number; depositCents: number }; code: string | null; codeError: string | null } | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ reference: string; totalCents: number } | null>(null);
+  const [done, setDone] = useState<{ reference: string; totalCents: number; proofToken?: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
         const qs = new URLSearchParams({
-          vehicleId: String(vehicle.id),
+          vehicleIds: ids,
           start: fromZonedInput(form.startAt).toISOString(),
           end: fromZonedInput(form.endAt).toISOString(),
           withDriver: String(form.withDriver),
@@ -733,7 +937,7 @@ function HireModal({ shop, vehicle, shopper, onClose }: { shop: Storefront; vehi
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [form.startAt, form.endAt, form.withDriver, appliedCode, vehicle.id, shop.org.slug]);
+  }, [form.startAt, form.endAt, form.withDriver, appliedCode, ids, shop.org.slug]);
 
   async function submit() {
     setError(null);
@@ -742,7 +946,7 @@ function HireModal({ shop, vehicle, shopper, onClose }: { shop: Storefront; vehi
       const res = await fetch(`/api/shop/${shop.org.slug}/booking`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...form, code: quote?.code ?? undefined, vehicleId: vehicle.id, startAt: fromZonedInput(form.startAt).toISOString(), endAt: fromZonedInput(form.endAt).toISOString() }),
+        body: JSON.stringify({ ...form, code: quote?.code ?? undefined, vehicleIds: group.units.map((u) => u.id), startAt: fromZonedInput(form.startAt).toISOString(), endAt: fromZonedInput(form.endAt).toISOString() }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't send the request.");
@@ -780,10 +984,24 @@ function HireModal({ shop, vehicle, shopper, onClose }: { shop: Storefront; vehi
           <div className="success-pop mx-auto flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-3xl text-white shadow-xl shadow-emerald-500/40">✓</div>
           <p className="mt-4 font-bold text-slate-900">Booking request <span className="font-mono">{done.reference}</span></p>
           <p className="mt-1 text-sm text-slate-600">{money(done.totalCents)} · {shop.org.name} will call {form.phone} to confirm.</p>
+          <PayAheadBox slug={shop.org.slug} kind="booking" reference={done.reference} token={done.proofToken} balanceCents={done.totalCents} money={money} instructions={shop.paymentInstructions} payerName={form.name} />
+          {done.proofToken ? (
+            <Link href={`/shop/${shop.org.slug}/track?ref=${encodeURIComponent(done.reference)}&t=${done.proofToken}`} className="brand-text mt-4 inline-block text-sm font-semibold underline">
+              Track this booking
+            </Link>
+          ) : null}
+          {!shopper && form.email ? <p className="mt-2 text-xs text-slate-500">We emailed the booking number and a tracking link to {form.email}.</p> : null}
           {shopper ? <Link href={`/shop/${shop.org.slug}/account`} className="brand-text mt-3 inline-block text-sm font-semibold underline">Follow it in My account</Link> : null}
         </div>
       ) : (
         <div className="space-y-4">
+          {group.freeNow === 0 && group.nextFreeAt ? (
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+              Out on hire right now. You can book it from {formatDateTime(group.nextFreeAt)} onwards.
+            </p>
+          ) : group.units.length > 1 ? (
+            <p className="text-xs font-semibold text-emerald-700">{group.freeNow} of {group.units.length} available now</p>
+          ) : null}
           <Gallery
             photos={vehicle.photos}
             alt={vehicle.name}
@@ -791,16 +1009,21 @@ function HireModal({ shop, vehicle, shopper, onClose }: { shop: Storefront; vehi
           />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Pick-up">
-              <input type="datetime-local" className={inputClass} value={form.startAt} onChange={(e) => setForm((f) => ({ ...f, startAt: e.target.value }))} />
+              <input type="datetime-local" className={inputClass} value={form.startAt} min={zonedInputFromNow()} max={zonedInputFromNow(365 * 86400000)} onChange={(e) => setForm((f) => ({ ...f, startAt: e.target.value }))} />
             </Field>
             <Field label="Return">
-              <input type="datetime-local" className={inputClass} value={form.endAt} onChange={(e) => setForm((f) => ({ ...f, endAt: e.target.value }))} />
+              <input type="datetime-local" className={inputClass} value={form.endAt} min={form.startAt || zonedInputFromNow()} max={zonedInputFromNow(2 * 365 * 86400000)} onChange={(e) => setForm((f) => ({ ...f, endAt: e.target.value }))} />
             </Field>
           </div>
           <div className={`flex items-center justify-between rounded-2xl p-4 ring-1 transition-colors ${quoteError || quote?.available === false ? "bg-rose-50/80 ring-rose-200" : quote ? "bg-emerald-50/80 ring-emerald-200" : "bg-white/60 ring-slate-200"}`}>
             <div>
               <p className={`text-sm font-semibold ${quoteError || quote?.available === false ? "text-rose-700" : "text-emerald-700"}`}>
-                {quoteError ?? (quote ? (quote.available ? `✓ Available · ${quote.quote.days} day${quote.quote.days === 1 ? "" : "s"}` : "Booked on these dates — try others") : "Checking…")}
+                {quoteError ??
+                  (quote
+                    ? quote.available
+                      ? `✓ Available${quote.units && quote.units > 1 ? ` (${quote.freeUnits} of ${quote.units})` : ""} · ${quote.quote.days} day${quote.quote.days === 1 ? "" : "s"}`
+                      : `All booked on these dates${group.nextFreeAt ? ` — next free ${formatDateTime(group.nextFreeAt)}` : " — try others"}`
+                    : "Checking…")}
               </p>
               {quote?.quote.discountCents ? <p className="text-xs font-semibold text-emerald-700">Code {quote.code}: −{money(quote.quote.discountCents)}</p> : null}
             </div>
@@ -833,7 +1056,8 @@ function HireModal({ shop, vehicle, shopper, onClose }: { shop: Storefront; vehi
           <Field label="Email" hint="optional">
             <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} autoComplete="email" />
           </Field>
-          <input tabIndex={-1} autoComplete="off" className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden value={form.website} onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))} name="website" />
+          {/* Spam trap: invisible to people. Its name means nothing to browser autofill, which fills "website"-like fields even when told not to. */}
+        <input tabIndex={-1} autoComplete="off" type="text" className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden value={form.hpx} onChange={(e) => setForm((f) => ({ ...f, hpx: e.target.value }))} name="zq_hpx" id="zq_hpx" data-lpignore="true" data-1p-ignore="true" />
           {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p> : null}
         </div>
       )}

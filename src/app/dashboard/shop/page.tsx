@@ -53,6 +53,7 @@ export default async function ShopAdminPage() {
         brandColor: config?.brandColor ?? "#4f46e5",
         shopHeadline: config?.shopHeadline ?? "",
         shopAbout: config?.shopAbout ?? "",
+        shopPaymentInstructions: config?.shopPaymentInstructions ?? "",
         logo: logoMedia,
       }}
       codes={codes}

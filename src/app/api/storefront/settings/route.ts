@@ -18,6 +18,7 @@ export async function PATCH(request: Request) {
       shopTagline?: string;
       shopHeadline?: string;
       shopAbout?: string;
+      shopPaymentInstructions?: string;
       brandColor?: string;
     }>(request);
     const changes: Partial<typeof settings.$inferInsert> = { updatedAt: new Date() };
@@ -26,6 +27,7 @@ export async function PATCH(request: Request) {
     if (body.shopTagline !== undefined) changes.shopTagline = optionalString(body.shopTagline, 200);
     if (body.shopHeadline !== undefined) changes.shopHeadline = optionalString(body.shopHeadline, 120);
     if (body.shopAbout !== undefined) changes.shopAbout = optionalString(body.shopAbout, 2000);
+    if (body.shopPaymentInstructions !== undefined) changes.shopPaymentInstructions = optionalString(body.shopPaymentInstructions, 1000);
     if (body.brandColor !== undefined) {
       if (body.brandColor && !/^#[0-9a-fA-F]{6}$/.test(body.brandColor)) throw new ApiError("Pick a colour like #4F46E5.", 422, "validation");
       changes.brandColor = body.brandColor || null;
@@ -39,6 +41,7 @@ export async function PATCH(request: Request) {
       shopTagline: row?.shopTagline,
       shopHeadline: row?.shopHeadline,
       shopAbout: row?.shopAbout,
+      shopPaymentInstructions: row?.shopPaymentInstructions,
       brandColor: row?.brandColor,
     });
   } catch (error) {

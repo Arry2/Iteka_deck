@@ -74,6 +74,8 @@ export default async function InvoicePage({
   const date = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(sale.soldAt);
   const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(sale.soldAt);
   const receipt = size === "receipt";
+  const paid = Math.min(sale.paidCents ?? 0, sale.totalCents);
+  const balance = sale.status === "refunded" ? 0 : Math.max(sale.totalCents - paid, 0);
   const title = sale.status === "paid" ? (receipt ? "Receipt" : "Invoice") : sale.status === "refunded" ? "Refund note" : "Invoice";
   const company = settings.companyName || session.org.name;
 
@@ -146,6 +148,18 @@ export default async function InvoicePage({
               <span>TOTAL</span>
               <span>{money(sale.totalCents)}</span>
             </div>
+            {paid > 0 && balance > 0 ? (
+              <>
+                <div className="flex justify-between">
+                  <span>Paid</span>
+                  <span>{money(paid)}</span>
+                </div>
+                <div className="flex justify-between font-bold">
+                  <span>BALANCE DUE</span>
+                  <span>{money(balance)}</span>
+                </div>
+              </>
+            ) : null}
             <div className="flex justify-between">
               <span>Payment</span>
               <span>{titleize(sale.paymentMethod)}</span>
@@ -281,10 +295,22 @@ export default async function InvoicePage({
                   <td className="py-1">{money(sale.taxCents)}</td>
                 </tr>
                 <tr className="border-t-2 border-slate-900 text-[1.25em] font-black">
-                  <td className="pt-2 pr-4">{sale.status === "pending" ? "Amount due" : "Total"}</td>
+                  <td className="pt-2 pr-4">{sale.status === "pending" && paid === 0 ? "Amount due" : "Total"}</td>
                   <td className="pt-2">{money(sale.totalCents)}</td>
                 </tr>
-                {sale.status === "paid" ? (
+                {paid > 0 && balance > 0 ? (
+                  <>
+                    <tr>
+                      <td className="py-1 pr-4 text-slate-500">Paid</td>
+                      <td className="py-1 text-emerald-700">-{money(paid)}</td>
+                    </tr>
+                    <tr className="text-[1.1em] font-black">
+                      <td className="py-1 pr-4">Balance due</td>
+                      <td className="py-1 text-amber-700">{money(balance)}</td>
+                    </tr>
+                  </>
+                ) : null}
+                {sale.status !== "refunded" && balance === 0 ? (
                   <tr>
                     <td colSpan={2} className="pt-1 text-[0.9em] font-semibold text-emerald-700">
                       Paid in full — thank you
