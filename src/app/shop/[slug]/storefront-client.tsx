@@ -199,7 +199,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
   const [placing, setPlacing] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<{ reference: string; totalCents: number; proofToken?: string } | null>(null);
-  const [form, setForm] = useState({ name: "", phone: "", email: "", fulfilment: "delivery", address: "", payment: "cash", note: "", hpx: "" });
+  const [form, setForm] = useState({ name: "", phone: "", email: "", fulfilment: "delivery", address: "", payment: "cash", note: "" });
   const [codeInput, setCodeInput] = useState("");
   const [discount, setDiscount] = useState<{ code: string; discountCents: number } | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -794,7 +794,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
   );
 }
 
-type FormState = { name: string; phone: string; email: string; fulfilment: string; address: string; payment: string; note: string; hpx: string };
+type FormState = { name: string; phone: string; email: string; fulfilment: string; address: string; payment: string; note: string };
 
 function CheckoutForm({
   shop,
@@ -862,9 +862,6 @@ function CheckoutForm({
         <Field label="Note" hint="optional">
           <input className={inputClass} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} placeholder="Landmark, preferred time…" />
         </Field>
-        {/* Honeypot: hidden from people, irresistible to bots */}
-        {/* Spam trap: invisible to people. Its name means nothing to browser autofill, which fills "website"-like fields even when told not to. */}
-        <input tabIndex={-1} autoComplete="off" type="text" className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden value={form.hpx} onChange={(e) => setForm((f) => ({ ...f, hpx: e.target.value }))} name="zq_hpx" id="zq_hpx" data-lpignore="true" data-1p-ignore="true" />
         {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p> : null}
       </div>
       <div className="border-t border-white/60 p-5">
@@ -900,7 +897,6 @@ function HireModal({ shop, group, shopper, onClose }: { shop: Storefront; group:
       email: shopper?.email ?? "",
       note: "",
       code: "",
-      hpx: "",
     };
   });
   const [appliedCode, setAppliedCode] = useState("");
@@ -1056,8 +1052,6 @@ function HireModal({ shop, group, shopper, onClose }: { shop: Storefront; group:
           <Field label="Email" hint="optional">
             <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} autoComplete="email" />
           </Field>
-          {/* Spam trap: invisible to people. Its name means nothing to browser autofill, which fills "website"-like fields even when told not to. */}
-        <input tabIndex={-1} autoComplete="off" type="text" className="absolute -left-[9999px] h-0 w-0 opacity-0" aria-hidden value={form.hpx} onChange={(e) => setForm((f) => ({ ...f, hpx: e.target.value }))} name="zq_hpx" id="zq_hpx" data-lpignore="true" data-1p-ignore="true" />
           {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{error}</p> : null}
         </div>
       )}

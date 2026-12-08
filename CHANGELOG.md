@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.1 — 2026-12-08
+
+### Fixed
+
+- **Hire requests and orders refused with "Request could not be sent." / "Order could not be placed."** Some phone keyboards, autofill and password managers fill every text box, even an invisible one, so the hidden robot-trap field kept blocking real customers. The hidden field is gone. Spam is still held back by the per-connection and per-company hourly limits, and by the staff confirmation call before anything is handed over.
+
 ## 2.11.0 — 2026-12-08
 
 ### Added

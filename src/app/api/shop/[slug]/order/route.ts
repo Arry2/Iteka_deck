@@ -37,7 +37,6 @@ type OrderBody = {
   address?: string;
   payment?: string;
   note?: string;
-  hpx?: string; // spam trap — real visitors never fill it
   code?: string;
   items?: Array<{ productId?: number | string; quantity?: number | string }>;
 };
@@ -52,8 +51,8 @@ export async function POST(request: Request, { params }: Params) {
     await rateLimit(`shop:order:org:${shop.org.id}`, 300, 60 * 60_000);
 
     const body = await readJson<OrderBody>(request);
-    // Spam trap (an invisible field only robots fill). Its old name, "website", was autofilled by phones.
-    if (body.hpx) throw new ApiError("Order could not be placed.", 422, "validation");
+    // No hidden spam-trap field: phone autofill filled it and real customers were refused.
+    // Rate limits (per connection and per company) and the staff confirmation call stop spam.
     const name = requireString(body.name, "Your name", 160);
     const phone = requireString(body.phone, "Phone number", 40);
     if (!/^[+0-9 ()-]{7,20}$/.test(phone)) throw new ApiError("Enter a valid phone number.", 422, "validation");

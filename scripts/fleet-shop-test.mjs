@@ -170,8 +170,6 @@ async function main() {
   const kigaliProduct = (await lena.get("/api/products")).json.products[0];
   r = await new Client().post("/api/shop/northwind/order", { ...order, items: [{ productId: kigaliProduct.id, quantity: 1 }] });
   check("another company's product id refused", r.status === 409 && r.json.code === "stale_cart", r.json);
-  r = await new Client().post("/api/shop/northwind/order", { ...order, hpx: "http://spam", items: [{ productId: cable.id, quantity: 1 }] });
-  check("bots filling the hidden field are refused", r.status === 422, r.status);
   r = await new Client().post("/api/shop/northwind/order", { ...order, phone: "abc", items: [{ productId: cable.id, quantity: 1 }] });
   check("invalid phone refused", r.status === 422, r.json);
   r = await new Client().post("/api/shop/northwind/order", { ...order, items: [{ productId: cable.id, quantity: 1 }] }, { origin: "https://evil.example" });

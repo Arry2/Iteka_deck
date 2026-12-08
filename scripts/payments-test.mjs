@@ -75,11 +75,11 @@ async function main() {
   const products = (await dana.get("/api/products")).json.products;
   const cable = products.find((p) => p.name === "Braided Lightning Cable 2m");
 
-  console.log("Spam trap");
+  console.log("Autofill never blocks a request");
   let r = await new Client().post("/api/shop/iteka-logistics/booking", { vehicleId: prado.id, startAt: iso(120), endAt: iso(121), name: "Autofill", phone: "+250785193454", website: "https://autofilled.example" });
   check("a browser-autofilled 'website' field no longer blocks a real request", r.status === 201, r.json);
-  r = await new Client().post("/api/shop/iteka-logistics/booking", { vehicleId: prado.id, startAt: iso(125), endAt: iso(126), name: "Bot", phone: "+250785193454", hpx: "x" });
-  check("the real hidden field still stops robots", r.status === 422, r.status);
+  r = await new Client().post("/api/shop/iteka-logistics/booking", { vehicleId: prado.id, startAt: iso(125), endAt: iso(126), name: "Autofill 2", phone: "+250785193454", hpx: "x", zq_hpx: "y", company: "z" });
+  check("any extra field a phone or password manager adds is ignored", r.status === 201, r.json);
 
   console.log("\nDate rules");
   r = await new Client().post("/api/shop/iteka-logistics/booking", { vehicleId: prado.id, startAt: iso(400), endAt: iso(402), name: "Far", phone: "+250785193454" });
