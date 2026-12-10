@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
+import { ClearOfflineCopies } from "@/components/pwa";
 import { getSession } from "@/lib/auth";
 import { availableDemoAccounts, DEMO_PASSWORD, demoDataEnabled, ensureSeeded } from "@/lib/seed";
 
@@ -17,5 +18,10 @@ export default async function LoginPage() {
   const demo = demoDataEnabled();
   // Only offer demo logins that exist here, so a one-click sign-in never fails.
   const accounts = demo ? await availableDemoAccounts().catch(() => []) : [];
-  return <AuthForm mode="login" demoAccounts={accounts} demoPassword={demo && accounts.length ? DEMO_PASSWORD : undefined} />;
+  return (
+    <>
+      <ClearOfflineCopies />
+      <AuthForm mode="login" demoAccounts={accounts} demoPassword={demo && accounts.length ? DEMO_PASSWORD : undefined} />
+    </>
+  );
 }

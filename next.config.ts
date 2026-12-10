@@ -46,7 +46,11 @@ const nextConfig: NextConfig = {
   // Database drivers are loaded natively on the server, never bundled.
   serverExternalPackages: ["pg", "mysql2", "nodemailer"],
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The offline worker must be re-checked on every visit so a new release reaches devices.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Content-Type", value: "application/javascript; charset=utf-8" }] },
+    ];
   },
 };
 

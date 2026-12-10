@@ -300,10 +300,13 @@ export const products = pgTable(
     /** Online sale price (shown with the regular price struck through). */
     salePriceCents: integer("sale_price_cents"),
     saleEndsAt: timestamp("sale_ends_at", { withTimezone: true }),
+    /** Set by the offline app: the same product sent twice (after a lost reply) is created once. */
+    clientRef: varchar("client_ref", { length: 64 }),
     createdAt: createdAt(),
   },
   (table) => [
     index("products_category_idx").on(table.category),
+    uniqueIndex("products_org_client_ref_uq").on(table.organizationId, table.clientRef),
     // SKUs are unique per organisation, not platform-wide.
     uniqueIndex("products_org_sku_uq").on(table.organizationId, table.sku),
   ],
@@ -337,10 +340,13 @@ export const sales = pgTable(
     balanceReminderAt: timestamp("balance_reminder_at", { withTimezone: true }),
     soldBy: integer("sold_by").references(() => users.id, { onDelete: "set null" }),
     soldAt: timestamp("sold_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Set by the offline app: a sale synced twice (after a lost reply) is recorded once. */
+    clientRef: varchar("client_ref", { length: 64 }),
     createdAt: createdAt(),
   },
   (table) => [
     index("sales_sold_at_idx").on(table.soldAt),
+    uniqueIndex("sales_org_client_ref_uq").on(table.organizationId, table.clientRef),
     index("sales_org_sold_idx").on(table.organizationId, table.soldAt),
     uniqueIndex("sales_org_reference_uq").on(table.organizationId, table.reference),
   ],

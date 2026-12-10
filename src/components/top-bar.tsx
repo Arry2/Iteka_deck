@@ -8,6 +8,7 @@ import { api } from "@/lib/client";
 import { formatZoned, zonedParts } from "@/lib/format";
 import { SupportLinks, telHref, type Support } from "@/components/support";
 import { useToast } from "@/components/ui";
+import { InstallAppButton, prepareSignOut } from "@/components/pwa";
 
 function greeting(hour: number) {
   if (hour < 5) return "Good evening";
@@ -70,6 +71,7 @@ export function TopBar({
   }, [open]);
 
   async function exit() {
+    if (!(await prepareSignOut())) return;
     setLeaving(true);
     try {
       await api("/api/auth/logout", { method: "POST" });
@@ -136,6 +138,10 @@ export function TopBar({
                     </Link>
                   ))}
                 </div>
+                <InstallAppButton
+                  onDone={() => setOpen(false)}
+                  className="flex w-full items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-left text-sm font-semibold text-indigo-600 hover:bg-indigo-50"
+                />
                 <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
                   <p className="font-bold text-slate-800">Need help? Itekadeck support</p>
                   <a href={telHref(support.phone)} className="mt-1 block hover:underline">📞 {support.phone}</a>
@@ -167,7 +173,11 @@ export function DashboardFooter({ support }: { support: Support }) {
   return (
     <footer className="mt-12 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-4 text-xs text-slate-500">
       <SupportLinks support={support} label="Need help? Itekadeck support" />
-      <Link href="/" className="font-semibold text-slate-500">Powered by Itekadeck 2026</Link>
+      <span className="flex items-center gap-3">
+        <Link href="/terms" className="hover:text-slate-700">Terms</Link>
+        <Link href="/privacy" className="hover:text-slate-700">Privacy</Link>
+        <Link href="/" className="font-semibold text-slate-500">Powered by Itekadeck 2026</Link>
+      </span>
     </footer>
   );
 }

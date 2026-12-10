@@ -83,6 +83,7 @@ export default async function LandingPage() {
             <span className="text-[17px] font-bold tracking-tight">Itekadeck</span>
           </Link>
           <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
+            <Link href="/why" className="transition hover:text-slate-900">Why Itekadeck</Link>
             <a href="#features" className="transition hover:text-slate-900">Features</a>
             <a href="#pricing" className="transition hover:text-slate-900">Pricing</a>
             {demo ? (
@@ -354,9 +355,11 @@ export default async function LandingPage() {
             <p>© {new Date().getFullYear()} Itekadeck{demo ? " · demo data enabled" : ""}</p>
             <SupportLinks support={platform.support} className="mt-1 block text-xs" />
           </div>
-          <p className="flex items-center gap-4">
+          <p className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/why" className="transition hover:text-slate-900">Why Itekadeck</Link>
+            <Link href="/terms" className="transition hover:text-slate-900">Terms</Link>
+            <Link href="/privacy" className="transition hover:text-slate-900">Privacy</Link>
             <Link href="/login" className="transition hover:text-slate-900">Sign in</Link>
-            <Link href="/register" className="transition hover:text-slate-900">Create account</Link>
           </p>
         </div>
       </footer>

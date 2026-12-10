@@ -242,6 +242,34 @@ async function main() {
   const payMail = (await outbox()).find((m) => /payment received/i.test(m.subject ?? "") && m.text?.includes(tracked.reference));
   check("payment email to a guest carries the tracking link", payMail && payMail.text?.includes(`/shop/northwind/track?ref=${tracked.reference}`), payMail?.text);
 
+  console.log("\nOffline app");
+  const ref = `t${Date.now().toString(36)}abc`;
+  const salesBefore = (await dana.get("/api/sales")).json.sales.length;
+  r = await dana.post("/api/sales", { clientRef: ref, items: [{ productId: cable.id, quantity: 1 }] });
+  const first = r.json?.sale;
+  check("offline sale accepted with its device id", r.status === 201 && first?.clientRef === ref, r.json);
+  r = await dana.post("/api/sales", { clientRef: ref, items: [{ productId: cable.id, quantity: 1 }] });
+  check("the same offline sale sent again is saved once", r.status === 200 && r.json.duplicate && r.json.sale.id === first.id && (await dana.get("/api/sales")).json.sales.length === salesBefore + 1, r.json);
+  r = await lena.post("/api/sales", { clientRef: ref, items: [{ productId: (await lena.get("/api/products")).json.products[0].id, quantity: 1 }] });
+  check("another company can't collide with or read that id", r.status === 201 && r.json.sale.id !== first.id, r.json);
+  const pref = `p${Date.now().toString(36)}xyz`;
+  r = await dana.post("/api/products", { clientRef: pref, sku: `OFF-${Date.now() % 100000}`, name: "Offline product", price: "9.99", cost: "5", stockQty: 3, reorderLevel: 1, category: "General", unit: "pcs", status: "active" });
+  const firstProduct = r.json?.product;
+  r = await dana.post("/api/products", { clientRef: pref, sku: `OFF-X${Date.now() % 100000}`, name: "Offline product", price: "9.99" });
+  check("the same offline product sent again is created once", firstProduct && r.status === 200 && r.json.product.id === firstProduct.id, r.json);
+  r = await dana.post("/api/sales", { clientRef: "../bad ref", items: [{ productId: cable.id, quantity: 1 }] });
+  check("a malformed device id is ignored, not stored", r.status === 201 && r.json.sale.clientRef === null, r.json?.sale?.clientRef);
+  const manifest = await new Client().get("/manifest.webmanifest");
+  check("install manifest is served", manifest.status === 200 && manifest.json?.display === "standalone" && manifest.json.icons.length >= 3, manifest.status);
+  const sw = await new Client().get("/sw.js");
+  check("offline worker is served", sw.status === 200 && sw.text.includes("itk-pages"), sw.status);
+  for (const page of ["/terms", "/privacy", "/why"]) {
+    const res = await new Client().get(page);
+    check(`${page} page opens`, res.status === 200, res.status);
+  }
+  check("privacy page names Rwanda's data protection law", (await new Client().get("/privacy")).text.includes("058/2021"), null);
+  check("sign-up links the Terms and Privacy", (await new Client().get("/register")).text.includes("/privacy"), null);
+
   console.log("\nPayment checks page");
   r = await dana.get("/dashboard/payment-checks");
   check("staff page opens", r.status === 200 && r.text.includes("Payment checks"), r.status);

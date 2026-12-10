@@ -22,7 +22,7 @@ import { MYSQL_DDL, POSTGRES_DDL } from "./ddl";
  */
 
 /** Bump whenever ddl.ts or UPGRADES changes. */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 type BootstrapResult = {
   dialect: "mysql" | "postgres";
@@ -156,6 +156,11 @@ const PG_UPGRADES: string[] = [
   `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "shop_payment_instructions" text`,
   // Orders already marked paid were paid in full.
   `UPDATE "sales" SET "paid_cents" = "total_cents" WHERE "status" = 'paid' AND "paid_cents" = 0`,
+  // v11 — offline app: sales and products sent twice are saved once
+  `ALTER TABLE "sales" ADD COLUMN IF NOT EXISTS "client_ref" varchar(64)`,
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "client_ref" varchar(64)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "sales_org_client_ref_uq" ON "sales" ("organization_id", "client_ref")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "products_org_client_ref_uq" ON "products" ("organization_id", "client_ref")`,
 ];
 
 const MYSQL_UPGRADES: string[] = [
@@ -226,6 +231,11 @@ const MYSQL_UPGRADES: string[] = [
   "ALTER TABLE `bookings` ADD COLUMN `balance_reminder_at` datetime(3)",
   "ALTER TABLE `settings` ADD COLUMN `shop_payment_instructions` text",
   "UPDATE `sales` SET `paid_cents` = `total_cents` WHERE `status` = 'paid' AND `paid_cents` = 0",
+  // v11 — offline app: sales and products sent twice are saved once
+  "ALTER TABLE `sales` ADD COLUMN `client_ref` varchar(64)",
+  "ALTER TABLE `products` ADD COLUMN `client_ref` varchar(64)",
+  "CREATE UNIQUE INDEX `sales_org_client_ref_uq` ON `sales` (`organization_id`, `client_ref`)",
+  "CREATE UNIQUE INDEX `products_org_client_ref_uq` ON `products` (`organization_id`, `client_ref`)",
 ];
 
 /* ------------------------------------------------------------------ */

@@ -8,7 +8,8 @@ import type { SaleItem, Sale } from "@/db/schema";
 import type { SaleRow } from "@/lib/queries";
 import { CustomerTrust } from "@/components/customer-trust";
 import { centsToInput, formatDate, formatMoney, monthLabel, statusTone, titleize, toZonedInput, zonedDateFromToday } from "@/lib/format";
-import { api } from "@/lib/client";
+import { api, OfflineQueuedError } from "@/lib/client";
+import { printOfflineReceipt, type OfflineReceipt } from "@/components/offline-receipt";
 import { useApiList } from "@/components/use-api-list";
 import { RevenueChart } from "@/components/charts";
 import {
@@ -64,7 +65,7 @@ export function SalesClient({
   monthlyLimit: number;
 }) {
   const currency = useCurrency();
-  const { canManage } = useWorkspace();
+  const { canManage, orgName } = useWorkspace();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -76,6 +77,7 @@ export function SalesClient({
   const [error, setError] = useState<string | null>(null);
   /** The sale just recorded, offered for printing. */
   const [justSaved, setJustSaved] = useState<{ docId: string; reference: string } | null>(null);
+  const [offlineSaved, setOfflineSaved] = useState<OfflineReceipt | null>(null);
 
   // form state
   const [customerId, setCustomerId] = useState<string>("");
@@ -215,7 +217,63 @@ export function SalesClient({
         setModalOpen(false);
         router.refresh();
       } else {
-        const response = await api<{ sale: Sale & { docId: string } }>("/api/sales", { method: "POST", body: payload });
+        const customerName = customers.find((c) => String(c.id) === String(customerId))?.name ?? null;
+        const receiptLines = valid.map((l) => ({
+          name: products.find((p) => p.id === l.productId)?.name ?? "Item",
+          quantity: l.quantity,
+          unitCents: l.unitPriceCents,
+        }));
+        let response: { sale: Sale & { docId: string } };
+        try {
+          response = await api<{ sale: Sale & { docId: string } }>("/api/sales", {
+            method: "POST",
+            body: payload,
+            offline: { kind: "sale", label: `Sale ${formatMoney(totals.total, currency)}${customerName ? ` to ${customerName}` : ""}`, preview: { totalCents: totals.total } },
+          });
+        } catch (err) {
+          if (!(err instanceof OfflineQueuedError)) throw err;
+          // Saved on this device: show it in the list and offer a receipt now.
+          const tempRef = `OFFLINE-${err.entry.id.slice(0, 6).toUpperCase()}`;
+          const receipt: OfflineReceipt = {
+            reference: tempRef,
+            company: orgName ?? "",
+            date: new Date().toISOString(),
+            customer: customerName,
+            payment: paymentMethod,
+            status,
+            lines: receiptLines,
+            subtotalCents: totals.subtotal,
+            discountCents: totals.discountCents,
+            taxCents: totals.taxCents,
+            totalCents: totals.total,
+            currency,
+          };
+          list.setItems((prev) => [
+            {
+              id: -Date.now(),
+              reference: tempRef,
+              status,
+              paymentMethod,
+              totalCents: totals.total,
+              subtotalCents: totals.subtotal,
+              discountCents: totals.discountCents,
+              taxCents: totals.taxCents,
+              costCents: 0,
+              paidCents: status === "paid" ? totals.total : 0,
+              soldAt: new Date(payload.soldAt),
+              customerName,
+              soldByName: "Waiting to sync",
+              channel: "pos",
+              itemCount: valid.length,
+              docId: "",
+            } as unknown as SaleRow,
+            ...prev,
+          ]);
+          setModalOpen(false);
+          setJustSaved(null);
+          setOfflineSaved(receipt);
+          return;
+        }
         const items = valid.map((l) => {
           const product = products.find((p) => p.id === l.productId);
           return {
@@ -270,6 +328,21 @@ export function SalesClient({
           </button>
         </div>
       </header>
+      {offlineSaved ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span>
+            No internet: sale <strong>{offlineSaved.reference}</strong> is saved on this device and will sync by itself. Its invoice number is given when it syncs.
+          </span>
+          <span className="flex items-center gap-2">
+            <button type="button" className={btn.accent} onClick={() => printOfflineReceipt(offlineSaved)}>
+              Print receipt
+            </button>
+            <button type="button" aria-label="Dismiss" className="px-2 text-amber-700 hover:text-amber-900" onClick={() => setOfflineSaved(null)}>
+              ✕
+            </button>
+          </span>
+        </div>
+      ) : null}
       {justSaved ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           <span>

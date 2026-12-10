@@ -7,6 +7,7 @@ import { LiquidBackground } from "@/components/liquid";
 import { roleCan, type Permission, type ProductKey } from "@/lib/access";
 import { RouteProgress } from "@/components/route-progress";
 import { WorkspaceProvider } from "@/components/currency";
+import { OfflineManager } from "@/components/pwa";
 import { ensureSeeded } from "@/lib/seed";
 import { twoFactorSetupRequired } from "@/lib/security-policy";
 import { headers } from "next/headers";
@@ -182,11 +183,13 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               role: org.role,
               products: org.products,
               isPlatformOwner,
+              orgName: org.name,
             }}
           >
             <div className="page-enter">{children}</div>
           </WorkspaceProvider>
           <DashboardFooter support={platform.support} />
+          {hasOrg || isPlatformOwner ? <OfflineManager owner={`${user.id}:${hasOrg ? org.id : 0}`} warmUrls={items.map((i) => i.href)} /> : null}
         </div>
       </main>
     </div>

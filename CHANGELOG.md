@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.12.0 — 2026-12-09
+
+### Added
+
+- **Install Itekadeck as an app** on Android, iPhone/iPad, Windows, Mac and Linux. Use the browser's install option, or **Settings → Install the app** in the dashboard. It opens in its own window with the Itekadeck icon, and shortcuts for "New sale" and "Products".
+- **Works offline.**
+  - Every dashboard page you have opened, and the main pages saved ahead every 3 hours, opens with no internet. This includes Platform admin for the platform owner.
+  - **Counter sales**, **new products** and **product edits** made offline are kept on the device and sync by themselves when the connection returns.
+  - An offline sale can print an 80 mm receipt straight away; its invoice number is given when it syncs.
+  - A bar at the bottom shows "Offline", how many changes are waiting, or which ones the server refused (for example, stock ran out) with **Try again** and **Discard**.
+  - Anything else gives a clear "You're offline" message instead of an error.
+  - A change sent twice (the reply was lost, then it synced again) is saved only once.
+  - Signing out, switching company or opening the sign-in page removes saved pages from the device. Signing out warns if offline changes haven't synced yet.
+- **Windows program (.exe)** in `desktop/`: a portable `Itekadeck-Portable-2.12.0.exe` that opens the live app in its own window and works offline the same way.
+- **New pages:**
+  - **Why Itekadeck** (`/why`)
+  - **Terms of Service** (`/terms`)
+  - **Privacy Policy** (`/privacy`), written for Rwanda's Law Nº 058/2021 on personal data and privacy
+
+  They are linked from the home page, the sign-up form, the dashboard footer and company websites. The operator name, address and registration numbers are placeholders in `src/lib/legal.ts`.
+
+### Upgrade
+
+Database version 11 adds `client_ref` to sales and products. It is applied automatically on first start.
+
 ## 2.11.1 — 2026-12-08
 
 ### Fixed

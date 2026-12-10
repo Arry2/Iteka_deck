@@ -100,7 +100,7 @@ All settings are environment variables — the full list with comments is in [`.
 | `npm run reset-passwords` | Reset demo or chosen account passwords, 2FA and lockouts — see *Resetting passwords* |
 | `npm run remove-non-demo` | Delete every account, company and website customer that isn't demo data — see *Removing non-demo data* |
 | `npm run test:owner` | 53 checks for the Itekadeck contact, sign-up contacts, owner prices, discounts, Pro gifts, ban/delete and link codes |
-| `npm run test:payments` | 60 checks for date rules, part payments, proofs of payment, balance reminders, grouped vehicle listings and guest tracking |
+| `npm run test:payments` | 72 checks for date rules, part payments, proofs of payment, balance reminders, grouped vehicle listings, guest tracking, offline sync and the public pages |
 | `npm run test:notify` | 98 checks for notifications, fleet reminders, customer email confirmation, invoices and refunds (server needs `CRON_SECRET`, `REMINDERS=off`) |
 
 ### Smoke test
@@ -215,3 +215,23 @@ It deletes the accounts people signed up with, the companies they created (with 
 - The CSP allows inline *styles* (charts and Next.js need them); inline *scripts* are blocked.
 - **Currencies** are per organisation for display. Plans are priced in USD; mobile money converts them with a fixed rate you set (`MTN_MOMO_USD_RATE`), so update it when exchange rates move.
 - Inviting an existing Itekadeck user adds them straight away (they are notified by email); there is no accept/decline step.
+
+
+## Installable app and offline use
+
+Itekadeck installs as an app on Android, iPhone/iPad, Windows, Mac and Linux from the browser (menu → **Install app**, or **Settings → Install the app** in the dashboard). The same app works offline:
+
+| Offline | How |
+| --- | --- |
+| Open any dashboard page (including Platform admin) | Pages are saved on the device as you use them, and the main pages are saved ahead every 3 hours |
+| Record counter sales and print a receipt | Kept on the device (IndexedDB) and sent when the connection returns |
+| Add and edit products | Same queue |
+| Everything else (refunds, bookings, team, owner actions) | Shows the saved copy; changes need the internet |
+
+Each offline change carries a device id (`client_ref`), so a sale or product sent twice is saved once. A change the server refuses when it syncs (for example, stock ran out) stays in the sync list with the reason, to retry or discard. Signing out removes saved pages from the device.
+
+Code: `public/sw.js` (service worker), `src/app/manifest.ts`, `src/components/pwa.tsx` (install, sync status), `src/lib/offline-queue.ts`, `src/lib/client.ts` (`offline` option of `api()`).
+
+A Windows program (.exe) that opens the app in its own window is in `desktop/` (see `desktop/README.md`).
+
+Public pages: `/why`, `/terms`, `/privacy`. Operator name, address and certificate numbers are placeholders in `src/lib/legal.ts`.

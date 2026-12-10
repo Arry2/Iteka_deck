@@ -71,7 +71,7 @@ Create a **private** repository and upload the Itekadeck folder (GitHub Desktop
 3. **Deploy.** Then **Settings → Functions → Function Region**: choose the
    region nearest your Supabase region (every page talks to the database, so
    distance = slowness). Redeploy.
-4. Open `https://your-project.vercel.app/api/health` → `{"ok":true,"schemaVersion":10}`.
+4. Open `https://your-project.vercel.app/api/health` → `{"ok":true,"schemaVersion":11}`.
    In Vercel → **Settings → Cron Jobs** you should see `/api/cron/reminders`.
    Sign in with the platform owner account, change the password and set up
    two-factor (it's required).

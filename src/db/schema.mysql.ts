@@ -306,10 +306,13 @@ export const products = mysqlTable(
     /** Online sale price (shown with the regular price struck through). */
     salePriceCents: int("sale_price_cents"),
     saleEndsAt: ts("sale_ends_at"),
+    /** Set by the offline app: the same product sent twice (after a lost reply) is created once. */
+    clientRef: varchar("client_ref", { length: 64 }),
     createdAt: createdAt(),
   },
   (table) => [
     index("products_category_idx").on(table.category),
+    uniqueIndex("products_org_client_ref_uq").on(table.organizationId, table.clientRef),
     // SKUs are unique per organisation, not platform-wide.
     uniqueIndex("products_org_sku_uq").on(table.organizationId, table.sku),
   ],
@@ -343,10 +346,13 @@ export const sales = mysqlTable(
     balanceReminderAt: ts("balance_reminder_at"),
     soldBy: int("sold_by").references(() => users.id, { onDelete: "set null" }),
     soldAt: ts("sold_at").notNull().default(NOW),
+    /** Set by the offline app: a sale synced twice (after a lost reply) is recorded once. */
+    clientRef: varchar("client_ref", { length: 64 }),
     createdAt: createdAt(),
   },
   (table) => [
     index("sales_sold_at_idx").on(table.soldAt),
+    uniqueIndex("sales_org_client_ref_uq").on(table.organizationId, table.clientRef),
     index("sales_org_sold_idx").on(table.organizationId, table.soldAt),
     uniqueIndex("sales_org_reference_uq").on(table.organizationId, table.reference),
   ],

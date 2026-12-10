@@ -16,6 +16,9 @@ function contentSecurityPolicy(nonce: string) {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+    // The offline service worker (/sw.js) and the install manifest.
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -123,6 +126,6 @@ export const config = {
   matcher: [
     "/api/:path*",
     // Pages — not static files.
-    "/((?!_next/static|_next/image|icon.svg|favicon.ico).*)",
+    "/((?!_next/static|_next/image|icon.svg|favicon.ico|sw.js|manifest.webmanifest|icons/).*)",
   ],
 };

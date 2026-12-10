@@ -4,7 +4,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { saleItems, sales, orderPayments } from "@/db/schema";
 import { insertReturning, withTransaction } from "@/db/crud";
-import { ApiError, assertWithinLimit, auth, boundedInt, jsonError, logActivity, optionalString, readJson, reference, requireOrg, requirePermission } from "@/lib/api-helpers";
+import { ApiError, assertWithinLimit, auth, boundedInt, clientRefOf, isUniqueViolation, jsonError, logActivity, optionalString, readJson, reference, requireOrg, requirePermission } from "@/lib/api-helpers";
 import {
   clampTaxRate,
   computeSaleTotals,
@@ -30,7 +30,20 @@ type SaleInput = {
   notes?: string;
   soldAt?: string;
   items?: LineInput[];
+  clientRef?: string;
 };
+
+/** A sale already saved under this offline id, answered as if just created. */
+async function existingByClientRef(orgId: number, clientRef: string) {
+  const [found] = await db
+    .select()
+    .from(sales)
+    .where(and(eq(sales.organizationId, orgId), eq(sales.clientRef, clientRef)))
+    .limit(1);
+  if (!found) return null;
+  const items = await db.select().from(saleItems).where(eq(saleItems.saleId, found.id));
+  return NextResponse.json({ sale: { ...found, docId: encodeId("sale", found.id) }, items, duplicate: true }, { status: 200 });
+}
 
 export async function GET() {
   try {
@@ -49,10 +62,18 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  let orgIdForRetry = 0;
+  let clientRef: string | null = null;
   try {
     const session = await auth();
     const { orgId } = requirePermission(session, "sales.write");
     const body = await readJson<SaleInput>(request);
+    clientRef = clientRefOf(body.clientRef);
+    orgIdForRetry = orgId;
+    if (clientRef) {
+      const already = await existingByClientRef(orgId, clientRef);
+      if (already) return already;
+    }
     const lines = normaliseLines(body.items, "unitPriceCents");
     const status = pickStatus(body.status, SALE_STATUSES, "paid");
     const soldAt = parseDate(body.soldAt, new Date(), "sale date", { notFuture: true });
@@ -95,6 +116,7 @@ export async function POST(request: Request) {
           notes: optionalString(body.notes, 1000),
           soldBy: session.user.id,
           soldAt,
+          clientRef,
         },
         tx,
       );
@@ -142,6 +164,11 @@ export async function POST(request: Request) {
       .limit(1);
     return NextResponse.json({ sale: { ...full, docId: encodeId("sale", full.id) }, items }, { status: 201 });
   } catch (error) {
+    // Two copies of one offline sale raced each other: answer with the one that won.
+    if (clientRef && orgIdForRetry && isUniqueViolation(error)) {
+      const already = await existingByClientRef(orgIdForRetry, clientRef).catch(() => null);
+      if (already) return already;
+    }
     return jsonError(error);
   }
 }

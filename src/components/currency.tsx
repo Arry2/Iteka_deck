@@ -16,6 +16,8 @@ export type WorkspaceInfo = {
   products?: string[];
   /** Platform owner (super admin) — may do everything. */
   isPlatformOwner?: boolean;
+  /** Active company's name (printed on offline receipts). */
+  orgName?: string;
 };
 
 const WorkspaceContext = createContext<WorkspaceInfo>({ currency: "USD", canManage: false, canExport: false });

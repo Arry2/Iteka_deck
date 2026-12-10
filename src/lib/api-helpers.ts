@@ -23,6 +23,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The offline app tags each new sale/product with a random id so a request
+ * sent twice (the reply was lost, then it synced again) is saved only once.
+ */
+export function clientRefOf(value: unknown): string | null {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(value) ? value : null;
+}
+
 /** Unique-constraint violation on either database. */
 export function isUniqueViolation(error: unknown) {
   const err = error as { code?: string; errno?: number; cause?: { code?: string; errno?: number } };

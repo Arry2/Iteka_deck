@@ -658,6 +658,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
             {shop.email ? <a href={`mailto:${shop.email}`} className="mt-1 block text-slate-600 hover:underline">✉️ {shop.email}</a> : null}
             <Link href={`/shop/${shop.org.slug}/account`} className="brand-text mt-2 block font-semibold hover:underline">{shopper ? "My account" : "Create an account / sign in"}</Link>
             <Link href={`/shop/${shop.org.slug}/track`} className="mt-1 block text-slate-600 hover:underline">Track an order or booking</Link>
+            <Link href="/privacy" className="mt-1 block text-slate-500 hover:underline">Privacy</Link>
           </div>
           <p className="text-xs text-slate-400 sm:text-right">
             Orders are confirmed by phone before delivery.

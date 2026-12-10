@@ -477,6 +477,13 @@ export function AuthForm({
               {loading ? <Spinner /> : null}
               {mode === "login" ? "Sign in" : "Create workspace"}
             </button>
+            {mode === "register" ? (
+              <p className="text-center text-xs text-slate-500">
+                By creating an account you agree to the{" "}
+                <Link href="/terms" target="_blank" className="font-semibold text-indigo-600 underline">Terms of Service</Link> and{" "}
+                <Link href="/privacy" target="_blank" className="font-semibold text-indigo-600 underline">Privacy Policy</Link>.
+              </p>
+            ) : null}
           </form>
 
           <p className="mt-5 text-center text-sm text-slate-500">

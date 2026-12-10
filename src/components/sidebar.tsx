@@ -7,6 +7,7 @@ import { Fragment, useState } from "react";
 import { initials } from "@/lib/format";
 import { api } from "@/lib/client";
 import { btn, Spinner, useToast } from "@/components/ui";
+import { clearOfflineCopies, prepareSignOut } from "@/components/pwa";
 
 export type NavItem = {
   href: string;
@@ -100,6 +101,8 @@ export function Sidebar({
     setSwitching(organizationId);
     try {
       await api("/api/org", { method: "POST", body: { organizationId } });
+      // Saved pages belong to the company just left.
+      await clearOfflineCopies();
       window.location.reload();
     } catch {
       setSwitching(null);
@@ -108,6 +111,7 @@ export function Sidebar({
   }
 
   async function signOut() {
+    if (!(await prepareSignOut())) return;
     setSigningOut(true);
     try {
       await api("/api/auth/logout", { method: "POST" });

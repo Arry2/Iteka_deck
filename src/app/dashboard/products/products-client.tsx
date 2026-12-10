@@ -66,6 +66,12 @@ const CATEGORIES = [
   "General",
 ];
 
+/** New and edited products can be saved with no internet and synced later. */
+const PRODUCT_OFFLINE = {
+  kind: "product" as const,
+  label: (payload: Record<string, unknown>, editing: boolean) => `${editing ? "Edit product" : "New product"}: ${String(payload.name ?? "")}`.slice(0, 120),
+};
+
 export function ProductsClient({
   initialProducts,
   initialPhotos = {},
@@ -104,6 +110,7 @@ export function ProductsClient({
         description: null,
         ...(payload as Partial<Product>),
       }) as Product,
+    offline: PRODUCT_OFFLINE,
   });
 
   const categories = useMemo(

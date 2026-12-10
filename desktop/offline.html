@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-HW26LaPK7RG2PxnSK91ln2g4BHlx7it46O0fy9UPDf0='">
+<title>Itekadeck</title>
+<style>
+body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:#f1f5f9;color:#0f172a;display:grid;place-items:center;min-height:100vh}
+main{max-width:440px;padding:32px;text-align:center}
+.logo{width:64px;height:64px;margin:0 auto 16px;border-radius:18px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-weight:900;font-size:26px;line-height:64px}
+p{color:#475569;line-height:1.5}
+a{display:inline-block;margin-top:12px;background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;padding:10px 20px;border-radius:10px}
+</style>
+</head>
+<body>
+<main>
+<div class="logo">ID</div>
+<h1>No internet yet</h1>
+<p>Itekadeck needs the internet the very first time, to sign you in and save your pages on this computer. After that it keeps working offline.</p>
+<a id="retry" href="#">Try again</a>
+</main>
+<script>document.getElementById("retry").href=new URLSearchParams(location.search).get("url")||"https://iteka-deck.vercel.app/dashboard";</script>
+</body>
+</html>
