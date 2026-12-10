@@ -30,8 +30,8 @@ function layout(options: { heading: string; body: string; footer?: string; accen
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
         <tr><td style="background:${accent};padding:24px 28px;">
-          <span style="display:inline-block;background:#ffffff;color:${accent};font-weight:800;font-size:13px;padding:6px 10px;border-radius:8px;">ID</span>
-          <span style="color:#ffffff;font-weight:700;font-size:16px;margin-left:10px;">Itekadeck</span>
+          <img src="${appBaseUrl()}/icons/email-logo.png" width="28" height="28" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:8px;">
+          <span style="color:#ffffff;font-weight:700;font-size:16px;margin-left:10px;vertical-align:middle;">Itekadeck</span>
         </td></tr>
         <tr><td style="padding:28px;">
           <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:#0f172a;">${options.heading}</h1>

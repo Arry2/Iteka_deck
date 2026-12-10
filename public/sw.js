@@ -9,7 +9,7 @@
  *   "offline" answer instead of a browser error.
  * - Signing out clears every saved page and answer from this device.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC = `itk-static-${VERSION}`;
 const PAGES = `itk-pages-${VERSION}`;
 const API = `itk-api-${VERSION}`;
@@ -44,7 +44,7 @@ function offlinePage() {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Itekadeck</title></head>
 <body style="margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f1f5f9;color:#0f172a;display:grid;place-items:center;min-height:100vh">
 <main style="max-width:420px;padding:32px;text-align:center">
-<div style="width:56px;height:56px;margin:0 auto 16px;border-radius:16px;background:linear-gradient(135deg,#0f766e,#0891b2);color:#fff;font-weight:900;font-size:22px;line-height:56px">ID</div>
+<svg style="display:block;width:56px;height:56px;margin:0 auto 16px" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0f766e"/><g transform="translate(32 32.5) scale(0.8) translate(-32 -32.5)"><rect x="23" y="24" width="18" height="34" rx="6" fill="#99f6e4" transform="rotate(-20 32 58)"/><rect x="23" y="24" width="18" height="34" rx="6" fill="#5eead4" transform="rotate(0 32 58)"/><rect x="23" y="24" width="18" height="34" rx="6" fill="#ffffff" transform="rotate(20 32 58)"/><circle cx="32" cy="11" r="6.5" fill="#67e8f9"/></g></svg>
 <h1 style="font-size:22px;margin:0 0 8px">You're offline</h1>
 <p style="color:#475569;line-height:1.5;margin:0 0 20px">This page hasn't been opened on this device yet, so there is no saved copy. Pages you opened before still work, and sales you record offline sync when the internet is back.</p>
 <a href="/dashboard" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px">Open the dashboard</a>

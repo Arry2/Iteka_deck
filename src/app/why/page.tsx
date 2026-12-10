@@ -6,6 +6,7 @@ import { InstallAppButton } from "@/components/pwa";
 import { btn } from "@/components/styles";
 import { formatMoney } from "@/lib/format";
 import { getPlatform } from "@/lib/platform";
+import { LogoMark } from "@/components/logo";
 
 export const metadata: Metadata = {
   title: "Why Itekadeck — sales, stock, vehicle hire and your own website in one app",
@@ -39,7 +40,7 @@ export default async function WhyPage() {
       <header className="sticky top-0 z-40 border-b border-white/60 bg-white/55 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="liquid-fill flex size-9 items-center justify-center rounded-xl text-sm font-black text-white shadow-md shadow-indigo-600/25">ID</span>
+            <span className="liquid-fill flex size-9 items-center justify-center rounded-xl shadow-md shadow-indigo-600/25"><LogoMark size={36} className="relative z-10" /></span>
             <span className="text-[17px] font-bold tracking-tight">Itekadeck</span>
           </Link>
           <nav className="flex items-center gap-1 text-sm font-medium text-slate-600">

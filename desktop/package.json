@@ -1,7 +1,7 @@
 {
   "name": "itekadeck-desktop",
   "productName": "Itekadeck",
-  "version": "2.14.0",
+  "version": "2.14.1",
   "description": "Itekadeck for Windows and Linux: sales, stock, vehicle hire and your website, working offline.",
   "author": "Itekadeck",
   "main": "main.js",

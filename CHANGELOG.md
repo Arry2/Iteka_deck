@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.14.1 — 2026-12-10
+
+### Changed
+
+- **New logo**: an "i" whose body is a fanned deck of three cards (Sales, Logistics and Shop) under a round dot, combining the "The Deck" and "Stacked i" designs. It replaces the old "ID" badge everywhere: the app icon (browser tab, home screen, installed app), sign-in and sign-up pages, the sidebar, loading screens, the public pages, the offline pages, the email header (now a small picture, `public/icons/email-logo.png`), the Android app and the Windows/Linux programs. The mark lives in `src/components/logo.tsx` and `src/app/icon.svg`.
+
 ## 2.14.0 — 2026-12-10
 
 ### Changed

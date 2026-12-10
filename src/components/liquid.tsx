@@ -1,3 +1,4 @@
+import { LogoMark } from "@/components/logo";
 /**
  * Liquid-glass building blocks: the animated background, the gooey loader and
  * the liquid-filling logo. Server-safe (no hooks).
@@ -38,15 +39,15 @@ export function LiquidLoader({ size = 96, label }: { size?: number; label?: stri
   );
 }
 
-/** The "ID" logo badge with liquid rising and falling inside it. */
+/** The Itekadeck logo badge with liquid rising and falling inside it. */
 export function LiquidLogo({ size = 56 }: { size?: number }) {
   return (
     <span
-      className="liquid-fill flex items-center justify-center rounded-2xl font-black text-white shadow-xl shadow-indigo-600/30 ring-1 ring-white/20"
-      style={{ width: size, height: size, fontSize: size * 0.32 }}
+      className="liquid-fill flex items-center justify-center rounded-2xl text-white shadow-xl shadow-indigo-600/30 ring-1 ring-white/20"
+      style={{ width: size, height: size }}
       aria-hidden
     >
-      ID
+      <LogoMark size={size} className="relative z-10" />
     </span>
   );
 }

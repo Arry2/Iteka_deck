@@ -8,6 +8,7 @@ import { initials } from "@/lib/format";
 import { api } from "@/lib/client";
 import { btn, Spinner, useToast } from "@/components/ui";
 import { clearOfflineCopies, prepareSignOut } from "@/components/pwa";
+import { LogoMark } from "@/components/logo";
 
 export type NavItem = {
   href: string;
@@ -63,10 +64,10 @@ function BrandMark({ brand, size }: { brand?: { name: string; logoUrl: string | 
   const letters = (brand?.name ?? "Itekadeck").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "ID";
   return (
     <span
-      className={`${size} ${brand ? "" : "liquid-fill"} flex shrink-0 items-center justify-center rounded-xl text-xs font-black text-white shadow-lg shadow-indigo-900/30 ring-1 ring-white/15`}
+      className={`${size} ${brand ? "" : "liquid-fill"} relative flex shrink-0 items-center justify-center rounded-xl text-xs font-black text-white shadow-lg shadow-indigo-900/30 ring-1 ring-white/15`}
       style={brand ? { background: `linear-gradient(135deg, ${brand.color}, color-mix(in oklab, ${brand.color} 60%, #000))` } : undefined}
     >
-      {brand ? letters : "ID"}
+      {brand ? letters : <LogoMark size={40} className="relative z-10 size-full" />}
     </span>
   );
 }
