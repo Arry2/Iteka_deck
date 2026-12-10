@@ -100,7 +100,7 @@ All settings are environment variables — the full list with comments is in [`.
 | `npm run reset-passwords` | Reset demo or chosen account passwords, 2FA and lockouts — see *Resetting passwords* |
 | `npm run remove-non-demo` | Delete every account, company and website customer that isn't demo data — see *Removing non-demo data* |
 | `npm run test:owner` | 53 checks for the Itekadeck contact, sign-up contacts, owner prices, discounts, Pro gifts, ban/delete and link codes |
-| `npm run test:payments` | 72 checks for date rules, part payments, proofs of payment, balance reminders, grouped vehicle listings, guest tracking, offline sync and the public pages |
+| `npm run test:payments` | 75 checks for date rules, part payments, proofs of payment, balance reminders, grouped vehicle listings, guest tracking, offline sync and the public pages |
 | `npm run test:notify` | 98 checks for notifications, fleet reminders, customer email confirmation, invoices and refunds (server needs `CRON_SECRET`, `REMINDERS=off`) |
 
 ### Smoke test
@@ -232,6 +232,13 @@ Each offline change carries a device id (`client_ref`), so a sale or product sen
 
 Code: `public/sw.js` (service worker), `src/app/manifest.ts`, `src/components/pwa.tsx` (install, sync status), `src/lib/offline-queue.ts`, `src/lib/client.ts` (`offline` option of `api()`).
 
-A Windows program (.exe) that opens the app in its own window is in `desktop/` (see `desktop/README.md`).
+Ready-made apps around it:
+
+| System | File | Source |
+| --- | --- | --- |
+| Android 7+ | `Itekadeck-<version>.apk` (about 50 KB) | `android/` (see `android/README.md`) |
+| Windows | `Itekadeck-Portable-<version>.exe` | `desktop/` |
+| Linux | `Itekadeck-<version>.AppImage` | `desktop/` |
+| iPhone, iPad, Mac | Install from the browser (Safari: Add to Home Screen / Add to Dock) | — |
 
 Public pages: `/why`, `/terms`, `/privacy`. Operator name, address and certificate numbers are placeholders in `src/lib/legal.ts`.

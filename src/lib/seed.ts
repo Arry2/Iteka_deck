@@ -648,6 +648,7 @@ async function runDemoSeed(): Promise<SeedSummary> {
   ]);
 
   await seedFleetCompany(passwordHash, rand);
+  await markPaidSalesPaid();
 
   console.log(`[seed] demo data created: ${salesToInsert.length} sales across 3 organisations`);
   return { seeded: true, users: 5, sales: salesToInsert.length };
@@ -656,6 +657,14 @@ async function runDemoSeed(): Promise<SeedSummary> {
 /* ------------------------------------------------------------------ */
 /* Demo: Iteka Logistics — car & truck hire                            */
 /* ------------------------------------------------------------------ */
+
+/** Demo sales marked "paid" were paid in full: record that, so lists and downloads show no balance due. */
+async function markPaidSalesPaid() {
+  await db
+    .update(sales)
+    .set({ paidCents: sql`${sales.totalCents}` })
+    .where(and(eq(sales.status, "paid"), eq(sales.paidCents, 0)));
+}
 
 async function seedFleetCompany(passwordHash: string, rand: () => number) {
   const between = (min: number, max: number) => Math.floor(rand() * (max - min + 1)) + min;
@@ -990,6 +999,7 @@ async function upgradeDemoInvoices() {
       }
       if (mine[1]) await db.update(sales).set({ status: "paid" }).where(eq(sales.id, mine[1].id));
       if (mine[0]) await db.update(sales).set({ status: "pending" }).where(eq(sales.id, mine[0].id));
+      await markPaidSalesPaid();
     } else {
       const mine = await db.select({ id: bookings.id, status: bookings.status }).from(bookings).where(and(eq(bookings.organizationId, org.id), eq(bookings.shopCustomerId, amani.id))).limit(5);
       const done = mine.find((b) => b.status === "completed");

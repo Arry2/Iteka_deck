@@ -1,140 +1,42 @@
-import { desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { customers, products, purchases, sales, users } from "@/db/schema";
-import { ApiError, assertModule, auth, jsonError, requireOrg } from "@/lib/api-helpers";
+import { ApiError, assertModule, auth, jsonError, rateLimit, requireOrg, requirePermission } from "@/lib/api-helpers";
+import { EXPORT_TYPES, loadExport, type ExportType } from "@/lib/export-data";
+import { toCsv, toPdf, toXlsx } from "@/lib/export-files";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
-type Row = Record<string, string | number | boolean | Date | null | undefined>;
+const FORMATS = {
+  xlsx: { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ext: "xlsx" },
+  pdf: { type: "application/pdf", ext: "pdf" },
+  csv: { type: "text/csv; charset=utf-8", ext: "csv" },
+} as const;
 
-/** CSV cell, quoted, with spreadsheet formula injection neutralised. */
-function cell(value: Row[string]) {
-  if (value === null || value === undefined) return "";
-  let text = value instanceof Date ? value.toISOString() : String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function toCsv(rows: Row[], columns: Array<[key: string, header: string]>) {
-  const lines = [columns.map(([, header]) => cell(header)).join(",")];
-  for (const row of rows) lines.push(columns.map(([key]) => cell(row[key])).join(","));
-  return "﻿" + lines.join("\r\n") + "\r\n";
-}
-
-const money = (cents: number) => (cents / 100).toFixed(2);
-
-/** GET /api/export?type=sales|products|customers|purchases → CSV download. */
+/** GET /api/export?type=sales|products|customers|purchases|bookings&format=xlsx|pdf|csv → file download. */
 export async function GET(request: Request) {
   try {
     const session = await auth();
-    const { orgId } = requireOrg(session);
+    const q = new URL(request.url).searchParams;
+    const type = (q.get("type") ?? "") as ExportType;
+    const format = (q.get("format") ?? "csv") as keyof typeof FORMATS;
+    if (!EXPORT_TYPES.includes(type)) throw new ApiError("Choose sales, products, customers, purchases or bookings.", 422, "validation");
+    if (!(format in FORMATS)) throw new ApiError("Choose Excel, PDF or CSV.", 422, "validation");
+    // Hires belong to Logistics; everything else to any member of the company.
+    const { orgId } = type === "bookings" ? requirePermission(session, "bookings.write") : requireOrg(session);
     assertModule(session, "dataExport");
-    const type = new URL(request.url).searchParams.get("type") ?? "";
+    await rateLimit(`export:${orgId}:${session.user.id}`, 30, 10 * 60_000);
 
-    let csv: string;
-    if (type === "sales") {
-      const rows = await db
-        .select({
-          reference: sales.reference,
-          soldAt: sales.soldAt,
-          customer: customers.name,
-          status: sales.status,
-          paymentMethod: sales.paymentMethod,
-          subtotalCents: sales.subtotalCents,
-          discountCents: sales.discountCents,
-          taxCents: sales.taxCents,
-          totalCents: sales.totalCents,
-          costCents: sales.costCents,
-          soldBy: users.name,
-          notes: sales.notes,
-        })
-        .from(sales)
-        .leftJoin(customers, eq(customers.id, sales.customerId))
-        .leftJoin(users, eq(users.id, sales.soldBy))
-        .where(eq(sales.organizationId, orgId))
-        .orderBy(desc(sales.soldAt));
-      csv = toCsv(
-        rows.map((r) => ({
-          ...r,
-          subtotal: money(r.subtotalCents),
-          discount: money(r.discountCents),
-          tax: money(r.taxCents),
-          total: money(r.totalCents),
-          cost: money(r.costCents),
-          profit: money(r.totalCents - r.taxCents - r.costCents),
-        })),
-        [
-          ["reference", "Reference"],
-          ["soldAt", "Date"],
-          ["customer", "Customer"],
-          ["status", "Status"],
-          ["paymentMethod", "Payment method"],
-          ["subtotal", "Subtotal"],
-          ["discount", "Discount"],
-          ["tax", "Tax"],
-          ["total", "Total"],
-          ["cost", "Cost"],
-          ["profit", "Gross profit"],
-          ["soldBy", "Sold by"],
-          ["notes", "Notes"],
-        ],
-      );
-    } else if (type === "products") {
-      const rows = await db.select().from(products).where(eq(products.organizationId, orgId)).orderBy(products.name);
-      csv = toCsv(
-        rows.map((r) => ({ ...r, cost: money(r.costCents), price: money(r.priceCents) })),
-        [
-          ["sku", "SKU"],
-          ["name", "Name"],
-          ["category", "Category"],
-          ["unit", "Unit"],
-          ["cost", "Cost"],
-          ["price", "Price"],
-          ["stockQty", "In stock"],
-          ["reorderLevel", "Reorder level"],
-          ["status", "Status"],
-          ["description", "Description"],
-        ],
-      );
-    } else if (type === "customers") {
-      const rows = await db.select().from(customers).where(eq(customers.organizationId, orgId)).orderBy(customers.name);
-      csv = toCsv(rows, [
-        ["name", "Name"],
-        ["email", "Email"],
-        ["phone", "Phone"],
-        ["company", "Company"],
-        ["address", "Address"],
-        ["tier", "Tier"],
-        ["notes", "Notes"],
-        ["createdAt", "Created"],
-      ]);
-    } else if (type === "purchases") {
-      const rows = await db
-        .select()
-        .from(purchases)
-        .where(eq(purchases.organizationId, orgId))
-        .orderBy(desc(purchases.purchasedAt));
-      csv = toCsv(
-        rows.map((r) => ({ ...r, subtotal: money(r.subtotalCents), tax: money(r.taxCents), total: money(r.totalCents) })),
-        [
-          ["reference", "Reference"],
-          ["purchasedAt", "Date"],
-          ["supplierName", "Supplier"],
-          ["status", "Status"],
-          ["subtotal", "Subtotal"],
-          ["tax", "Tax"],
-          ["total", "Total"],
-          ["notes", "Notes"],
-        ],
-      );
-    } else {
-      throw new ApiError("Choose sales, products, customers or purchases.", 422, "validation");
-    }
-
-    const filename = `${session.org.slug}-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
-    return new Response(csv, {
+    const table = await loadExport(orgId, type);
+    const meta = {
+      company: session.org.name,
+      currency: session.org.currency,
+      exportedBy: session.user.name,
+      exportedAt: new Date(),
+    };
+    const body = format === "xlsx" ? await toXlsx(table, meta) : format === "pdf" ? await toPdf(table, meta) : toCsv(table);
+    const filename = `${session.org.slug}-${type}-${new Date().toISOString().slice(0, 10)}.${FORMATS[format].ext}`;
+    return new Response(new Uint8Array(body), {
       headers: {
-        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Type": FORMATS[format].type,
         "Content-Disposition": `attachment; filename="${filename.replace(/[^a-z0-9._-]/gi, "-")}"`,
         "Cache-Control": "no-store",
       },

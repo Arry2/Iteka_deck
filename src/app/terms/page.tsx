@@ -45,7 +45,7 @@ export default async function TermsPage() {
       </Section>
       <Section id="data" title="4. Your data">
         <p>
-          The records you put in Itekadeck (products, sales, customers, vehicles, bookings, photos) belong to your business. You allow us to store, copy and display them only to run the service for you. You can export them at any time from the dashboard (CSV export on paid plans), or ask support for a copy.
+          The records you put in Itekadeck (products, sales, customers, vehicles, bookings, photos) belong to your business. You allow us to store, copy and display them only to run the service for you. You can export them at any time from the dashboard (Excel, PDF or CSV on paid plans), or ask support for a copy.
         </p>
       </Section>
       <Section id="websites" title="5. Company websites and your customers">

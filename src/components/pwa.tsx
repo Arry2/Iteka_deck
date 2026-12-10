@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { flushQueue, listQueue, onQueueChange, removeQueued, retryQueued, setQueueOwner, type QueuedRequest } from "@/lib/offline-queue";
 import { formatDateTime } from "@/lib/format";
+import { inInstalledShell } from "@/lib/print";
 import { Modal, useToast } from "@/components/ui";
 
 /* ------------------------------------------------------------------ */
@@ -45,7 +46,11 @@ export function ServiceWorkerRegister() {
 }
 
 function isStandalone() {
-  return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    inInstalledShell()
+  );
 }
 
 export function InstallAppButton({ className = "", onDone }: { className?: string; onDone?: () => void }) {

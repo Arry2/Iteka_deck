@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.13.0 — 2026-12-10
+
+### Added
+
+- **Download as Excel or PDF**, not only CSV. Every list with a **Download** button (Sales, Products, Customers, Purchases and now Vehicle bookings) offers:
+  - **Excel (.xlsx)**: every column, amounts stored as numbers, dates as real dates, a frozen header with filters, live totals under the money columns, and an "About" sheet (company, export time, currency).
+  - **PDF**: an A4 landscape report with the company name, zebra rows, totals, page numbers and "Page x of y".
+  - **CSV**: for other software, as before.
+
+  Typed formulas can't run in any of the three.
+- **Android app (.apk)**: a 42 KB app for Android 7 and newer that opens Itekadeck full screen and works offline like the installed web app. Downloads go to the phone's Downloads folder, photo uploads use the camera or gallery, Print uses Android printing, and phone, WhatsApp and email links open their own apps. Source and build script are in `android/`.
+- **Linux program (.AppImage)** next to the Windows .exe (`desktop/`).
+- Print buttons and offline receipts work inside the Android app, and "Install the app" is hidden when already inside one of the apps.
+
+### Fixed
+
+- **Demo sales marked "Paid" showed the full amount as still due** (lists, downloads, balance totals). The demo data now records them as paid in full, and databases created that way are repaired on upgrade.
+
 ## 2.12.0 — 2026-12-09
 
 ### Added

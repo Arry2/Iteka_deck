@@ -1,5 +1,6 @@
 "use client";
 
+import { printPage } from "@/lib/print";
 import Link from "next/link";
 import { useEffect } from "react";
 import { btn } from "@/components/styles";
@@ -47,7 +48,7 @@ export function InvoiceToolbar({
   useEffect(() => {
     document.title = `${reference} · Itekadeck`;
     if (!autoPrint) return;
-    const timer = setTimeout(() => window.print(), 400);
+    const timer = setTimeout(() => printPage(), 400);
     return () => clearTimeout(timer);
   }, [autoPrint, reference]);
 
@@ -69,7 +70,7 @@ export function InvoiceToolbar({
             </Link>
           ))}
         </div>
-        <button type="button" className={btn.accent} onClick={() => window.print()}>
+        <button type="button" className={btn.accent} onClick={() => printPage()}>
           Print / Save as PDF
         </button>
       </div>

@@ -8,7 +8,7 @@ export type WorkspaceInfo = {
   currency: string;
   /** Owner/admin of the active organisation (or platform owner). */
   canManage: boolean;
-  /** The plan includes CSV export. */
+  /** The plan includes downloads (Excel, PDF, CSV). */
   canExport: boolean;
   /** Caller's role in the organisation. */
   role?: string;

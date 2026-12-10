@@ -352,6 +352,41 @@ async function main() {
   r = await dana.get("/api/export?type=customers");
   check("CSV export works", r.status === 200 && (r.headers.get("content-type") ?? "").includes("text/csv"));
   check("CSV neutralises formulas", r.text.includes("'=HYPERLINK"));
+  {
+    const ExcelJS = (await import("exceljs")).default;
+    const res = await fetch(`${BASE}/api/export?type=customers&format=xlsx`, { headers: { cookie: [...dana.cookies].map(([k, v]) => `${k}=${v}`).join("; "), "x-forwarded-for": "10.9.9.9" } });
+    const buf = Buffer.from(await res.arrayBuffer());
+    check("Excel export works", res.status === 200 && (res.headers.get("content-type") ?? "").includes("spreadsheetml") && buf.subarray(0, 2).toString() === "PK", res.status);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf).catch(() => null);
+    const ws = wb.worksheets[0];
+    check("Excel file opens with a header row", ws?.getRow(1).getCell(1).value === "Name", ws?.getRow(1).values);
+    let evil = null;
+    ws?.eachRow((row) => row.eachCell((c) => { if (String(c.value ?? "").includes("HYPERLINK") || (c.value && c.value.formula)) evil = c.value; }));
+    check("Excel keeps typed formulas as plain text", typeof evil === "string", evil);
+    const sales = await fetch(`${BASE}/api/export?type=sales&format=xlsx`, { headers: { cookie: [...dana.cookies].map(([k, v]) => `${k}=${v}`).join("; "), "x-forwarded-for": "10.9.9.9" } });
+    const swb = new ExcelJS.Workbook();
+    await swb.xlsx.load(Buffer.from(await sales.arrayBuffer()));
+    const sws = swb.worksheets[0];
+    const lastRow = sws.getRow(sws.rowCount);
+    const formulas = [];
+    lastRow.eachCell((c) => { if (c.value && c.value.formula) formulas.push(c.value.formula); });
+    check("Excel sales sheet ends with live totals", formulas.length >= 5 && formulas[0].startsWith("SUBTOTAL(9,"), formulas);
+    // Column keys aren't saved in the file: find the "Total" column by its header.
+    const headers = sws.getRow(1).values;
+    const totalCol = headers.findIndex((h) => h === "Total");
+    check("Excel money is stored as numbers", totalCol > 0 && typeof sws.getRow(2).getCell(totalCol).value === "number", [totalCol, sws.getRow(2).values]);
+    const pdf = await fetch(`${BASE}/api/export?type=sales&format=pdf`, { headers: { cookie: [...dana.cookies].map(([k, v]) => `${k}=${v}`).join("; "), "x-forwarded-for": "10.9.9.9" } });
+    const pbuf = Buffer.from(await pdf.arrayBuffer());
+    check("PDF export works", pdf.status === 200 && pbuf.subarray(0, 5).toString() === "%PDF-" && (pdf.headers.get("content-type") ?? "") === "application/pdf", pdf.status);
+    const { PDFDocument } = await import("pdf-lib");
+    const pages = (await PDFDocument.load(pbuf).catch(() => null))?.getPageCount() ?? 0;
+    check("PDF has several pages for a long list", pages >= 2, pages);
+    r = await dana.get("/api/export?type=sales&format=docx");
+    check("unknown formats are refused", r.status === 422, r.status);
+    r = await dana.get("/api/export?type=bookings&format=xlsx");
+    check("hire export needs Logistics", r.status === 403, r.status);
+  }
   const eve3 = await new Client("eve3").login(eveEmail, pw("eve4"));
   r = await eve3.get("/api/export?type=sales");
   check("Starter plan cannot export", r.status === 402, r.status);

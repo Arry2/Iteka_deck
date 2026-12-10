@@ -270,6 +270,17 @@ async function main() {
   check("privacy page names Rwanda's data protection law", (await new Client().get("/privacy")).text.includes("058/2021"), null);
   check("sign-up links the Terms and Privacy", (await new Client().get("/register")).text.includes("/privacy"), null);
 
+  console.log("\nDownloads");
+  {
+    const all = (await dana.get("/api/sales")).json.sales;
+    const wrong = all.filter((x) => x.status === "paid" && x.paidCents !== x.totalCents && !x.clientRef);
+    check("every sale marked paid is paid in full (no false balance due)", wrong.length === 0, wrong.slice(0, 3).map((x) => [x.reference, x.paidCents, x.totalCents]));
+  }
+  r = await moses.get("/api/export?type=bookings&format=pdf");
+  check("hire bookings download as PDF", r.status === 200 && r.text.startsWith("%PDF-"), r.status);
+  r = await moses.get("/api/export?type=bookings&format=csv");
+  check("hire bookings CSV has paid and balance", r.status === 200 && r.text.includes("Balance due") && r.text.includes(halfHire.reference), r.status);
+
   console.log("\nPayment checks page");
   r = await dana.get("/dashboard/payment-checks");
   check("staff page opens", r.status === 200 && r.text.includes("Payment checks"), r.status);

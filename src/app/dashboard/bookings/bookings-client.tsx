@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BookingRow, BookingsBoard, VehicleRow } from "@/lib/fleet-queries";
 import { CustomerTrust } from "@/components/customer-trust";
+import { ExportButton } from "@/components/export-button";
 import { api } from "@/lib/client";
 import { centsToInput, formatMoney, formatZoned, fromZonedInput, startOfZonedDay, startOfZonedMonth, toZonedInput, zonedParts, zonedInputFromNow } from "@/lib/format";
 import { Badge, btn, Card, ConfirmDialog, EmptyState, Field, inputClass, Modal, SearchInput, Spinner, useToast } from "@/components/ui";
@@ -373,6 +374,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
           <p className="mt-1.5 text-sm text-slate-500">Plan pick-ups and returns, confirm online requests and track payments.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <ExportButton type="bookings" />
           <Link href="/dashboard/fleet" className={btn.outline}>
             Manage fleet
           </Link>

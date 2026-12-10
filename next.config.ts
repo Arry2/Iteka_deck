@@ -44,7 +44,7 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   compiler: isProd ? { removeConsole: { exclude: ["error"] } } : {},
   // Database drivers are loaded natively on the server, never bundled.
-  serverExternalPackages: ["pg", "mysql2", "nodemailer"],
+  serverExternalPackages: ["pg", "mysql2", "nodemailer", "exceljs"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

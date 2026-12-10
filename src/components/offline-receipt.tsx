@@ -1,4 +1,5 @@
 import { formatMoney } from "@/lib/format";
+import { printHtml } from "@/lib/print";
 
 /** A sale saved with no internet: enough to print a receipt at the counter. */
 export type OfflineReceipt = {
@@ -46,12 +47,5 @@ ${r.taxCents ? `<tr><td>Tax</td><td class="r">${m(r.taxCents)}</td></tr>` : ""}
 <p class="note">Recorded offline. The invoice number is given when this device is back online.</p>
 <p class="c" style="margin-top:8px">Thank you!</p>
 </body></html>`;
-  const w = window.open("", "_blank", "width=420,height=640");
-  if (!w) return false;
-  w.document.open();
-  w.document.write(html);
-  w.document.close();
-  w.focus();
-  setTimeout(() => w.print(), 250);
-  return true;
+  return printHtml(html, r.reference);
 }

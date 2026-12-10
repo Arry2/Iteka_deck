@@ -24,6 +24,8 @@ function create() {
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },
   });
   Menu.setApplicationMenu(null);
+  // Lets the web app know it is already installed (hides "Install the app").
+  win.webContents.setUserAgent(`${win.webContents.getUserAgent()} ItekadeckDesktop/${app.getVersion()}`);
 
   // Links to other sites open in the normal browser; receipts and invoices stay in the app.
   win.webContents.setWindowOpenHandler(({ url }) => {

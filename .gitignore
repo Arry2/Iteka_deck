@@ -58,3 +58,9 @@ desktop.ini
 # Windows desktop wrapper build output
 /desktop/node_modules
 /desktop/dist
+
+# Android app build output (and never commit signing keys)
+/android/build
+/android/dist
+*.jks
+*.keystore

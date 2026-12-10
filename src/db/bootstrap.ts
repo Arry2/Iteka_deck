@@ -161,6 +161,8 @@ const PG_UPGRADES: string[] = [
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "client_ref" varchar(64)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "sales_org_client_ref_uq" ON "sales" ("organization_id", "client_ref")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "products_org_client_ref_uq" ON "products" ("organization_id", "client_ref")`,
+  // Databases first created at v10 (demo data seeded after that step): paid sales are paid in full.
+  `UPDATE "sales" SET "paid_cents" = "total_cents" WHERE "status" = 'paid' AND "paid_cents" = 0`,
 ];
 
 const MYSQL_UPGRADES: string[] = [
@@ -236,6 +238,7 @@ const MYSQL_UPGRADES: string[] = [
   "ALTER TABLE `products` ADD COLUMN `client_ref` varchar(64)",
   "CREATE UNIQUE INDEX `sales_org_client_ref_uq` ON `sales` (`organization_id`, `client_ref`)",
   "CREATE UNIQUE INDEX `products_org_client_ref_uq` ON `products` (`organization_id`, `client_ref`)",
+  "UPDATE `sales` SET `paid_cents` = `total_cents` WHERE `status` = 'paid' AND `paid_cents` = 0",
 ];
 
 /* ------------------------------------------------------------------ */

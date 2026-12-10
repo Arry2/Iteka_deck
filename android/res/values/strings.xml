@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Itekadeck</string>
+    <!-- The address the app opens. Change it here when you move to your own domain. -->
+    <string name="app_url">https://iteka-deck.vercel.app/dashboard</string>
+</resources>
