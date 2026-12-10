@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.13.1 — 2026-12-10
+
+### Fixed
+
+- **On phones, the Settings (gear) menu, the Notifications panel and the Download menu were cut off at the edge of the screen.** They now always open fully on screen (checked at 320, 360 and 390 px wide and on desktop), never taller than the space available (the rest scrolls inside), and close or follow the button when the page scrolls.
+
 ## 2.13.0 — 2026-12-10
 
 ### Added

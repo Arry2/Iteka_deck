@@ -9,6 +9,7 @@ import { formatZoned, zonedParts } from "@/lib/format";
 import { SupportLinks, telHref, type Support } from "@/components/support";
 import { useToast } from "@/components/ui";
 import { InstallAppButton, prepareSignOut } from "@/components/pwa";
+import { placeUnder } from "@/lib/popover";
 
 function greeting(hour: number) {
   if (hour < 5) return "Good evening";
@@ -37,7 +38,7 @@ export function TopBar({
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const router = useRouter();
   const toast = useToast();
 
@@ -58,14 +59,16 @@ export function TopBar({
     if (!open) return;
     const place = () => {
       const r = button.current?.getBoundingClientRect();
-      if (r) setPos({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
+      if (r) setPos(placeUnder(r, 256));
     };
     place();
     const close = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
     window.addEventListener("keydown", close);
     return () => {
       window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
       window.removeEventListener("keydown", close);
     };
   }, [open]);
@@ -128,8 +131,8 @@ export function TopBar({
               <div className="fixed inset-0 z-[80]" onClick={() => setOpen(false)} />
               <div
                 role="menu"
-                className="animate-spring-in fixed z-[81] w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15"
-                style={{ top: pos.top, right: pos.right }}
+                className="animate-spring-in fixed z-[81] overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15"
+                style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
               >
                 <div className="py-1.5">
                   {links.map((l) => (

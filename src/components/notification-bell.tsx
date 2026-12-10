@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { placeUnder } from "@/lib/popover";
 
 export type NotificationItem = {
   id: number;
@@ -117,11 +118,7 @@ export function NotificationBell({ tone }: { tone: "dark" | "light" }) {
     () => EMPTY,
   );
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{
-    top: number;
-    left?: number;
-    right?: number;
-  }>({ top: 0 });
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number }>({ top: 0, left: 8, width: 352, maxHeight: 480 });
   const box = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -134,11 +131,20 @@ export function NotificationBell({ tone }: { tone: "dark" | "light" }) {
       !panel.current?.contains(e.target as Node) &&
       close();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // The panel is fixed on screen: when the page itself scrolls or resizes, close it.
+    const onScroll = (e: Event) => {
+      if (panel.current?.contains(e.target as Node)) return;
+      close();
+    };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", close);
     };
   }, [open, close]);
 
@@ -150,15 +156,8 @@ export function NotificationBell({ tone }: { tone: "dark" | "light" }) {
         onClick={() => {
           // Fixed positioning: the sidebar scrolls, so an absolute panel would be clipped.
           const r = button.current?.getBoundingClientRect();
-          if (r)
-            setPos(
-              tone === "dark"
-                ? { top: r.bottom + 8, left: Math.max(8, r.left - 8) }
-                : {
-                    top: r.bottom + 8,
-                    right: Math.max(8, window.innerWidth - r.right),
-                  },
-            );
+          // Always fully on screen, whatever side of the screen the bell is on.
+          if (r) setPos(placeUnder(r, 352, tone === "dark" ? "left" : "right"));
           setOpen((o) => !o);
           if (!open) void refresh();
         }}
@@ -191,10 +190,10 @@ export function NotificationBell({ tone }: { tone: "dark" | "light" }) {
               ref={panel}
               role="dialog"
               aria-label="Notifications"
-              style={{ top: pos.top, left: pos.left, right: pos.right }}
-              className="animate-fade-in fixed z-[70] w-[min(22rem,calc(100vw-1rem))] overflow-hidden rounded-2xl bg-white text-slate-800 shadow-2xl shadow-slate-900/25 ring-1 ring-slate-200"
+              style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
+              className="animate-fade-in fixed z-[70] flex flex-col overflow-hidden rounded-2xl bg-white text-slate-800 shadow-2xl shadow-slate-900/25 ring-1 ring-slate-200"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
+              <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
                 <p className="text-sm font-black text-slate-900">
                   Notifications
                 </p>
@@ -208,7 +207,7 @@ export function NotificationBell({ tone }: { tone: "dark" | "light" }) {
                   </button>
                 ) : null}
               </div>
-              <ul className="rows-enter max-h-[26rem] overflow-y-auto">
+              <ul className="rows-enter min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {!state.loaded ? (
                   <li className="px-4 py-8 text-center text-sm text-slate-500">
                     Loading…

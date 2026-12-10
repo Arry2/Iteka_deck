@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { placeUnder } from "@/lib/popover";
 import { btn } from "@/components/ui";
 import { useWorkspace } from "@/components/currency";
 
@@ -17,18 +18,30 @@ const FORMATS = [
 export function ExportButton({ type }: { type: ExportType }) {
   const { canExport } = useWorkspace();
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
       if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
     };
+    // The menu is fixed on screen: close it when the page scrolls or resizes under it.
+    const hide = (e?: Event) => {
+      if (e && box.current?.contains(e.target as Node)) return;
+      setOpen(false);
+    };
+    const onResize = () => setOpen(false);
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", close);
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", onResize);
     };
   }, [open]);
 
@@ -41,7 +54,18 @@ export function ExportButton({ type }: { type: ExportType }) {
   }
   return (
     <div className="relative" ref={box}>
-      <button type="button" className={btn.outline} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <button
+        ref={trigger}
+        type="button"
+        className={btn.outline}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          const r = trigger.current?.getBoundingClientRect();
+          if (r) setPos(placeUnder(r, 240));
+          setOpen((v) => !v);
+        }}
+      >
         <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14v1.5A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5V14" />
         </svg>
@@ -50,8 +74,12 @@ export function ExportButton({ type }: { type: ExportType }) {
           <path d="M5.5 7.5 10 12l4.5-4.5" stroke="currentColor" strokeWidth="1.6" fill="none" />
         </svg>
       </button>
-      {open ? (
-        <div role="menu" className="absolute right-0 z-50 mt-1.5 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
+      {open && pos ? (
+        <div
+          role="menu"
+          style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
+          className="fixed z-50 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10"
+        >
           {FORMATS.map((f) => (
             <a
               key={f.format}
