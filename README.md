@@ -20,6 +20,7 @@ Itekadeck is a multi-tenant web app for small businesses to manage products, cus
 | **Plans & billing** | Starter (free), Pro and Business with enforced limits. Card (Stripe test mode) and MTN Mobile Money. |
 | **Accounts & security** | Email verification, password reset, **two-factor authentication** (authenticator app + recovery codes), active-session list with "sign out other devices", sign-in history, and email alerts for new devices and security changes. |
 | **Platform admin** | Organisations and accounts across the platform: **plan prices**, **discounts**, **Pro gifts** for Starter companies, plan grants, suspension, **ban / delete accounts**, **delete companies**, JSON backups, payouts and the email outbox. Platform owner only. |
+| **Look & feel** | Fresh teal brand colour, with **Light**, **Dark** and **Match device** modes (Settings → Appearance, or the gear menu). Saved per device; printed invoices and PDFs always stay light. |
 | **Itekadeck contact** | Support **0785193454** · **itekadeck@gmail.com** on the home page, every dashboard and every email; **"Powered by Itekadeck 2026"** on every company website, invoice and email. A company's own contact comes from the phone and email it signed up with and can be changed in Settings. |
 
 ### Roles
@@ -93,6 +94,7 @@ All settings are environment variables — the full list with comments is in [`.
 | `npm run build` / `npm start` | Production build and server |
 | `npm run check` | TypeScript + ESLint |
 | `npm run db:ddl` | Regenerate the MySQL schema mirror and bootstrap DDL after editing `src/db/schema.pg.ts` |
+| `npm run theme` | Regenerate the colour theme (brand teal + dark mode) in `src/app/globals.css` from `scripts/gen-theme.mjs` |
 | `npm run test:smoke` | 100-check end-to-end test against a running server (see below) |
 | `npm run test:security` | 25 security checks (start the server with `REQUIRE_2FA=admins`) |
 | `npm run test:fleet` | 55 fleet, bookings and online-shop checks |

@@ -5,7 +5,7 @@ import { api } from "@/lib/client";
 import { btn, Card, Field, inputClass, Spinner, useToast } from "@/components/ui";
 import { ImageUploader, type UploadedImage } from "@/components/image-uploader";
 
-const SWATCHES = ["#4f46e5", "#7c3aed", "#db2777", "#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#0d9488", "#0284c7", "#0f172a"];
+const SWATCHES = ["#0f766e", "#0891b2", "#db2777", "#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#7c3aed", "#0284c7", "#0f172a"];
 
 /** Make the website look like the company: logo, colour, wording and address. */
 export function BrandingCard({
@@ -28,7 +28,7 @@ export function BrandingCard({
   const [slug, setSlug] = useState(initialSlug);
   const [savedSlug, setSavedSlug] = useState(initialSlug);
   const [saving, setSaving] = useState<string | null>(null);
-  const color = /^#[0-9a-fA-F]{6}$/.test(form.brandColor) ? form.brandColor : "#4f46e5";
+  const color = /^#[0-9a-fA-F]{6}$/.test(form.brandColor) ? form.brandColor : "#0f766e";
 
   async function saveBrand() {
     setSaving("brand");

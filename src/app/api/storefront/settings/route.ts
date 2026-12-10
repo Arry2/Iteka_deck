@@ -29,7 +29,7 @@ export async function PATCH(request: Request) {
     if (body.shopAbout !== undefined) changes.shopAbout = optionalString(body.shopAbout, 2000);
     if (body.shopPaymentInstructions !== undefined) changes.shopPaymentInstructions = optionalString(body.shopPaymentInstructions, 1000);
     if (body.brandColor !== undefined) {
-      if (body.brandColor && !/^#[0-9a-fA-F]{6}$/.test(body.brandColor)) throw new ApiError("Pick a colour like #4F46E5.", 422, "validation");
+      if (body.brandColor && !/^#[0-9a-fA-F]{6}$/.test(body.brandColor)) throw new ApiError("Pick a colour like #0f766e.", 422, "validation");
       changes.brandColor = body.brandColor || null;
     }
     await db.update(settings).set(changes).where(eq(settings.organizationId, orgId));

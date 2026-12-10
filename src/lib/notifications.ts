@@ -23,7 +23,7 @@ function poweredByLine(forCompanyCustomers: boolean) {
 }
 
 function layout(options: { heading: string; body: string; footer?: string; accent?: string }) {
-  const accent = options.accent ?? "#4f46e5";
+  const accent = options.accent ?? "#0f766e";
   return `<!doctype html>
 <html><body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;padding:32px 16px;">
@@ -72,7 +72,7 @@ export async function sendVerificationEmail(to: string, name: string, token: str
     body: `
       <p>Verify this address to activate your Itekadeck workspace. Until then you won't be able to sign in.</p>
       <p style="margin:24px 0;">
-        <a href="${url}" style="background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Verify my email</a>
+        <a href="${url}" style="background:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Verify my email</a>
       </p>
       <p style="font-size:13px;color:#64748b;">Or paste this link into your browser:</p>
       <p style="font-size:12px;word-break:break-all;background:#f1f5f9;padding:10px;border-radius:8px;color:#475569;">${url}</p>
@@ -167,7 +167,7 @@ export async function sendPayoutNotification(input: PayoutNotificationInput) {
   const subject = `💰 ${formatMoney(input.amountCents)} received — ${plan.name} plan`;
   const html = layout({
     heading: "You've received a payment",
-    accent: "#4f46e5",
+    accent: "#0f766e",
     body: `
       <p><strong>${escapeHtml(input.payerName)}</strong> just paid for the <strong>${plan.name}</strong> plan.</p>
       ${detailTable(
@@ -189,7 +189,7 @@ export async function sendPayoutNotification(input: PayoutNotificationInput) {
         }
       </p>
       <p style="margin:24px 0;">
-        <a href="${appBaseUrl()}/dashboard/payouts" style="background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">View payouts</a>
+        <a href="${appBaseUrl()}/dashboard/payouts" style="background:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">View payouts</a>
       </p>`,
     footer: "You receive this because you are the Itekadeck platform owner.",
   });
@@ -217,7 +217,7 @@ export async function sendPaymentFailure(to: string, name: string, plan: PlanId,
       ${detailTable(row("Reason", reason) + row("Reference", reference))}
       <p>No money has left your account. You can try again with a different card or mobile money number.</p>
       <p style="margin:24px 0;">
-        <a href="${appBaseUrl()}/dashboard/subscription" style="background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Try again</a>
+        <a href="${appBaseUrl()}/dashboard/subscription" style="background:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Try again</a>
       </p>`,
     footer: "If you keep seeing this, contact your bank or try another payment method.",
   });
@@ -235,7 +235,7 @@ export async function sendPasswordResetEmail(to: string, name: string, token: st
     body: `
       <p>Hi ${firstName(name)}, we received a request to reset the password for your Itekadeck account.</p>
       <p style="margin:24px 0;">
-        <a href="${url}" style="background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Choose a new password</a>
+        <a href="${url}" style="background:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Choose a new password</a>
       </p>
       <p style="font-size:13px;color:#64748b;">Or paste this link into your browser:</p>
       <p style="font-size:12px;word-break:break-all;background:#f1f5f9;padding:10px;border-radius:8px;color:#475569;">${url}</p>
@@ -276,7 +276,7 @@ export async function sendTeamInvite(input: {
       <p>Hi ${firstName(input.name)}, <strong>${escapeHtml(input.inviterName)}</strong> added you to
       <strong>${org}</strong> on Itekadeck as <strong>${escapeHtml(input.role)}</strong>.</p>
       <p style="margin:24px 0;">
-        <a href="${url}" style="background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">${
+        <a href="${url}" style="background:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">${
           input.token ? "Set my password" : "Sign in"
         }</a>
       </p>
@@ -346,7 +346,7 @@ export async function sendSecurityAlert(input: {
         ${row("IP address", input.ip)}
       </table>
       <p><strong>Was this you?</strong> Then there's nothing to do.</p>
-      <p>If not, <a href="${resetUrl}" style="color:#4f46e5;font-weight:600;">reset your password now</a> and turn on two-factor authentication in Settings.</p>`,
+      <p>If not, <a href="${resetUrl}" style="color:#0f766e;font-weight:600;">reset your password now</a> and turn on two-factor authentication in Settings.</p>`,
     footer: "Security notifications can't be switched off.",
   });
   return sendEmail({
@@ -438,7 +438,7 @@ export async function sendShopNotification(input: {
       html: layout({
         heading: `New ${what}`,
         body: `<p>${escapeHtml(input.customerName)} just placed a ${what} on your Itekadeck shop.</p>${detailTable(rows)}<ul style="padding-left:18px;">${list}</ul>
-          <p style="margin:24px 0;"><a href="${link}" style="background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Open in Itekadeck</a></p>`,
+          <p style="margin:24px 0;"><a href="${link}" style="background:#0f766e;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Open in Itekadeck</a></p>`,
       }),
       text: `New ${what} ${input.reference} from ${input.customerName} (${input.customerPhone}). Total ${input.totalLabel}.\n${input.lines.join("\n")}\n${link}`,
     }).catch(() => {});
@@ -458,7 +458,7 @@ export async function sendShopNotification(input: {
             row("Total", input.totalLabel),
         )}<ul style="padding-left:18px;">${list}</ul>${
           input.trackUrl
-            ? `<p style="margin:24px 0 8px;"><a href="${escapeHtml(input.trackUrl)}" style="background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Track your ${input.kind === "order" ? "order" : "booking"}</a></p><p style="font-size:13px;color:#64748b;">Keep this email: the button shows the progress, what you've paid and what's still due, at any time, with no account. You can also send proof of payment from there. Or go to the shop's Track page and enter ${escapeHtml(input.reference)} with your phone number.</p>`
+            ? `<p style="margin:24px 0 8px;"><a href="${escapeHtml(input.trackUrl)}" style="background:#0f766e;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">Track your ${input.kind === "order" ? "order" : "booking"}</a></p><p style="font-size:13px;color:#64748b;">Keep this email: the button shows the progress, what you've paid and what's still due, at any time, with no account. You can also send proof of payment from there. Or go to the shop's Track page and enter ${escapeHtml(input.reference)} with your phone number.</p>`
             : ""
         }`,
         footer: `Sent on behalf of ${escapeHtml(input.shopName)} by Itekadeck.`,
@@ -479,8 +479,8 @@ export const emailParts = {
   p: (text: string) => `<p>${escapeHtml(text)}</p>`,
   rows: (pairs: Array<[string, string]>) => detailTable(pairs.map(([k, v]) => row(escapeHtml(k), v)).join("")),
   list: (items: string[]) => `<ul style="padding-left:18px;">${items.map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul>`,
-  button: (label: string, href: string, accent = "#4f46e5") =>
-    `<p style="margin:24px 0;"><a href="${escapeHtml(href)}" style="background:${HEX.test(accent) ? accent : "#4f46e5"};color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">${escapeHtml(label)}</a></p>`,
+  button: (label: string, href: string, accent = "#0f766e") =>
+    `<p style="margin:24px 0;"><a href="${escapeHtml(href)}" style="background:${HEX.test(accent) ? accent : "#0f766e"};color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;display:inline-block;">${escapeHtml(label)}</a></p>`,
 };
 
 /**

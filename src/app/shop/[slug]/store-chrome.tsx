@@ -26,7 +26,7 @@ export function StoreLogo({ shop, size = 36 }: { shop: Storefront; size?: number
     <img src={shop.logoUrl} alt={shop.org.name} style={{ width: size, height: size }} className="shrink-0 rounded-xl object-cover shadow-md ring-1 ring-white" />
   ) : (
     <span
-      style={{ width: size, height: size, background: "linear-gradient(135deg, var(--brand), color-mix(in oklab, var(--brand) 60%, #a855f7))" }}
+      style={{ width: size, height: size, background: "linear-gradient(135deg, var(--brand), color-mix(in oklab, var(--brand) 60%, #06b6d4))" }}
       className="flex shrink-0 items-center justify-center rounded-xl text-sm font-black text-white shadow-md"
     >
       {initialsOf(shop.org.name)}

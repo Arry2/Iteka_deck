@@ -119,7 +119,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const [brandRow] = hasOrg
     ? await db.select({ logo: settings.logoMediaId, color: settings.brandColor }).from(settings).where(eq(settings.organizationId, org.id)).limit(1)
     : [];
-  const brand = hasOrg ? { name: org.name, logoUrl: brandRow?.logo ? mediaUrl(brandRow.logo) : null, color: brandRow?.color || "#4f46e5" } : null;
+  const brand = hasOrg ? { name: org.name, logoUrl: brandRow?.logo ? mediaUrl(brandRow.logo) : null, color: brandRow?.color || "#0f766e" } : null;
 
   const platform = await getPlatform();
   const menuLinks = [

@@ -36,7 +36,7 @@ export async function loadStorefront(slugRaw: string) {
     headline: config.shopHeadline,
     about: config.shopAbout,
     paymentInstructions: config.shopPaymentInstructions,
-    brandColor: /^#[0-9a-fA-F]{6}$/.test(config.brandColor ?? "") ? config.brandColor! : "#4f46e5",
+    brandColor: /^#[0-9a-fA-F]{6}$/.test(config.brandColor ?? "") ? config.brandColor! : "#0f766e",
     logoUrl: mediaUrl(config.logoMediaId),
     phone: config.phone,
     email: config.email,

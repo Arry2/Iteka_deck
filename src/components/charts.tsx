@@ -85,15 +85,15 @@ export function MiniSparkline({ data }: { data: number[] }) {
     <svg viewBox={`0 0 ${width} ${height}`} className="h-8 w-full" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgb(99 102 241)" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="rgb(99 102 241)" stopOpacity="0" />
+          <stop offset="0%" stopColor="rgb(20 184 166)" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="rgb(20 184 166)" stopOpacity="0" />
         </linearGradient>
       </defs>
       <polygon points={`0,${height} ${points.join(" ")} ${width},${height}`} fill="url(#spark)" />
       <polyline
         points={points.join(" ")}
         fill="none"
-        stroke="rgb(79 70 229)"
+        stroke="rgb(15 118 110)"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"

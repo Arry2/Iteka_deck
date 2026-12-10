@@ -50,7 +50,7 @@ export default async function ShopAdminPage() {
       companyName={config?.companyName ?? session.org.name}
       canBrand={["owner", "admin"].includes(session.org.role) || session.user.role === "owner"}
       branding={{
-        brandColor: config?.brandColor ?? "#4f46e5",
+        brandColor: config?.brandColor ?? "#0f766e",
         shopHeadline: config?.shopHeadline ?? "",
         shopAbout: config?.shopAbout ?? "",
         shopPaymentInstructions: config?.shopPaymentInstructions ?? "",

@@ -9,6 +9,7 @@ import { formatZoned, zonedParts } from "@/lib/format";
 import { SupportLinks, telHref, type Support } from "@/components/support";
 import { useToast } from "@/components/ui";
 import { InstallAppButton, prepareSignOut } from "@/components/pwa";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { placeUnder } from "@/lib/popover";
 
 function greeting(hour: number) {
@@ -140,6 +141,10 @@ export function TopBar({
                       {l.label}
                     </Link>
                   ))}
+                </div>
+                <div className="border-t border-slate-100 px-3 py-2.5">
+                  <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Appearance</p>
+                  <ThemeSwitch compact />
                 </div>
                 <InstallAppButton
                   onDone={() => setOpen(false)}

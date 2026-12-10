@@ -72,7 +72,7 @@ const PAINT: Record<string, [string, string]> = {
 
 export function VehicleArt({ type, color, className = "" }: { type: string; color?: string | null; className?: string }) {
   const id = useId().replace(/:/g, "");
-  const [light, dark] = PAINT[(color ?? "").trim().toLowerCase()] ?? ["#a5b4fc", "#4f46e5"];
+  const [light, dark] = PAINT[(color ?? "").trim().toLowerCase()] ?? ["#5eead4", "#0f766e"];
 
   if (type === "motorcycle") {
     return (

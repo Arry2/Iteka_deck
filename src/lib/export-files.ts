@@ -104,7 +104,7 @@ export async function toXlsx(table: ExportTable, meta: ExportMeta) {
   });
   const header = ws.getRow(1);
   header.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4F46E5" } };
+  header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F766E" } };
   header.alignment = { vertical: "middle" };
   header.height = 20;
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: table.columns.length } };
@@ -175,7 +175,7 @@ export async function toPdf(table: ExportTable, meta: ExportMeta) {
   const totalWeight = cols.reduce((n, c) => n + weight(c), 0);
   const widths = cols.map((c) => (weight(c) / totalWeight) * usable);
   const xs = widths.map((_, i) => margin + widths.slice(0, i).reduce((a, b) => a + b, 0));
-  const accent = rgb(0.31, 0.27, 0.9), ink = rgb(0.06, 0.09, 0.16), quiet = rgb(0.4, 0.45, 0.53), zebra = rgb(0.96, 0.97, 0.99);
+  const accent = rgb(0.06, 0.46, 0.43), ink = rgb(0.06, 0.09, 0.16), quiet = rgb(0.4, 0.45, 0.53), zebra = rgb(0.96, 0.97, 0.99);
 
   let page: PDFPage;
   let y = 0;

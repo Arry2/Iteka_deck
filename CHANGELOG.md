@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.14.0 — 2026-12-10
+
+### Changed
+
+- **New brand colour: teal instead of purple**, everywhere: dashboard, buttons, charts, company websites (default colour), sign-in pages, emails, Excel and PDF downloads, the app icon, the installed app's title bar, the Android app and the Windows/Linux programs. Company websites that were still on the old default purple move to teal automatically (schema v12); a colour a company chose itself is kept, and purple is still one of the swatches.
+
+### Added
+
+- **Dark mode.** Settings → **Appearance** (and the gear menu) has **Light**, **Dark** and **Match device**. It is saved on the device in a cookie, so pages open in the right colours with no flash. Printing (invoices, receipts) always uses the light look.
+
+### Fixed
+
+- The Download menu now opens on top of the page (like the gear menu), so nothing on the page can cover or clip it.
+
 ## 2.13.1 — 2026-12-10
 
 ### Fixed

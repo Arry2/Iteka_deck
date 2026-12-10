@@ -7,8 +7,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="2.13.0"
-VERSION_CODE="21300"
+VERSION_NAME="2.14.0"
+VERSION_CODE="21400"
 ANDROID_JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
 OUT="${OUT:-dist}"
 : "${KEYSTORE:?Set KEYSTORE to your .jks file}"

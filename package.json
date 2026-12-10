@@ -8,6 +8,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint",
+    "theme": "node scripts/gen-theme.mjs",
     "db:ddl": "bash scripts/generate-ddl.sh",
     "test:smoke": "node scripts/smoke-test.mjs",
     "test:security": "node scripts/security-test.mjs",
@@ -47,7 +48,7 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3"
   },
-  "version": "2.13.1",
+  "version": "2.14.0",
   "description": "Itekadeck — multi-tenant sales, inventory and team management (Next.js + MySQL/PostgreSQL).",
   "engines": {
     "node": ">=20.9"

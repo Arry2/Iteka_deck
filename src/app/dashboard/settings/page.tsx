@@ -3,6 +3,7 @@ import { getSubscriptionData, getWorkspaceSettings } from "@/lib/queries";
 import { SettingsClient } from "./settings-client";
 import { SecurityPanel } from "./security-panel";
 import { PlatformCard } from "./platform-card";
+import { AppearanceCard } from "./appearance-card";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ export default async function SettingsPage() {
     {session.org.id > 0 ? (
       <PlatformCard initial={session.org.products} canEdit={session.org.role === "owner" || session.user.role === "owner"} />
     ) : null}
+    <AppearanceCard />
     <SecurityPanel />
     </div>
   );
