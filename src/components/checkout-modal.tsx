@@ -1,5 +1,6 @@
 "use client";
 
+import { UiIcon } from "@/components/icons";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -124,7 +125,7 @@ export function CheckoutModal({
       // Succeeded
       setReceipt(result);
       toast.push({
-        title: "Payment confirmed 🎉",
+        title: "Payment confirmed",
         description: `${plan!.name} plan active. Receipt emailed${
           result.ownerNotified ? " and the owner has been notified" : ""
         }.`,
@@ -163,7 +164,7 @@ export function CheckoutModal({
 
       setReceipt(result);
       toast.push({
-        title: "Mobile money payment confirmed 🎉",
+        title: "Mobile money payment confirmed",
         description: `Funds are on their way to the owner. Receipt emailed.`,
         tone: "success",
       });
@@ -182,9 +183,9 @@ export function CheckoutModal({
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={close} />
         <div className="animate-pop-in relative z-10 w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
-          <div className="bg-gradient-to-br from-emerald-500 to-teal-600 px-6 py-7 text-center text-white">
+          <div className="bg-emerald-500 px-6 py-7 text-center text-white">
             <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-white/20 text-2xl">✓</div>
-            <h2 className="mt-4 text-xl font-black tracking-tight">Payment confirmed</h2>
+            <h2 className="mt-4 text-xl font-semibold tracking-tight">Payment confirmed</h2>
             <p className="mt-1 text-sm text-emerald-50">
               {formatMoney(receipt.amountCents ?? price)} · {plan.name} plan
             </p>
@@ -193,7 +194,7 @@ export function CheckoutModal({
             <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm">
               <div className="flex justify-between">
                 <span className="text-slate-500">Receipt reference</span>
-                <span className="font-mono font-semibold text-slate-900">{receipt.reference}</span>
+                <span className="tabular-nums font-semibold text-slate-900">{receipt.reference}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Plan activated</span>
@@ -218,7 +219,7 @@ export function CheckoutModal({
                 </Badge>
               </div>
             </div>
-            <Link href="/dashboard" className={`${btn.accent} w-full`} onClick={close}>
+            <Link href="/dashboard" className={`${btn.primary} w-full`} onClick={close}>
               Go to my dashboard
             </Link>
           </div>
@@ -233,20 +234,20 @@ export function CheckoutModal({
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={close} />
         <div className="animate-pop-in relative z-10 w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
-          <div className="bg-gradient-to-br from-amber-400 to-orange-500 px-6 py-7 text-center text-white">
+          <div className="bg-amber-400 px-6 py-7 text-center text-white">
             <div className="mx-auto flex size-14 animate-pulse items-center justify-center rounded-full bg-white/20 text-2xl">
-              📱
+              <UiIcon name="phone" className="size-7" />
             </div>
-            <h2 className="mt-4 text-xl font-black tracking-tight">Approve on your handset</h2>
+            <h2 className="mt-4 text-xl font-semibold tracking-tight">Approve on your handset</h2>
             <p className="mt-1 text-sm text-amber-50">
               MTN sent a payment prompt to {fullPhone}
             </p>
           </div>
           <div className="space-y-4 p-6">
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-              <p className="text-xs font-bold tracking-wider text-amber-800 uppercase">Payment request</p>
-              <p className="mt-1.5 text-2xl font-black text-amber-900">{formatMoney(pending.amountCents)}</p>
-              <p className="mt-1 font-mono text-[11px] text-amber-700">Ref {pending.reference}</p>
+              <p className="text-xs font-medium text-amber-800">Payment request</p>
+              <p className="mt-1.5 text-2xl font-semibold text-amber-900">{formatMoney(pending.amountCents)}</p>
+              <p className="mt-1 tabular-nums text-[11px] text-amber-700">Ref {pending.reference}</p>
             </div>
 
             <Field
@@ -254,7 +255,7 @@ export function CheckoutModal({
               hint="6 digits from your handset"
             >
               <input
-                className={`${inputClass} text-center font-mono text-lg tracking-[0.4em]`}
+                className={`${inputClass} text-center tabular-nums text-lg tracking-[0.4em]`}
                 value={momoCode}
                 onChange={(e) => setMomoCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="••••••"
@@ -265,7 +266,7 @@ export function CheckoutModal({
 
             <p className="text-[11px] leading-relaxed text-slate-400">
               Check your phone for the MTN prompt, then enter the approval code here. Sandbox tip: any 6-digit
-              code works except <span className="font-mono">000000</span> (simulates a rejection).
+              code works except <span className="tabular-nums">000000</span> (simulates a rejection).
             </p>
 
             {error ? (
@@ -276,7 +277,7 @@ export function CheckoutModal({
 
             <button
               type="button"
-              className={`${btn.accent} w-full`}
+              className={`${btn.primary} w-full`}
               onClick={() => void confirmMomo()}
               disabled={checking || momoCode.length !== 6}
             >
@@ -323,8 +324,8 @@ export function CheckoutModal({
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                { id: "card", label: "Card", icon: "💳" },
-                { id: "mtn_momo", label: "MTN MoMo", icon: "📱" },
+                { id: "card", label: "Card", icon: "card" },
+                { id: "mtn_momo", label: "MTN MoMo", icon: "phone" },
               ] as const
             ).map((option) => (
               <button
@@ -340,9 +341,9 @@ export function CheckoutModal({
                     : "border-slate-200 bg-white hover:border-slate-300"
                 }`}
               >
-                <span className="text-xl">{option.icon}</span>
+                <UiIcon name={option.icon} className="size-5 text-slate-600" />
                 <span>
-                  <span className="block text-sm font-bold text-slate-900">{option.label}</span>
+                  <span className="block text-sm font-semibold text-slate-900">{option.label}</span>
                   <span className="block text-[11px] text-slate-500">
                     {option.id === "card" ? "Visa / Mastercard" : "Mobile money"}
                   </span>
@@ -364,7 +365,7 @@ export function CheckoutModal({
               </Field>
               <Field label="Card number" hint="Test: 4242 4242 4242 4242">
                 <input
-                  className={`${inputClass} font-mono`}
+                  className={`${inputClass} tabular-nums`}
                   value={card.cardNumber}
                   onChange={(e) => setCard({ ...card, cardNumber: e.target.value })}
                   placeholder="4242 4242 4242 4242"
@@ -375,7 +376,7 @@ export function CheckoutModal({
               <div className="grid grid-cols-2 gap-4">
                 <Field label="Expiry" hint="MM/YY">
                   <input
-                    className={`${inputClass} font-mono`}
+                    className={`${inputClass} tabular-nums`}
                     value={card.expiry}
                     onChange={(e) => setCard({ ...card, expiry: e.target.value })}
                     placeholder="04/29"
@@ -384,7 +385,7 @@ export function CheckoutModal({
                 </Field>
                 <Field label="CVC">
                   <input
-                    className={`${inputClass} font-mono`}
+                    className={`${inputClass} tabular-nums`}
                     value={card.cvc}
                     onChange={(e) => setCard({ ...card, cvc: e.target.value })}
                     placeholder="123"
@@ -425,11 +426,11 @@ export function CheckoutModal({
               </Field>
               <Field label="Mobile money number">
                 <div className="flex">
-                  <span className="inline-flex items-center rounded-l-lg border border-r-0 border-slate-200 bg-slate-50 px-3 text-sm font-mono text-slate-500">
+                  <span className="inline-flex items-center rounded-l-lg border border-r-0 border-slate-200 bg-slate-50 px-3 text-sm tabular-nums text-slate-500">
                     +{countryCode}
                   </span>
                   <input
-                    className={`${inputClass} rounded-l-none font-mono`}
+                    className={`${inputClass} rounded-l-none tabular-nums`}
                     value={localNumber}
                     onChange={(e) => setLocalNumber(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
                     placeholder="7XX XXX XXX"
@@ -440,7 +441,7 @@ export function CheckoutModal({
               {momoUsable ? (
                 <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
                   <span className="text-slate-500">You&apos;ll approve</span>
-                  <span className="font-bold text-slate-900">
+                  <span className="font-semibold text-slate-900">
                     {local.display}
                     {momo.currency !== "USD" ? (
                       <span className="ml-1.5 text-xs font-medium text-slate-400">≈ {formatMoney(price)}</span>
@@ -457,13 +458,13 @@ export function CheckoutModal({
           )}
 
           <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4">
-            <p className="text-xs font-bold tracking-wider text-indigo-700 uppercase">You&apos;re unlocking</p>
+            <p className="text-xs font-medium text-indigo-700">You&apos;re unlocking</p>
             <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
               {plan.features
                 .filter((f) => f.included)
                 .map((f) => (
                   <li key={f.label} className="flex items-center gap-2 text-xs font-medium text-indigo-900">
-                    <span className="flex size-4 items-center justify-center rounded-full bg-indigo-600 text-[9px] font-bold text-white">
+                    <span className="flex size-4 items-center justify-center rounded-full bg-indigo-600 text-[9px] font-semibold text-white">
                       ✓
                     </span>
                     {f.label}
@@ -474,7 +475,7 @@ export function CheckoutModal({
 
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
             <span className="text-sm font-semibold text-slate-700">Total due today</span>
-            <span className="text-lg font-black text-slate-900">{formatMoney(price)}</span>
+            <span className="text-lg font-semibold text-slate-900">{formatMoney(price)}</span>
           </div>
 
           {error ? (
@@ -490,7 +491,7 @@ export function CheckoutModal({
           </button>
           <button
             type="button"
-            className={btn.accent}
+            className={btn.primary}
             onClick={() => void pay()}
             disabled={
               busy ||

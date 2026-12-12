@@ -1,5 +1,6 @@
 "use client";
 
+import { UiIcon } from "@/components/icons";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -67,7 +68,8 @@ export function ExportButton({ type }: { type: ExportType }) {
         className={btn.outline}
         title="Downloads (Excel, PDF, CSV) are included in Pro and Business"
       >
-        Download 🔒
+        <UiIcon name="lock" className="size-4 text-slate-500" />
+        Download
       </Link>
     );
   }

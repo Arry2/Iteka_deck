@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { UiIcon } from "@/components/icons";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
@@ -70,6 +71,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const items: NavItem[] = hasOrg
     ? [
         ...(seesSales || !seesHire ? [{ href: "/dashboard", label: "Overview", icon: "overview", section: "Workspace" }] : []),
+        ...(seesSales || seesHire
+          ? [{ href: "/dashboard/assistant", label: "AI assistant", icon: "ai", section: "Workspace", locked: !entitlements.modules.ai && !isPlatformOwner }]
+          : []),
         ...(seesSales
           ? [
               { href: "/dashboard/sales", label: has("sales") ? "Sales" : "Orders", icon: "sales", section: has("sales") ? "Sell" : "Shop" },
@@ -129,7 +133,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   ];
 
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
+    <div className="app-shell flex min-h-screen flex-col lg:flex-row">
       <LiquidBackground />
       <RouteProgress />
       <Sidebar
@@ -159,12 +163,15 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             </div>
           ) : null}
           {mustSetUp2fa ? null : !user.twoFactorEnabled && (isPlatformOwner || org.role === "owner") ? (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
-              <span>
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200/80 bg-white px-4 py-3 text-sm text-slate-700">
+              <span className="flex items-start gap-2.5">
+                <UiIcon name="shield" className="mt-px size-[18px] shrink-0 text-indigo-700" />
+                <span>
                 <strong>Protect your account.</strong> As {isPlatformOwner ? "the platform owner" : "the owner"}, turn on
                 two-factor authentication so a stolen password isn&apos;t enough to sign in.
+                </span>
               </span>
-              <Link href="/dashboard/settings" className="font-semibold underline">
+              <Link href="/dashboard/settings" className="font-medium text-indigo-700 underline-offset-2 hover:underline">
                 Set it up
               </Link>
             </div>

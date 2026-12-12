@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UiIcon } from "@/components/icons";
 import { twoFactorPolicy } from "@/lib/security-policy";
 import { databaseHost, dbTlsMode } from "@/db/tls";
 import { getPageSession } from "@/lib/page-session";
@@ -13,6 +14,7 @@ import { DEMO_PASSWORD, demoDataEnabled } from "@/lib/seed";
 import { authSecretConfigured } from "@/lib/secret-box";
 import { AdminClient } from "./admin-client";
 import { getPlatform } from "@/lib/platform";
+import { aiPlatformUsage } from "@/lib/ai";
 
 export const dynamic = "force-dynamic";
 
@@ -22,20 +24,19 @@ export default async function AdminPage() {
     return (
       <div className="space-y-6">
         <header>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Platform</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Admin console</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Admin console</h1>
         </header>
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <div className="grid-bg mx-auto flex size-16 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-3xl">
-            🔐
-          </div>
-          <h2 className="mt-5 text-xl font-bold tracking-tight text-slate-900">Platform owner only</h2>
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+<UiIcon name="shield" className="size-6" />
+</div>
+          <h2 className="mt-5 text-xl font-semibold tracking-tight text-slate-900">Platform owner only</h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">
             This console manages every organisation on the platform — plans, suspension and data backups.
           </p>
           <Link
             href="/dashboard"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20"
           >
             Back to dashboard
           </Link>
@@ -96,6 +97,7 @@ export default async function AdminPage() {
       mailerMode={data.mailerMode}
       warnings={warnings}
       platform={platform}
+      ai={await aiPlatformUsage()}
     />
   );
 }

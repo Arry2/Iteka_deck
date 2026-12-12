@@ -1,5 +1,6 @@
 "use client";
 
+import { UiIcon } from "@/components/icons";
 import { RecordPaymentModal } from "@/components/record-payment";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,8 +21,8 @@ const WINDOW_DAYS = 21;
 type Tone = "amber" | "indigo" | "emerald" | "slate" | "rose";
 const STATUS: Record<string, { label: string; tone: Tone; bar: string }> = {
   request: { label: "Request", tone: "amber", bar: "bar-request" },
-  confirmed: { label: "Confirmed", tone: "indigo", bar: "bg-gradient-to-r from-indigo-500 to-violet-500 text-white" },
-  active: { label: "On hire", tone: "emerald", bar: "bg-gradient-to-r from-emerald-500 to-teal-500 text-white" },
+  confirmed: { label: "Confirmed", tone: "indigo", bar: "bg-indigo-500 text-white" },
+  active: { label: "On hire", tone: "emerald", bar: "bg-emerald-500 text-white" },
   completed: { label: "Completed", tone: "slate", bar: "bg-slate-300/90 text-slate-700" },
   cancelled: { label: "Cancelled", tone: "rose", bar: "hidden" },
 };
@@ -369,8 +370,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Hire</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Bookings</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Bookings</h1>
           <p className="mt-1.5 text-sm text-slate-500">Plan pick-ups and returns, confirm online requests and track payments.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -378,7 +378,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
           <Link href="/dashboard/fleet" className={btn.outline}>
             Manage fleet
           </Link>
-          <button type="button" className={btn.accent} onClick={() => openCreate()} disabled={!vehicles.length}>
+          <button type="button" className={btn.primary} onClick={() => openCreate()} disabled={!vehicles.length}>
             <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M10 4v12M4 10h12" strokeLinecap="round" />
             </svg>
@@ -387,7 +387,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
         </div>
       </header>
 
-      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="stat-strip grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {[
           { label: "On hire now", value: String(stats.onHire), sub: `${stats.returns} due back today`, accent: "from-emerald-400 to-teal-500" },
           { label: "Pick-ups today", value: String(stats.pickups), sub: "confirmed & requested", accent: "from-indigo-500 to-violet-500" },
@@ -397,8 +397,8 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
         ].map((s) => (
           <Card key={s.label} className={`glass-hover group overflow-hidden ${s.hot ? "ring-2 ring-amber-300/70" : ""}`}>
             <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${s.accent}`} />
-            <p className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">{s.label}</p>
-            <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">
+            <p className="text-xs font-medium text-slate-400">{s.label}</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
               <CountUp value={s.value} />
             </p>
             <p className="mt-1.5 text-xs text-slate-500">{s.sub}</p>
@@ -438,7 +438,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
           <div ref={scroller} className="overflow-x-auto">
             <div style={{ width: 210 + WINDOW_DAYS * DAY_PX }} className="relative">
               <div className="sticky top-0 z-10 flex border-b border-slate-200/70 bg-white/70 backdrop-blur">
-                <div className="sticky left-0 z-20 w-[210px] shrink-0 bg-white/90 px-4 py-2 text-[11px] font-bold tracking-widest text-slate-400 uppercase backdrop-blur">
+                <div className="sticky left-0 z-20 w-[210px] shrink-0 bg-white/90 px-4 py-2 text-xs font-medium text-slate-400 backdrop-blur">
                   Vehicle
                 </div>
                 {days.map((d) => {
@@ -447,8 +447,8 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                   const weekend = date.weekday === 0 || date.weekday === 6;
                   return (
                     <div key={d} style={{ width: DAY_PX }} className={`shrink-0 py-1.5 text-center ${weekend ? "bg-slate-100/50" : ""}`}>
-                      <p className={`text-[10px] font-semibold uppercase ${isToday ? "text-indigo-600" : "text-slate-400"}`}>{formatZoned(d, { weekday: "short" })}</p>
-                      <p className={`mx-auto mt-0.5 flex size-6 items-center justify-center rounded-full text-xs font-bold ${isToday ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/40" : "text-slate-700"}`}>
+                      <p className={`text-xs font-semibold ${isToday ? "text-indigo-600" : "text-slate-400"}`}>{formatZoned(d, { weekday: "short" })}</p>
+                      <p className={`mx-auto mt-0.5 flex size-6 items-center justify-center rounded-full text-xs font-semibold ${isToday ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/40" : "text-slate-700"}`}>
                         {date.day}
                       </p>
                     </div>
@@ -471,8 +471,8 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                       <div className="sticky left-0 z-[6] flex w-[210px] shrink-0 items-center gap-2.5 bg-white/85 px-3 py-2 backdrop-blur">
                         <VehicleArt type={v.type} color={v.color} className="h-7 w-14 shrink-0" />
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-slate-900">{v.name}</p>
-                          <p className="font-mono text-[10px] text-slate-500">
+                          <p className="truncate text-xs font-semibold text-slate-900">{v.name}</p>
+                          <p className="tabular-nums text-[10px] text-slate-500">
                             {v.plate}
                             {v.status === "maintenance" ? " · maintenance" : ""}
                           </p>
@@ -510,7 +510,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                               className={`timeline-bar absolute top-1.5 bottom-1.5 z-[4] flex items-center gap-1 overflow-hidden rounded-lg px-2 text-left text-[11px] font-semibold shadow-sm ${STATUS[b.status].bar}`}
                               style={{ left: left + 1.5, width }}
                             >
-                              {b.channel === "online" ? <span aria-hidden>🌐</span> : null}
+                              {b.channel === "online" ? <UiIcon name="globe" className="mr-1 inline size-4 align-[-3px]" />: null}
                               <span className="truncate">{b.customerName}</span>
                             </button>
                           );
@@ -534,7 +534,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
             <span className="bar-maintenance inline-block h-2.5 w-5 rounded" />
             Maintenance
           </span>
-          <span>🌐 booked online</span>
+          <span>booked online</span>
         </div>
       </Card>
 
@@ -569,7 +569,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[11px] font-bold tracking-widest text-slate-400 uppercase">
+                <tr className="text-left text-xs font-medium text-slate-400">
                   <th className="px-5 py-3">Booking</th>
                   <th className="px-3 py-3">Vehicle</th>
                   <th className="px-3 py-3">Customer</th>
@@ -585,8 +585,8 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                   return (
                     <tr key={b.id} className="cursor-pointer transition hover:bg-white/50" onClick={() => setSelected(b)}>
                       <td className="px-5 py-3">
-                        <p className="font-mono text-xs font-bold text-slate-900">{b.reference}</p>
-                        <p className="text-[11px] text-slate-400">{b.channel === "online" ? "🌐 Online request" : "Desk"}</p>
+                        <p className="tabular-nums text-xs font-semibold text-slate-900">{b.reference}</p>
+                        <p className="text-[11px] text-slate-400">{b.channel === "online" ? "Online request" : "Desk"}</p>
                         {b.channel === "online" && board.trust?.[b.id] ? (
                           <span className="mt-1 block">
                             <CustomerTrust {...board.trust[b.id]} noun="hire" />
@@ -595,7 +595,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                       </td>
                       <td className="px-3 py-3">
                         <p className="font-semibold text-slate-900">{v?.name ?? "—"}</p>
-                        <p className="font-mono text-[11px] text-slate-500">{v?.plate}</p>
+                        <p className="tabular-nums text-[11px] text-slate-500">{v?.plate}</p>
                       </td>
                       <td className="px-3 py-3">
                         <p className="font-medium text-slate-900">{b.customerName}</p>
@@ -609,7 +609,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                         </p>
                       </td>
                       <td className="px-3 py-3 text-right">
-                        <p className="font-bold text-slate-900">{formatMoney(b.totalCents, currency)}</p>
+                        <p className="font-semibold text-slate-900">{formatMoney(b.totalCents, currency)}</p>
                         <Badge tone={PAYMENT[b.paymentStatus]?.tone ?? "slate"}>{PAYMENT[b.paymentStatus]?.label ?? b.paymentStatus}</Badge>
                       </td>
                       <td className="px-3 py-3">
@@ -628,7 +628,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                             type="button"
                             disabled={busy === `${b.id}:${step.to}`}
                             onClick={() => ask(b, step)}
-                            className={step.primary ? `${btn.accent} px-2.5 py-1 text-xs` : `${btn.outline} px-2.5 py-1 text-xs`}
+                            className={step.primary ? `${btn.primary} px-2.5 py-1 text-xs` : `${btn.outline} px-2.5 py-1 text-xs`}
                           >
                             {busy === `${b.id}:${step.to}` ? <Spinner className="size-3" /> : null}
                             {step.label}
@@ -680,7 +680,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                     type="button"
                     disabled={Boolean(busy)}
                     onClick={() => ask(selected, step)}
-                    className={step.primary ? btn.accent : btn.outline}
+                    className={step.primary ? btn.primary : btn.outline}
                   >
                     {busy === `${selected.id}:${step.to}` ? <Spinner /> : null}
                     {step.label}
@@ -693,11 +693,11 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
       >
         {selected ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-50 p-3 ring-1 ring-white">
+            <div className="flex items-center gap-4 rounded-xl bg-indigo-50 p-3 ring-1 ring-white">
               <VehicleArt type={vehicleById.get(selected.vehicleId)?.type ?? "car"} color={vehicleById.get(selected.vehicleId)?.color} className="h-16 w-32 shrink-0" />
               <div className="text-sm">
-                <p className="font-bold text-slate-900">{vehicleById.get(selected.vehicleId)?.name}</p>
-                <p className="font-mono text-xs text-slate-500">{vehicleById.get(selected.vehicleId)?.plate}</p>
+                <p className="font-semibold text-slate-900">{vehicleById.get(selected.vehicleId)?.name}</p>
+                <p className="tabular-nums text-xs text-slate-500">{vehicleById.get(selected.vehicleId)?.plate}</p>
                 <div className="mt-1 flex gap-1.5">
                   <Badge tone={STATUS[selected.status].tone}>{STATUS[selected.status].label}</Badge>
                   <Badge tone={PAYMENT[selected.paymentStatus]?.tone ?? "slate"}>{PAYMENT[selected.paymentStatus]?.label}</Badge>
@@ -716,7 +716,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                 ["Days", String(selected.days)],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">{k}</dt>
+                  <dt className="text-xs font-medium text-slate-400">{k}</dt>
                   <dd className="mt-0.5 text-slate-900">{v}</dd>
                 </div>
               ))}
@@ -725,7 +725,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
               <div className="flex justify-between"><span className="text-slate-500">{selected.days} × {formatMoney(selected.dailyRateCents, currency)}</span><span>{formatMoney(selected.days * selected.dailyRateCents, currency)}</span></div>
               {selected.driverCents ? <div className="flex justify-between"><span className="text-slate-500">Driver</span><span>{formatMoney(selected.driverCents, currency)}</span></div> : null}
               {selected.discountCents ? <div className="flex justify-between"><span className="text-slate-500">Discount</span><span className="text-rose-600">−{formatMoney(selected.discountCents, currency)}</span></div> : null}
-              <div className="mt-1.5 flex justify-between border-t border-slate-200 pt-1.5 font-bold"><span>Total</span><span>{formatMoney(selected.totalCents, currency)}</span></div>
+              <div className="mt-1.5 flex justify-between border-t border-slate-200 pt-1.5 font-semibold"><span>Total</span><span>{formatMoney(selected.totalCents, currency)}</span></div>
               <div className="flex justify-between text-xs text-slate-500"><span>Paid so far</span><span>{formatMoney(selected.paidCents, currency)}</span></div>
               {selected.depositCents ? <div className="flex justify-between text-xs text-slate-500"><span>Security deposit</span><span>{formatMoney(selected.depositCents, currency)}</span></div> : null}
             </div>
@@ -746,7 +746,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
             <button type="button" className={btn.outline} onClick={() => setFormOpen(false)} disabled={saving}>
               Cancel
             </button>
-            <button type="button" className={btn.accent} onClick={save} disabled={saving || shownAvailability?.ok === false}>
+            <button type="button" className={btn.primary} onClick={save} disabled={saving || shownAvailability?.ok === false}>
               {saving ? <Spinner /> : null}
               {editing ? "Save changes" : "Confirm booking"}
             </button>
@@ -774,7 +774,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
           </Field>
 
           <div
-            className={`sm:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 ring-1 transition-colors ${
+            className={`sm:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 ring-1 transition-colors ${
               shownAvailability?.ok === false ? "bg-rose-50/80 ring-rose-200" : shownAvailability?.ok ? "bg-emerald-50/80 ring-emerald-200" : "bg-white/60 ring-slate-200"
             }`}
           >
@@ -794,7 +794,7 @@ export function BookingsClient({ board, openForVehicle, serverNow }: { board: Bo
                 ) : null}
               </div>
             </div>
-            <p className="text-2xl font-black tracking-tight text-slate-900">{shownQuote ? formatMoney(shownQuote.totalCents, currency) : "—"}</p>
+            <p className="text-2xl font-semibold tracking-tight text-slate-900">{shownQuote ? formatMoney(shownQuote.totalCents, currency) : "—"}</p>
           </div>
 
           <Field label="Existing customer" hint="optional">

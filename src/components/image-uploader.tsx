@@ -110,7 +110,7 @@ export function ImageUploader({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={img.url} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
             {i === 0 && ownerType !== "logo" ? (
-              <span className="absolute top-1.5 left-1.5 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-bold text-white">Cover</span>
+              <span className="absolute top-1.5 left-1.5 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">Cover</span>
             ) : null}
             <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-gradient-to-t from-slate-900/70 to-transparent p-1.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
               {i > 0 && ownerType !== "logo" ? (

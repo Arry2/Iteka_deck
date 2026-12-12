@@ -1,5 +1,6 @@
 "use client";
 
+import { StoreChat } from "./store-chat";
 import { PayAheadBox } from "./payment-proof-form";
 import { PoweredBy, telHref } from "@/components/support";
 import Link from "next/link";
@@ -620,6 +621,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                           <span key={String(t)} className="rounded-md bg-white/70 px-2 py-0.5 ring-1 ring-slate-200">{t}</span>
                         ))}
                       </div>
+                      {v.description ? <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-500">{v.description}</p> : null}
                       <div className="mt-auto flex items-end justify-between gap-2 pt-5">
                         <div>
                           <Price now={v.dailyRateCents} regular={v.regularDailyRateCents} money={money} />
@@ -791,6 +793,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
       ) : null}
 
       {hire ? <HireModal shop={shop} group={hire} shopper={shopper ?? null} onClose={() => setHire(null)} /> : null}
+      {shop.aiHelper ? <StoreChat slug={shop.org.slug} companyName={shop.org.name} sells={shop.shopEnabled} hires={shop.rentalsEnabled} hidden={cartOpen || Boolean(hire) || Boolean(viewing)} /> : null}
     </div>
   );
 }

@@ -72,7 +72,7 @@ export function DiscountsCard({ initial, currency, scopes, canEdit }: { initial:
           <p className="text-xs text-slate-500">Customers type them at checkout or when requesting a vehicle. Sale prices are set on each product or vehicle.</p>
         </div>
         {canEdit ? (
-          <button type="button" className={btn.accent} onClick={() => setOpen(true)}>
+          <button type="button" className={btn.primary} onClick={() => setOpen(true)}>
             New code
           </button>
         ) : null}
@@ -83,7 +83,7 @@ export function DiscountsCard({ initial, currency, scopes, canEdit }: { initial:
         <ul className="rows-enter divide-y divide-slate-100/80">
           {codes.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-              <span className="rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-white">{c.code}</span>
+              <span className="rounded-lg bg-slate-900 px-2.5 py-1 tabular-nums text-xs font-semibold tracking-wider text-white">{c.code}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-slate-900">
                   {label(c)} <span className="font-normal text-slate-500">· {c.appliesTo === "all" ? "shop & hire" : c.appliesTo === "shop" ? "shop orders" : "vehicle hire"}</span>
@@ -122,7 +122,7 @@ export function DiscountsCard({ initial, currency, scopes, canEdit }: { initial:
             <button type="button" className={btn.outline} onClick={() => setOpen(false)}>
               Cancel
             </button>
-            <button type="button" className={btn.accent} onClick={create} disabled={saving}>
+            <button type="button" className={btn.primary} onClick={create} disabled={saving}>
               {saving ? <Spinner /> : null}
               Create code
             </button>
@@ -131,7 +131,7 @@ export function DiscountsCard({ initial, currency, scopes, canEdit }: { initial:
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Code">
-            <input className={`${inputClass} font-mono uppercase`} value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="WELCOME10" />
+            <input className={`${inputClass} tabular-nums`} value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="WELCOME10" />
           </Field>
           <Field label="Applies to">
             <select className={inputClass} value={form.appliesTo} onChange={(e) => setForm((f) => ({ ...f, appliesTo: e.target.value }))}>

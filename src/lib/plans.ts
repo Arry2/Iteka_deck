@@ -19,6 +19,8 @@ export type Plan = {
     salesPerMonth: number;
     users: number;
     vehicles: number;
+    /** AI answers per month (assistant, receipt checks, writing, website chat). */
+    aiPerMonth: number;
   };
   features: PlanFeature[];
   /** Modules gated behind the plan. */
@@ -30,6 +32,8 @@ export type Plan = {
     dataExport: boolean;
     /** Public storefront (equipment shop + vehicle hire requests). */
     onlineShop: boolean;
+    /** AI assistant, receipt reader, product writer and website chat. */
+    ai: boolean;
   };
 };
 
@@ -46,6 +50,7 @@ export const PLANS: Record<PlanId, Plan> = {
       salesPerMonth: 20,
       users: 1,
       vehicles: 3,
+      aiPerMonth: 0,
     },
     features: [
       { label: "15 products", included: true },
@@ -58,6 +63,7 @@ export const PLANS: Record<PlanId, Plan> = {
       { label: "Download to Excel, PDF or CSV", included: false },
       { label: "3 vehicles for hire", included: true },
       { label: "Online shop", included: false },
+      { label: "AI assistant & helpers", included: false },
     ],
     modules: {
       purchases: false,
@@ -66,6 +72,7 @@ export const PLANS: Record<PlanId, Plan> = {
       teamManagement: false,
       dataExport: false,
       onlineShop: false,
+      ai: false,
     },
   },
   pro: {
@@ -82,6 +89,7 @@ export const PLANS: Record<PlanId, Plan> = {
       salesPerMonth: 2000,
       users: 5,
       vehicles: 40,
+      aiPerMonth: 500,
     },
     features: [
       { label: "500 products", included: true },
@@ -93,6 +101,7 @@ export const PLANS: Record<PlanId, Plan> = {
       { label: "Download to Excel, PDF or CSV", included: true },
       { label: "40 vehicles for hire", included: true },
       { label: "Online shop & vehicle hire page", included: true },
+      { label: "AI assistant & helpers (500 / month)", included: true },
     ],
     modules: {
       purchases: true,
@@ -101,6 +110,7 @@ export const PLANS: Record<PlanId, Plan> = {
       teamManagement: true,
       dataExport: true,
       onlineShop: true,
+      ai: true,
     },
   },
   business: {
@@ -116,6 +126,7 @@ export const PLANS: Record<PlanId, Plan> = {
       salesPerMonth: 100000,
       users: 25,
       vehicles: 100000,
+      aiPerMonth: 3000,
     },
     features: [
       { label: "Unlimited products", included: true },
@@ -126,6 +137,7 @@ export const PLANS: Record<PlanId, Plan> = {
       { label: "Full data export", included: true },
       { label: "Unlimited fleet & bookings", included: true },
       { label: "Online shop & vehicle hire page", included: true },
+      { label: "AI assistant & helpers (3,000 / month)", included: true },
       { label: "Priority support", included: true },
     ],
     modules: {
@@ -135,6 +147,7 @@ export const PLANS: Record<PlanId, Plan> = {
       teamManagement: true,
       dataExport: true,
       onlineShop: true,
+      ai: true,
     },
   },
 };

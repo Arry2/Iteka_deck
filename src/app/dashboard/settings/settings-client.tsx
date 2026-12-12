@@ -136,8 +136,7 @@ export function SettingsClient({
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Configuration</p>
-        <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Settings</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Settings</h1>
         <p className="mt-1.5 text-sm text-slate-500">Your profile, workspace defaults and plan.</p>
       </header>
 
@@ -173,7 +172,7 @@ export function SettingsClient({
             </Field>
           </div>
           <div className="mt-5 flex justify-end">
-            <button type="button" className={btn.accent} onClick={() => void saveProfile()} disabled={savingProfile}>
+            <button type="button" className={btn.primary} onClick={() => void saveProfile()} disabled={savingProfile}>
               {savingProfile ? <Spinner /> : null}
               Save profile
             </button>
@@ -198,7 +197,7 @@ export function SettingsClient({
           </dl>
           <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-bold tracking-wider text-slate-500 uppercase">Modules unlocked</p>
+              <p className="text-xs font-medium text-slate-500">Modules unlocked</p>
               <Badge tone={PLANS[plan].modules.purchases ? "emerald" : "amber"}>
                 {Object.values(PLANS[plan].modules).filter(Boolean).length}/5
               </Badge>
@@ -213,7 +212,7 @@ export function SettingsClient({
               ].map(([label, enabled]) => (
                 <li key={String(label)} className="flex items-center gap-2 text-xs">
                   <span
-                    className={`flex size-4 items-center justify-center rounded-full text-[9px] font-bold ${
+                    className={`flex size-4 items-center justify-center rounded-full text-[9px] font-semibold ${
                       enabled ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"
                     }`}
                   >
@@ -340,7 +339,7 @@ export function SettingsClient({
         <div className="mt-5 flex justify-end">
           <button
             type="button"
-            className={btn.accent}
+            className={btn.primary}
             onClick={() => void saveWorkspace()}
             disabled={savingWorkspace || !canEditWorkspace}
           >
@@ -375,7 +374,7 @@ export function SettingsClient({
         <div className="mt-5 flex justify-end">
           <button
             type="button"
-            className={btn.accent}
+            className={btn.primary}
             onClick={() => void savePassword()}
             disabled={savingPassword || !passwords.currentPassword || !passwords.newPassword}
           >

@@ -93,23 +93,23 @@ export function TopBar({
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="truncate text-lg font-black tracking-tight text-slate-900 sm:text-xl">
-          {greeting(hour)}, {first} <span aria-hidden>👋</span>
+        <p className="truncate text-[15px] font-semibold text-slate-900">
+          {greeting(hour)}, {first}
         </p>
-        <p className="text-xs text-slate-500">{formatZoned(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+        <p className="text-[13px] text-slate-500">{formatZoned(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
       </div>
       <div className="flex items-center gap-2">
         <div
-          className="glass flex items-center gap-2 rounded-xl px-3 py-2 font-mono text-sm font-bold text-slate-800 tabular-nums"
+          className="flex items-center gap-1.5 px-1 text-[13px] text-slate-600 tabular-nums"
           aria-label="Current time"
           role="timer"
           suppressHydrationWarning
         >
-          <svg viewBox="0 0 20 20" className="size-4 text-indigo-500" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <svg viewBox="0 0 20 20" className="size-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
             <circle cx="10" cy="10" r="7.5" />
             <path d="M10 5.5V10l3 2" />
           </svg>
-          {formatZoned(now, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
+          {formatZoned(now, { hour: "2-digit", minute: "2-digit", hour12: false })}
         </div>
         <button
           ref={button}
@@ -118,9 +118,9 @@ export function TopBar({
           aria-haspopup="menu"
           aria-expanded={open}
           aria-label="Settings"
-          className="glass flex size-10 items-center justify-center rounded-xl text-slate-700 transition hover:text-indigo-600"
+          className="flex size-9 items-center justify-center rounded-lg border border-slate-300/70 bg-white text-slate-600 transition-colors hover:border-slate-400/70 hover:text-slate-900"
         >
-          <svg viewBox="0 0 24 24" className={`size-5 transition-transform duration-300 ${open ? "rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
             <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
           </svg>
@@ -132,40 +132,40 @@ export function TopBar({
               <div className="fixed inset-0 z-[80]" onClick={() => setOpen(false)} />
               <div
                 role="menu"
-                className="animate-spring-in fixed z-[81] overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15"
+                className="animate-spring-in fixed z-[81] overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10"
                 style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
               >
                 <div className="py-1.5">
                   {links.map((l) => (
-                    <Link key={l.href} href={l.href} role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    <Link key={l.href} href={l.href} role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
                       {l.label}
                     </Link>
                   ))}
                 </div>
                 <div className="border-t border-slate-100 px-3 py-2.5">
-                  <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Appearance</p>
+                  <p className="mb-1.5 px-1 text-xs text-slate-500">Appearance</p>
                   <ThemeSwitch compact />
                 </div>
                 <InstallAppButton
                   onDone={() => setOpen(false)}
-                  className="flex w-full items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-left text-sm font-semibold text-indigo-600 hover:bg-indigo-50"
+                  className="flex w-full items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-left text-sm font-medium text-indigo-700 hover:bg-slate-50"
                 />
                 <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
-                  <p className="font-bold text-slate-800">Need help? Itekadeck support</p>
-                  <a href={telHref(support.phone)} className="mt-1 block hover:underline">📞 {support.phone}</a>
-                  <a href={`mailto:${support.email}`} className="block hover:underline">✉️ {support.email}</a>
+                  <p className="font-medium text-slate-800">Need help? Itekadeck support</p>
+                  <a href={telHref(support.phone)} className="mt-1 block hover:underline">{support.phone}</a>
+                  <a href={`mailto:${support.email}`} className="block hover:underline">{support.email}</a>
                 </div>
                 <button
                   type="button"
                   role="menuitem"
                   onClick={exit}
                   disabled={leaving}
-                  className="flex w-full items-center gap-2 border-t border-slate-100 px-4 py-3 text-left text-sm font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-60"
+                  className="flex w-full items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-left text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
                 >
                   <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <path d="M8 4H4.5A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16H8M13 6l4 4-4 4M17 10H8" />
                   </svg>
-                  {leaving ? "Signing out…" : "Exit"}
+                  {leaving ? "Signing out…" : "Sign out"}
                 </button>
               </div>
             </>,
@@ -184,7 +184,7 @@ export function DashboardFooter({ support }: { support: Support }) {
       <span className="flex items-center gap-3">
         <Link href="/terms" className="hover:text-slate-700">Terms</Link>
         <Link href="/privacy" className="hover:text-slate-700">Privacy</Link>
-        <Link href="/" className="font-semibold text-slate-500">Powered by Itekadeck 2026</Link>
+        <Link href="/" className="text-slate-500 hover:text-slate-700">Powered by Itekadeck 2026</Link>
       </span>
     </footer>
   );

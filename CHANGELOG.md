@@ -1,5 +1,41 @@
 # Changelog
 
+## 2.16.0 — 2026-12-12
+
+### Changed — a calmer, more professional dashboard
+
+- **New typeface**: Instrument Sans (self-hosted, works offline), with figures that line up in tables and totals.
+- **Solid surfaces instead of glass**: white panels with a hairline border on a soft grey-green background; no drifting colour blobs, blur or shine effects. Dialogs and menus are plain white with a clear shadow.
+- **Deep evergreen sidebar** with quieter section names and a simple marker for the current page.
+- **Headings without labels above them**, sentence-case labels everywhere (no more small ALL-CAPS text), medium and semibold weights instead of black.
+- **Figures**: the KPI rows (Overview, Sales, Products, Stock control, Purchases, Invoices, Bookings, Fleet, Payouts) are one panel split by thin lines instead of separate floating cards. The Overview chart shows each month's revenue split into cost and profit.
+- **Buttons and fields**: one solid teal main button, white secondary buttons, calmer focus rings.
+- **Line icons instead of emoji** (empty lists, notifications, payment methods, the AI assistant, the appearance switch).
+- **Less motion**: no entrance animations or bouncing; respects "reduce motion".
+- Works in light and dark mode. Company websites keep their own look.
+
+## 2.15.1 — 2026-12-12
+
+### Added
+
+- **Groq as a free AI option.** Set `GROQ_API_KEY` (console.groq.com, free plan, no card) instead of, or as well as, `ANTHROPIC_API_KEY`. All four AI features work the same way. The default Groq model is `qwen/qwen3.8-27b`, which can read receipt and product photos. Requests are kept small for the free plan's per-minute limit, a short wait is retried once, and when the limit is reached people get a clear message. `AI_PROVIDER` chooses when both keys are set. The platform admin card shows which provider is on.
+
+### Changed
+
+- `AI_FAKE` (test answers) is ignored on the live site, so it can't switch on canned answers in production by mistake.
+
+## 2.15.0 — 2026-12-12
+
+### Added — AI features (Pro and Business plans)
+
+- **AI assistant** (sidebar → AI assistant). Ask about the business in plain words, in English, Kinyarwanda, French or Swahili: sales totals for any period, best sellers, low stock, who owes money, customer history, which vehicles are free, pick-ups, returns and overdue hires, payments waiting to be checked. The AI can only call read-only lookups on the signed-in company's data, chosen by role: dispatchers get no sales figures, and only owners and admins see cost prices and profit. The chat is kept in the browser tab and cleared on sign-out.
+- **Receipt checks** (Payment checks → open a proof → **Check with AI**). Reads the receipt photo or pasted MoMo/bank message, then the app compares the amount, the transaction ID, who was paid (against "How customers pay you ahead") and whether the transaction ID was already used for another payment. The result is a verdict (Looks right / Check carefully / Doesn't match) with the reasons; it's saved, so looking again is free. Staff still decide.
+- **Write with AI** under product and vehicle descriptions: writes 2–4 sentences for customers from the name, details and (once saved) the first photo, in English, Kinyarwanda, French or Swahili.
+- **Vehicle descriptions**: vehicles now have a description shown on the booking website (separate from the private notes).
+- **Website chat helper**: an "Ask us" button on company websites. Answers about products, prices, stock, vehicles, dates and prices for a hire, contact and payment details, and the visitor's own order or hire (needs the reference and the phone number used, with the same limits as the Track page). It only sees what the website shows. Owners and admins can switch it off in **Settings → AI features**.
+- **Allowance**: 500 AI answers a month on Pro, 3,000 on Business, shown in Settings → AI features. Every use is logged with its token count (`ai_usage` table); the platform admin sees this month's use and an estimated cost.
+- Set up with `ANTHROPIC_API_KEY` (see DEPLOY-VERCEL.md → "AI features"). Without a key, AI stays hidden. Schema v13. New test suite: `npm run test:ai`.
+
 ## 2.14.1 — 2026-12-10
 
 ### Changed

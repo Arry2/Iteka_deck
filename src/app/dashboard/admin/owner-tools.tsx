@@ -76,7 +76,7 @@ export function PricesCard({ initial }: { initial: PlatformSettings }) {
         </Field>
       </div>
       <div className="mt-5 flex justify-end">
-        <button type="button" className={btn.accent} onClick={() => void save()} disabled={busy}>
+        <button type="button" className={btn.primary} onClick={() => void save()} disabled={busy}>
           {busy ? <Spinner /> : null}
           Save prices & contact
         </button>
@@ -97,7 +97,7 @@ export function GiftDialog({ org, onClose, onDone }: { org: OrgLite; onClose: ()
     setBusy(true);
     try {
       const r = await api<{ plan: string; giftEndsAt: string }>("/api/admin/platform", { method: "PATCH", body: { organizationId: org.id, action: "gift", plan, months } });
-      toast.push({ title: `🎁 ${org.name} has ${plan === "pro" ? "Pro" : "Business"} until ${formatDate(r.giftEndsAt)}`, description: "Their owner and admins were notified.", tone: "success" });
+      toast.push({ title: `${org.name} has ${plan === "pro" ? "Pro" : "Business"} until ${formatDate(r.giftEndsAt)}`, description: "Their owner and admins were notified.", tone: "success" });
       onDone(r.plan, r.giftEndsAt);
     } catch (error) {
       toast.push({ title: "Couldn't send the gift", description: error instanceof Error ? error.message : undefined, tone: "error" });
@@ -114,8 +114,8 @@ export function GiftDialog({ org, onClose, onDone }: { org: OrgLite; onClose: ()
       footer={
         <>
           <button type="button" className={btn.ghost} onClick={onClose}>Cancel</button>
-          <button type="button" className={btn.accent} onClick={() => void send()} disabled={busy}>
-            {busy ? <Spinner /> : "🎁"} Send gift
+          <button type="button" className={btn.primary} onClick={() => void send()} disabled={busy}>
+            {busy ? <Spinner /> : null} Send gift
           </button>
         </>
       }
@@ -173,7 +173,7 @@ export function DiscountDialog({ org, onClose, onDone }: { org: OrgLite; onClose
             <button type="button" className={btn.danger} onClick={() => void save(0)} disabled={busy}>Remove discount</button>
           ) : null}
           <button type="button" className={btn.ghost} onClick={onClose}>Cancel</button>
-          <button type="button" className={btn.accent} onClick={() => void save(Number(percent))} disabled={busy}>
+          <button type="button" className={btn.primary} onClick={() => void save(Number(percent))} disabled={busy}>
             {busy ? <Spinner /> : null}
             Save discount
           </button>

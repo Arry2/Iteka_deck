@@ -35,7 +35,7 @@ export function PlatformCard({ initial, canEdit }: { initial: ProductKey[]; canE
           <p className="mt-1 text-sm text-slate-500">The Itekadeck products your company uses. Your team only sees what&apos;s switched on.</p>
         </div>
         {canEdit && dirty ? (
-          <button type="button" className={btn.accent} onClick={save} disabled={saving || products.length === 0}>
+          <button type="button" className={btn.primary} onClick={save} disabled={saving || products.length === 0}>
             {saving ? <Spinner /> : null}
             Save
           </button>
@@ -52,15 +52,15 @@ export function PlatformCard({ initial, canEdit }: { initial: ProductKey[]; canE
               disabled={!canEdit}
               aria-pressed={on}
               onClick={() => setProducts((list) => (on ? list.filter((k) => k !== key) : [...list, key]))}
-              className={`press flex flex-col items-start gap-2 rounded-2xl p-4 text-left ring-1 transition-all duration-300 disabled:cursor-default ${
+              className={`press flex flex-col items-start gap-2 rounded-xl p-4 text-left ring-1 transition-all duration-300 disabled:cursor-default ${
                 on ? "bg-indigo-50/90 shadow-lg shadow-indigo-500/10 ring-2 ring-indigo-500" : "bg-white/60 ring-slate-200 hover:ring-indigo-200"
               }`}
             >
               <div className="flex w-full items-center justify-between">
                 <span className="text-2xl">{p.icon}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${on ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-500"}`}>{on ? "ON" : "OFF"}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${on ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-500"}`}>{on ? "ON" : "OFF"}</span>
               </div>
-              <span className="text-sm font-bold text-slate-900">{p.name}</span>
+              <span className="text-sm font-semibold text-slate-900">{p.name}</span>
               <span className="text-xs text-slate-500">{p.tagline}</span>
             </button>
           );

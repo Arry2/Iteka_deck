@@ -1,6 +1,7 @@
 import { getPageSessionFor } from "@/lib/page-session";
 import { roleCan } from "@/lib/access";
 import { listProofs, type SourceType } from "@/lib/balances";
+import { aiEnabled } from "@/lib/ai";
 import { PaymentChecksClient, type ProofRow } from "./payment-checks-client";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +14,6 @@ export default async function PaymentChecksPage() {
   if (owner || roleCan(role, "sales.write")) allowed.push("sale");
   if (owner || roleCan(role, "bookings.write")) allowed.push("booking");
   const proofs = await listProofs(session.org.id, "all", allowed);
-  return <PaymentChecksClient initial={JSON.parse(JSON.stringify(proofs)) as ProofRow[]} />;
+  const ai = { enabled: aiEnabled(), included: session.entitlements.isOwner || session.entitlements.modules.ai };
+  return <PaymentChecksClient initial={JSON.parse(JSON.stringify(proofs)) as ProofRow[]} ai={ai} />;
 }

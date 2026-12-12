@@ -46,7 +46,7 @@ const resetFam = (fam) => STEPS.map((s) => `--color-${fam}-${s}: ${light(fam, s)
 const slateReset = STEPS.map((s) => `--color-slate-${s}: ${color("slate", s)};`).join(" ");
 const solid = FAMILIES.map((fam) => `.bg-${fam}-500, .bg-${fam}-600, .bg-${fam}-700`).join(", ");
 
-const SURFACE = "oklch(25% 0.03 260)"; // cards
+const SURFACE = "oklch(23.5% 0.013 172)"; // cards (matches the app's dark --surface)
 const LINE = "oklch(100% 0 0 / 0.09)";
 const esc = (c) => c.replace(/[:/.[\]]/g, (m) => `\\${m}`);
 const whites = [];

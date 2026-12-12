@@ -481,6 +481,8 @@ export const settings = mysqlTable(
     shopAbout: text("shop_about"),
     /** Shown to customers who pay ahead: MoMo number, bank account, name to pay to… */
     shopPaymentInstructions: text("shop_payment_instructions"),
+    /** The AI chat helper on the company's website (Pro/Business plans). */
+    aiStorefrontHelper: boolean("ai_storefront_helper").notNull().default(true),
     updatedAt: ts("updated_at").notNull().default(NOW),
   },
   (table) => [uniqueIndex("settings_org_uq").on(table.organizationId)],
@@ -519,6 +521,8 @@ export const vehicles = mysqlTable(
     status: varchar("status", { length: 20 }).notNull().default("available"),
     /** Shown on the public rentals page when rentals are enabled. */
     shopPublished: boolean("shop_published").notNull().default(true),
+    /** Shown to customers on the booking website. */
+    description: text("description"),
     notes: text("notes"),
     createdAt: createdAt(),
   },
@@ -906,6 +910,8 @@ export const paymentProofs = mysqlTable(
     // pending | approved | rejected
     status: varchar("status", { length: 20 }).notNull().default("pending"),
     reviewNote: varchar("review_note", { length: 240 }),
+    /** The AI reading of the receipt (JSON), kept so a second look costs nothing. */
+    aiCheck: text("ai_check"),
     reviewedBy: int("reviewed_by").references(() => users.id, { onDelete: "set null" }),
     reviewedAt: ts("reviewed_at"),
     createdAt: createdAt(),
@@ -914,4 +920,24 @@ export const paymentProofs = mysqlTable(
     index("payment_proofs_org_status_idx").on(table.organizationId, table.status),
     index("payment_proofs_source_idx").on(table.organizationId, table.sourceType, table.sourceId),
   ],
+);
+
+/* ------------------------------------------------------------------ */
+/* AI features: one row per answer, for the monthly allowance and cost  */
+/* ------------------------------------------------------------------ */
+
+export const aiUsage = mysqlTable(
+  "ai_usage",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    organizationId: orgId(),
+    // assistant | proof | writer | storefront
+    feature: varchar("feature", { length: 20 }).notNull(),
+    userId: int("user_id").references(() => users.id, { onDelete: "set null" }),
+    model: varchar("model", { length: 60 }).notNull(),
+    inputTokens: int("input_tokens").notNull().default(0),
+    outputTokens: int("output_tokens").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [index("ai_usage_org_created_idx").on(table.organizationId, table.createdAt)],
 );

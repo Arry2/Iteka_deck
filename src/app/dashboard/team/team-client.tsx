@@ -137,8 +137,7 @@ export function TeamClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Organisation</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Team</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Team</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             Who can work in {orgName}
             {seatLimit !== null ? ` · ${members.length} of ${seatLimit} seats used` : ""}.
@@ -147,7 +146,7 @@ export function TeamClient({
         {canInvite ? (
           <button
             type="button"
-            className={btn.accent}
+            className={btn.primary}
             onClick={() => setInviteOpen(true)}
             disabled={seatsFull}
             title={seatsFull ? "All seats on your plan are in use" : undefined}
@@ -162,7 +161,7 @@ export function TeamClient({
           <p className="text-sm text-slate-700">
             The {planName} plan is for one person. Upgrade to Pro to add teammates with their own logins.
           </p>
-          <Link href="/dashboard/subscription" className={`${btn.accent} mt-3`}>
+          <Link href="/dashboard/subscription" className={`${btn.primary} mt-3`}>
             See plans
           </Link>
         </Card>
@@ -189,7 +188,7 @@ export function TeamClient({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
-                <tr className="bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                <tr className="bg-slate-50/60 text-xs font-medium text-slate-500">
                   <th className="px-5 py-3">Member</th>
                   <th className="px-3 py-3">Role</th>
                   <th className="px-3 py-3">Status</th>
@@ -207,7 +206,7 @@ export function TeamClient({
                     <tr key={member.id} className={`transition hover:bg-slate-50/80 ${busy ? "opacity-60" : ""}`}>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-bold text-white">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-xs font-semibold text-white">
                             {busy ? <Spinner className="size-3.5" /> : initials(member.name)}
                           </span>
                           <div className="min-w-0">
@@ -297,7 +296,7 @@ export function TeamClient({
             </button>
             <button
               type="button"
-              className={btn.accent}
+              className={btn.primary}
               disabled={inviting || !invite.email.trim()}
               onClick={() => void sendInvite()}
             >

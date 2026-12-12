@@ -61,6 +61,7 @@ export function AdminClient({
   mailerMode,
   warnings,
   platform,
+  ai,
 }: {
   initialOrgs: Org[];
   initialUsers: PlatformUser[];
@@ -69,6 +70,7 @@ export function AdminClient({
   mailerMode: "smtp" | "capture";
   warnings: string[];
   platform: PlatformSettings;
+  ai: AiUsage;
 }) {
   const toast = useToast();
   const [orgs, setOrgs] = useState(initialOrgs);
@@ -241,10 +243,7 @@ export function AdminClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">
-            Platform
-          </p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">
             Admin console
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
@@ -279,6 +278,8 @@ export function AdminClient({
 
       <PricesCard initial={platform} />
 
+      <AiUsageCard ai={ai} />
+
       <Card>
         <SectionHeader
           title="Email delivery"
@@ -299,11 +300,11 @@ export function AdminClient({
             <>
               No SMTP credentials, so emails are stored in the database instead
               of being sent. Set{" "}
-              <span className="font-mono text-xs">SMTP_HOST</span>,{" "}
-              <span className="font-mono text-xs">SMTP_USER</span> and{" "}
-              <span className="font-mono text-xs">SMTP_PASSWORD</span> to
+              <span className="tabular-nums text-xs">SMTP_HOST</span>,{" "}
+              <span className="tabular-nums text-xs">SMTP_USER</span> and{" "}
+              <span className="tabular-nums text-xs">SMTP_PASSWORD</span> to
               deliver them for real — for example Gmail (
-              <span className="font-mono text-xs">smtp.gmail.com:587</span> with
+              <span className="tabular-nums text-xs">smtp.gmail.com:587</span> with
               an app password), Brevo, Resin, or your host&apos;s mail server.
             </>
           )}
@@ -322,10 +323,10 @@ export function AdminClient({
                 key={key}
                 className="rounded-lg border border-emerald-200 bg-white p-3"
               >
-                <p className="text-[10px] font-bold tracking-wider text-emerald-700 uppercase">
+                <p className="text-xs font-medium text-emerald-700">
                   {key.replace(/([A-Z])/g, " $1")}
                 </p>
-                <p className="mt-1 text-lg font-bold text-slate-900">{value}</p>
+                <p className="mt-1 text-lg font-semibold text-slate-900">{value}</p>
               </div>
             ))}
           </div>
@@ -349,7 +350,7 @@ export function AdminClient({
           <div className="overflow-x-auto border-t border-slate-100">
             <table className="w-full min-w-[1000px] text-left text-sm">
               <thead>
-                <tr className="bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                <tr className="bg-slate-50/60 text-xs font-medium text-slate-500">
                   <th className="px-5 py-3">Organisation</th>
                   <th className="px-3 py-3">Plan</th>
                   <th className="px-3 py-3 text-right">Members</th>
@@ -368,14 +369,14 @@ export function AdminClient({
                   >
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-bold text-white">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-xs font-semibold text-white">
                           {org.name.slice(0, 2).toUpperCase()}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-slate-900">
                             {org.name}
                           </p>
-                          <p className="truncate font-mono text-[11px] text-slate-400">
+                          <p className="truncate tabular-nums text-[11px] text-slate-400">
                             {org.slug}
                           </p>
                         </div>
@@ -397,8 +398,7 @@ export function AdminClient({
                         ))}
                       </select>
                       {org.giftEndsAt ? (
-                        <p className="mt-1 text-[11px] font-semibold text-violet-700">
-                          🎁 gift until {formatDate(org.giftEndsAt)}
+                        <p className="mt-1 text-[11px] font-semibold text-violet-700">gift until {formatDate(org.giftEndsAt)}
                         </p>
                       ) : null}
                       {org.discountPercent ? (
@@ -410,16 +410,16 @@ export function AdminClient({
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-600">
+                    <td className="px-3 py-3.5 text-right tabular-nums text-xs text-slate-600">
                       {org.members}
                     </td>
-                    <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-600">
+                    <td className="px-3 py-3.5 text-right tabular-nums text-xs text-slate-600">
                       {org.products}
                     </td>
-                    <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-600">
+                    <td className="px-3 py-3.5 text-right tabular-nums text-xs text-slate-600">
                       {org.customers}
                     </td>
-                    <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-600">
+                    <td className="px-3 py-3.5 text-right tabular-nums text-xs text-slate-600">
                       {org.sales}
                     </td>
                     <td className="px-3 py-3.5 text-right font-semibold text-slate-900">
@@ -433,8 +433,7 @@ export function AdminClient({
                             className={`${btn.tiny} text-violet-700`}
                             onClick={() => setDialog({ kind: "gift", org })}
                             disabled={busyId === org.id}
-                          >
-                            🎁 Gift
+                          >Gift
                           </button>
                         ) : null}
                         {org.giftEndsAt ? (
@@ -550,7 +549,7 @@ export function AdminClient({
         <div className="overflow-x-auto border-t border-slate-100">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead>
-              <tr className="bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              <tr className="bg-slate-50/60 text-xs font-medium text-slate-500">
                 <th className="px-5 py-3">Person</th>
                 <th className="px-3 py-3">Organisations</th>
                 <th className="px-3 py-3">Status</th>
@@ -668,7 +667,7 @@ export function AdminClient({
               key={title}
               className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
             >
-              <p className="text-sm font-bold text-slate-900">{title}</p>
+              <p className="text-sm font-semibold text-slate-900">{title}</p>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                 {body}
               </p>
@@ -735,5 +734,64 @@ export function AdminClient({
         />
       ) : null}
     </div>
+  );
+}
+
+type AiUsage = {
+  enabled: boolean;
+  provider: "anthropic" | "groq" | "fake" | null;
+  model: string;
+  uses: number;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedUsd: number | null;
+  topCompanies: { name: string; uses: number }[];
+};
+
+/** AI use this month across all companies, with the estimated bill from Anthropic. */
+function AiUsageCard({ ai }: { ai: AiUsage }) {
+  return (
+    <Card>
+      <SectionHeader
+        title="AI features"
+        description="Assistant, receipt checks, description writer and website chat. Pro and Business companies only, with a monthly allowance."
+        action={<Badge tone={ai.enabled ? "emerald" : "amber"}>{ai.enabled ? `On · ${ai.provider === "groq" ? "Groq" : ai.provider === "anthropic" ? "Claude" : "Test"} · ${ai.model}` : "Off"}</Badge>}
+      />
+      {!ai.enabled ? (
+        <p className="mt-3 text-sm text-slate-600">
+          To switch AI on, add <code className="rounded bg-slate-100 px-1">GROQ_API_KEY</code> (free plan) or <code className="rounded bg-slate-100 px-1">ANTHROPIC_API_KEY</code> in Vercel → Settings → Environment Variables and redeploy (see DEPLOY-VERCEL.md, “AI features”).
+        </p>
+      ) : (
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl bg-white/60 p-3 ring-1 ring-slate-200">
+            <p className="text-xs font-medium text-slate-500">Answers this month</p>
+            <p className="mt-1 text-xl font-semibold text-slate-900">{ai.uses.toLocaleString("en-US")}</p>
+          </div>
+          <div className="rounded-xl bg-white/60 p-3 ring-1 ring-slate-200">
+            <p className="text-xs font-medium text-slate-500">Estimated cost</p>
+            <p className="mt-1 text-xl font-semibold text-slate-900">{ai.provider === "groq" ? "Free plan" : ai.estimatedUsd !== null ? `$${ai.estimatedUsd.toFixed(2)}` : "—"}</p>
+            <p className="text-[11px] text-slate-500">
+              {(ai.inputTokens + ai.outputTokens).toLocaleString("en-US")} tokens.{" "}
+              {ai.provider === "groq" ? "Groq's free plan has daily limits; see console.groq.com → Limits." : "Your AI bill is the exact figure."}
+            </p>
+          </div>
+          <div className="rounded-xl bg-white/60 p-3 ring-1 ring-slate-200">
+            <p className="text-xs font-medium text-slate-500">Most use</p>
+            {ai.topCompanies.length ? (
+              <ul className="mt-1 space-y-0.5 text-sm">
+                {ai.topCompanies.map((c) => (
+                  <li key={c.name} className="flex justify-between gap-2">
+                    <span className="truncate text-slate-700">{c.name}</span>
+                    <span className="font-semibold text-slate-900">{c.uses}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-sm text-slate-500">No use yet this month.</p>
+            )}
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }

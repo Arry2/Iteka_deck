@@ -312,15 +312,14 @@ export function SalesClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Transactions</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Sales</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Sales</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             {list.items.length} invoices recorded · {formatMoney(summary.revenue, currency)} in view
           </p>
         </div>
         <div className="flex items-center gap-2">
           <ExportButton type="sales" />
-          <button type="button" className={btn.accent} onClick={startCreate}>
+          <button type="button" className={btn.primary} onClick={startCreate}>
             <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M10 4v12M4 10h12" strokeLinecap="round" />
             </svg>
@@ -334,7 +333,7 @@ export function SalesClient({
             No internet: sale <strong>{offlineSaved.reference}</strong> is saved on this device and will sync by itself. Its invoice number is given when it syncs.
           </span>
           <span className="flex items-center gap-2">
-            <button type="button" className={btn.accent} onClick={() => printOfflineReceipt(offlineSaved)}>
+            <button type="button" className={btn.primary} onClick={() => printOfflineReceipt(offlineSaved)}>
               Print receipt
             </button>
             <button type="button" aria-label="Dismiss" className="px-2 text-amber-700 hover:text-amber-900" onClick={() => setOfflineSaved(null)}>
@@ -349,7 +348,7 @@ export function SalesClient({
             Sale <strong>{justSaved.reference}</strong> recorded.
           </span>
           <span className="flex items-center gap-2">
-            <a href={`/invoice/${justSaved.docId}?print=1`} target="_blank" rel="noopener" className={btn.accent}>
+            <a href={`/invoice/${justSaved.docId}?print=1`} target="_blank" rel="noopener" className={btn.primary}>
               Print invoice
             </a>
             <a href={`/invoice/${justSaved.docId}?size=receipt&print=1`} target="_blank" rel="noopener" className={btn.outline}>
@@ -405,14 +404,14 @@ export function SalesClient({
                 Monthly trend charts, margin breakdowns and exports are available on paid plans.
               </p>
             </div>
-            <Link href="/dashboard/subscription" className={btn.accent}>
+            <Link href="/dashboard/subscription" className={btn.primary}>
               Upgrade
             </Link>
           </div>
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-strip grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: "Revenue (view)", value: formatMoney(summary.revenue, currency) },
           { label: "Gross profit", value: formatMoney(summary.profit, currency) },
@@ -420,8 +419,8 @@ export function SalesClient({
           { label: "Invoices", value: String(summary.count) },
         ].map((stat) => (
           <Card key={stat.label}>
-            <p className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">{stat.label}</p>
-            <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">{stat.value}</p>
+            <p className="text-xs font-medium text-slate-400">{stat.label}</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{stat.value}</p>
           </Card>
         ))}
       </div>
@@ -461,7 +460,7 @@ export function SalesClient({
               title="No sales recorded"
               description="Create your first invoice — stock levels update automatically when a sale is paid."
               action={
-                <button type="button" className={btn.accent} onClick={startCreate}>
+                <button type="button" className={btn.primary} onClick={startCreate}>
                   Record a sale
                 </button>
               }
@@ -490,7 +489,7 @@ export function SalesClient({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[940px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                <tr className="border-b border-slate-100 bg-slate-50/60 text-xs font-medium text-slate-500">
                   <th className="px-5 py-3">Invoice</th>
                   <th className="px-3 py-3">Customer</th>
                   <th className="px-3 py-3">Date</th>
@@ -505,9 +504,9 @@ export function SalesClient({
                 {filtered.map((sale) => (
                   <tr key={sale.id} className="transition hover:bg-white/50">
                     <td className="px-5 py-3.5">
-                      <p className="font-mono text-xs font-bold text-slate-700">{sale.reference}</p>
+                      <p className="tabular-nums text-xs font-semibold text-slate-700">{sale.reference}</p>
                       <p className="text-[11px] text-slate-400">
-                        {sale.channel === "online" ? <span className="font-semibold text-sky-600">🌐 Online shop</span> : (sale.soldByName ?? "—")}
+                        {sale.channel === "online" ? <span className="font-semibold text-sky-600">Online shop</span> : (sale.soldByName ?? "—")}
                       </p>
                       {sale.channel === "online" ? (
                         <span className="mt-1 block">
@@ -517,15 +516,15 @@ export function SalesClient({
                     </td>
                     <td className="px-3 py-3.5">
                       <p className="truncate font-semibold text-slate-800">{sale.customerName ?? "Walk-in"}</p>
-                      {sale.deliveryAddress ? <p className="max-w-56 truncate text-[11px] text-slate-500">🚚 {sale.deliveryAddress}</p> : null}
+                      {sale.deliveryAddress ? <p className="max-w-56 truncate text-[11px] text-slate-500">{sale.deliveryAddress}</p> : null}
                     </td>
                     <td className="px-3 py-3.5 text-xs text-slate-500">{formatDate(sale.soldAt)}</td>
                     <td className="px-3 py-3.5">
                       <Badge tone="slate">{titleize(sale.paymentMethod)}</Badge>
                     </td>
-                    <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-600">{sale.itemCount}</td>
+                    <td className="px-3 py-3.5 text-right tabular-nums text-xs text-slate-600">{sale.itemCount}</td>
                     <td className="px-3 py-3.5 text-right">
-                      <p className="font-bold text-slate-900">{formatMoney(sale.totalCents, currency)}</p>
+                      <p className="font-semibold text-slate-900">{formatMoney(sale.totalCents, currency)}</p>
                       {sale.discountCents > 0 ? (
                         <p className="text-[11px] text-slate-400">−{formatMoney(sale.discountCents, currency)} disc.</p>
                       ) : null}
@@ -590,7 +589,7 @@ export function SalesClient({
             <button type="button" className={btn.outline} onClick={() => setModalOpen(false)} disabled={saving}>
               Cancel
             </button>
-            <button type="button" className={btn.accent} onClick={() => void save()} disabled={saving}>
+            <button type="button" className={btn.primary} onClick={() => void save()} disabled={saving}>
               {saving ? <Spinner /> : null}
               {editing ? "Save changes" : "Record sale"}
             </button>
@@ -645,7 +644,7 @@ export function SalesClient({
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-xs font-semibold tracking-wide text-slate-700 uppercase">Line items</p>
+              <p className="text-xs font-semibold text-slate-700">Line items</p>
               <button type="button" className={btn.tiny} onClick={addLine}>
                 + Add line
               </button>
@@ -703,7 +702,7 @@ export function SalesClient({
                       }
                     />
                     <div className="col-span-2 flex items-center justify-end gap-1 sm:col-span-2">
-                      <span className="font-mono text-xs font-semibold text-slate-700">
+                      <span className="tabular-nums text-xs font-semibold text-slate-700">
                         {formatMoney(line.quantity * line.unitPriceCents, currency)}
                       </span>
                     </div>
@@ -763,8 +762,8 @@ export function SalesClient({
                 <dd className="font-semibold text-slate-900">{formatMoney(totals.taxCents, currency)}</dd>
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-2">
-                <dt className="font-bold text-slate-900">Total</dt>
-                <dd className="text-lg font-black text-slate-900">{formatMoney(totals.total, currency)}</dd>
+                <dt className="font-semibold text-slate-900">Total</dt>
+                <dd className="text-lg font-semibold text-slate-900">{formatMoney(totals.total, currency)}</dd>
               </div>
             </dl>
             <p className="mt-3 text-[11px] text-slate-400">

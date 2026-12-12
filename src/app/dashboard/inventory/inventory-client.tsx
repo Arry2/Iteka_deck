@@ -170,27 +170,26 @@ export function InventoryClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Warehouse</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Stock control</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Stock control</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             {items.length} SKUs · {formatNumber(stats.units)} units on hand · {formatMoney(stats.value, currency)} at cost
           </p>
         </div>
         {canAdjust ? (
-          <button type="button" className={btn.accent} onClick={openAdjust}>
+          <button type="button" className={btn.primary} onClick={openAdjust}>
             <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M10 4v12M4 10h12" strokeLinecap="round" />
             </svg>
             New adjustment
           </button>
         ) : (
-          <Link href="/dashboard/subscription" className={btn.accent}>
+          <Link href="/dashboard/subscription" className={btn.primary}>
             Unlock stock adjustments
           </Link>
         )}
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-strip grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: "Units on hand", value: formatNumber(stats.units) },
           { label: "Stock value", value: formatMoney(stats.value, currency) },
@@ -198,8 +197,8 @@ export function InventoryClient({
           { label: "Out of stock", value: String(stats.out), tone: stats.out ? "text-rose-600" : undefined },
         ].map((stat) => (
           <Card key={stat.label}>
-            <p className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">{stat.label}</p>
-            <p className={`mt-2 text-2xl font-black tracking-tight ${stat.tone ?? "text-slate-900"}`}>
+            <p className="text-xs font-medium text-slate-400">{stat.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${stat.tone ?? "text-slate-900"}`}>
               {stat.value}
             </p>
           </Card>
@@ -215,7 +214,7 @@ export function InventoryClient({
                 You can view stock levels, but recording damage, recounts and restocks requires a paid plan.
               </p>
             </div>
-            <Link href="/dashboard/subscription" className={btn.accent}>
+            <Link href="/dashboard/subscription" className={btn.primary}>
               Upgrade plan
             </Link>
           </div>
@@ -271,7 +270,7 @@ export function InventoryClient({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                  <tr className="border-b border-slate-100 bg-slate-50/60 text-xs font-medium text-slate-500">
                     <th className="px-5 py-3">Product</th>
                     <th className="px-3 py-3">Category</th>
                     <th className="px-3 py-3 text-right">On hand</th>
@@ -287,15 +286,15 @@ export function InventoryClient({
                       <tr key={product.id} className="transition hover:bg-slate-50/80">
                         <td className="px-5 py-3.5">
                           <p className="font-semibold text-slate-900">{product.name}</p>
-                          <p className="font-mono text-[11px] text-slate-400">{product.sku}</p>
+                          <p className="tabular-nums text-[11px] text-slate-400">{product.sku}</p>
                         </td>
                         <td className="px-3 py-3.5">
                           <Badge tone="slate">{product.category}</Badge>
                         </td>
-                        <td className="px-3 py-3.5 text-right font-mono text-xs font-bold text-slate-800">
+                        <td className="px-3 py-3.5 text-right tabular-nums text-xs font-semibold text-slate-800">
                           {product.stockQty} {product.unit}
                         </td>
-                        <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-500">
+                        <td className="px-3 py-3.5 text-right tabular-nums text-xs text-slate-500">
                           {product.reorderLevel}
                         </td>
                         <td className="px-3 py-3.5">
@@ -313,7 +312,7 @@ export function InventoryClient({
                               />
                             </div>
                             <span
-                              className={`text-[11px] font-bold ${
+                              className={`text-[11px] font-semibold ${
                                 product.stockQty === 0
                                   ? "text-rose-600"
                                   : product.stockQty <= product.reorderLevel
@@ -345,7 +344,7 @@ export function InventoryClient({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                <tr className="border-b border-slate-100 bg-slate-50/60 text-xs font-medium text-slate-500">
                   <th className="px-5 py-3">Reference</th>
                   <th className="px-3 py-3">Product</th>
                   <th className="px-3 py-3">Type</th>
@@ -359,25 +358,25 @@ export function InventoryClient({
                 {adjustments.map((adjustment) => (
                   <tr key={adjustment.id} className="transition hover:bg-slate-50/80">
                     <td className="px-5 py-3.5">
-                      <p className="font-mono text-xs font-bold text-slate-700">{adjustment.reference}</p>
+                      <p className="tabular-nums text-xs font-semibold text-slate-700">{adjustment.reference}</p>
                       <p className="text-[11px] text-slate-400">{formatDate(adjustment.createdAt)}</p>
                     </td>
                     <td className="px-3 py-3.5">
                       <p className="font-semibold text-slate-800">{adjustment.productName ?? "—"}</p>
-                      <p className="font-mono text-[11px] text-slate-400">{adjustment.sku}</p>
+                      <p className="tabular-nums text-[11px] text-slate-400">{adjustment.sku}</p>
                     </td>
                     <td className="px-3 py-3.5">
                       <Badge tone={adjustment.quantity > 0 ? "emerald" : "rose"}>{titleize(adjustment.type)}</Badge>
                     </td>
                     <td
-                      className={`px-3 py-3.5 text-right font-mono text-xs font-bold ${
+                      className={`px-3 py-3.5 text-right tabular-nums text-xs font-semibold ${
                         adjustment.quantity > 0 ? "text-emerald-600" : "text-rose-600"
                       }`}
                     >
                       {adjustment.quantity > 0 ? "+" : ""}
                       {adjustment.quantity}
                     </td>
-                    <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-700">
+                    <td className="px-3 py-3.5 text-right tabular-nums text-xs text-slate-700">
                       {adjustment.balanceAfter}
                     </td>
                     <td className="max-w-[260px] px-3 py-3.5 text-xs text-slate-500">{adjustment.reason ?? "—"}</td>
@@ -408,7 +407,7 @@ export function InventoryClient({
             <button type="button" className={btn.outline} onClick={() => setModalOpen(false)} disabled={saving}>
               Cancel
             </button>
-            <button type="button" className={btn.accent} onClick={() => void save()} disabled={saving}>
+            <button type="button" className={btn.primary} onClick={() => void save()} disabled={saving}>
               {saving ? <Spinner /> : null}
               Record adjustment
             </button>
@@ -460,14 +459,14 @@ export function InventoryClient({
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Current balance</span>
-                <span className="font-mono font-bold text-slate-900">
+                <span className="tabular-nums font-semibold text-slate-900">
                   {selectedProduct.stockQty} {selectedProduct.unit}
                 </span>
               </div>
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-slate-500">After adjustment</span>
                 <span
-                  className={`font-mono font-bold ${
+                  className={`tabular-nums font-semibold ${
                     selectedType.direction > 0 ? "text-emerald-600" : "text-rose-600"
                   }`}
                 >

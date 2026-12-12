@@ -4,6 +4,8 @@ import { SettingsClient } from "./settings-client";
 import { SecurityPanel } from "./security-panel";
 import { PlatformCard } from "./platform-card";
 import { AppearanceCard } from "./appearance-card";
+import { AiCard } from "./ai-card";
+import { aiAllowance, aiEnabled } from "@/lib/ai";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +47,17 @@ export default async function SettingsPage() {
     />
     {session.org.id > 0 ? (
       <PlatformCard initial={session.org.products} canEdit={session.org.role === "owner" || session.user.role === "owner"} />
+    ) : null}
+    {session.org.id > 0 ? (
+      <AiCard
+        enabled={aiEnabled()}
+        included={session.entitlements.isOwner || session.entitlements.modules.ai}
+        planName={session.entitlements.planName}
+        allowance={session.entitlements.modules.ai && !session.entitlements.isOwner ? await aiAllowance(session.org.id, session.entitlements.plan) : null}
+        hasWebsite={session.org.products.includes("shop") || session.org.products.includes("logistics")}
+        canEdit={["owner", "admin"].includes(session.org.role) || session.user.role === "owner"}
+        storefrontHelper={(settings as { aiStorefrontHelper?: boolean }).aiStorefrontHelper ?? true}
+      />
     ) : null}
     <AppearanceCard />
     <SecurityPanel />

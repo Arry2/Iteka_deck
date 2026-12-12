@@ -145,8 +145,7 @@ export function CustomersClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">CRM</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Customers</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Customers</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             {list.items.length} contacts · {formatMoney(totalValue, currency)} lifetime value in view
           </p>
@@ -156,7 +155,7 @@ export function CustomersClient({
           <Link href="/dashboard/sales?new=1" className={btn.outline}>
             New sale
           </Link>
-          <button type="button" className={btn.accent} onClick={openCreate}>
+          <button type="button" className={btn.primary} onClick={openCreate}>
             <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M10 4v12M4 10h12" strokeLinecap="round" />
             </svg>
@@ -174,7 +173,7 @@ export function CustomersClient({
                 You&apos;ve used {customersUsed} of {customersLimit} customer slots on your current plan.
               </p>
             </div>
-            <Link href="/dashboard/subscription" className={btn.accent}>
+            <Link href="/dashboard/subscription" className={btn.primary}>
               Upgrade plan
             </Link>
           </div>
@@ -229,7 +228,7 @@ export function CustomersClient({
               title="No customers yet"
               description="Add your first contact to start tracking deals, notes and lifetime value."
               action={
-                <button type="button" className={btn.accent} onClick={openCreate}>
+                <button type="button" className={btn.primary} onClick={openCreate}>
                   Add your first customer
                 </button>
               }
@@ -257,7 +256,7 @@ export function CustomersClient({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                <tr className="border-b border-slate-100 bg-slate-50/60 text-xs font-medium text-slate-500">
                   <th className="px-5 py-3">Customer</th>
                   <th className="px-3 py-3">Contact</th>
                   <th className="px-3 py-3">Tier</th>
@@ -276,12 +275,12 @@ export function CustomersClient({
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <span
-                          className={`flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
+                          className={`flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ${
                             customer.tier === "vip"
-                              ? "bg-gradient-to-br from-amber-400 to-orange-500"
+                              ? "bg-amber-400"
                               : customer.tier === "lead"
-                                ? "bg-gradient-to-br from-slate-400 to-slate-500"
-                                : "bg-gradient-to-br from-indigo-500 to-violet-500"
+                                ? "bg-slate-400"
+                                : "bg-indigo-500"
                           }`}
                         >
                           {customer.id < 0 ? <Spinner className="size-3.5" /> : initials(customer.name)}
@@ -302,10 +301,10 @@ export function CustomersClient({
                       <Badge
                         tone={customer.tier === "vip" ? "amber" : customer.tier === "lead" ? "slate" : "indigo"}
                       >
-                        {customer.tier.toUpperCase()}
+                        {customer.tier === "vip" ? "VIP" : customer.tier.charAt(0).toUpperCase() + customer.tier.slice(1)}
                       </Badge>
                     </td>
-                    <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-600">
+                    <td className="px-3 py-3.5 text-right tabular-nums text-xs text-slate-600">
                       {customer.orderCount}
                     </td>
                     <td className="px-3 py-3.5 text-right font-semibold text-slate-900">
@@ -347,7 +346,7 @@ export function CustomersClient({
             <button type="button" className={btn.outline} onClick={() => setModalOpen(false)} disabled={saving}>
               Cancel
             </button>
-            <button type="button" className={btn.accent} onClick={() => void save()} disabled={saving}>
+            <button type="button" className={btn.primary} onClick={() => void save()} disabled={saving}>
               {saving ? <Spinner /> : null}
               {editing ? "Save changes" : "Add customer"}
             </button>

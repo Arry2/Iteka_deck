@@ -20,7 +20,8 @@ Itekadeck is a multi-tenant web app for small businesses to manage products, cus
 | **Plans & billing** | Starter (free), Pro and Business with enforced limits. Card (Stripe test mode) and MTN Mobile Money. |
 | **Accounts & security** | Email verification, password reset, **two-factor authentication** (authenticator app + recovery codes), active-session list with "sign out other devices", sign-in history, and email alerts for new devices and security changes. |
 | **Platform admin** | Organisations and accounts across the platform: **plan prices**, **discounts**, **Pro gifts** for Starter companies, plan grants, suspension, **ban / delete accounts**, **delete companies**, JSON backups, payouts and the email outbox. Platform owner only. |
-| **Look & feel** | Fresh teal brand colour, with **Light**, **Dark** and **Match device** modes (Settings → Appearance, or the gear menu). Saved per device; printed invoices and PDFs always stay light. |
+| **AI (Pro & Business)** | **AI assistant**: ask about sales, stock, customers and hires in plain words (English, Kinyarwanda, French, Swahili); answers come from the company's own records, with what each role may see. **Receipt checks**: AI reads a customer's MoMo/bank receipt and compares amount, transaction ID, who was paid and whether the ID was used before. **Write with AI**: product and vehicle descriptions from the name, details and photo. **Website chat helper**: answers visitors about products, prices, vehicles, dates and their own order (reference + phone). 500 (Pro) / 3,000 (Business) AI answers a month. |
+| **Look & feel** | Calm, professional dashboard (Instrument Sans, solid surfaces, evergreen sidebar, line icons). Fresh teal brand colour, with **Light**, **Dark** and **Match device** modes (Settings → Appearance, or the gear menu). Saved per device; printed invoices and PDFs always stay light. |
 | **Itekadeck contact** | Support **0785193454** · **itekadeck@gmail.com** on the home page, every dashboard and every email; **"Powered by Itekadeck 2026"** on every company website, invoice and email. A company's own contact comes from the phone and email it signed up with and can be changed in Settings. |
 
 ### Roles
@@ -81,6 +82,8 @@ All settings are environment variables — the full list with comments is in [`.
 | `PASSWORD_BREACH_CHECK` | no | `false` disables the breached-password check (default on) |
 | `SMTP_*` | **yes in production** | Without SMTP, verification, invite and reset emails are only stored in the outbox |
 | `SEED_DEMO_DATA` | no | Demo companies and logins. Default: on in dev, off in production |
+| `GROQ_API_KEY` | no | Turns on the AI features with Groq (free plan, daily limits). Default model `qwen/qwen3.8-27b` |
+| `ANTHROPIC_API_KEY` | no | Turns on the AI features with Claude (paid). Default `claude-haiku-5-5`. With both keys, `AI_PROVIDER` picks (`groq` or `anthropic`); `AI_MODEL` overrides the model; `AI_FAKE=1` for tests only (ignored in production) |
 | `ALLOW_SANDBOX_PAYMENTS` | no | Fake cards / simulated MoMo. Default: on in dev, off in production |
 | `STRIPE_SECRET_KEY` | no | `sk_test_…` only — live card payments need Stripe Checkout (not included) |
 | `MTN_MOMO_*`, `MTN_DISBURSEMENT_*` | no | Live MTN Mobile Money collection and payouts. One country per deployment (`MTN_MOMO_TARGET_ENV`, e.g. `mtnrwanda`) |

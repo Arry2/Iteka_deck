@@ -1,5 +1,6 @@
 "use client";
 
+import { UiIcon } from "@/components/icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { api } from "@/lib/client";
@@ -24,7 +25,7 @@ function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: (
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300 disabled:opacity-50 ${checked ? "bg-gradient-to-r from-indigo-500 to-violet-500 shadow-inner shadow-indigo-900/30" : "bg-slate-300"}`}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300 disabled:opacity-50 ${checked ? "bg-indigo-500 shadow-inner shadow-indigo-900/30" : "bg-slate-300"}`}
     >
       <span
         className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow-md transition-transform duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] ${checked ? "translate-x-5" : ""}`}
@@ -115,19 +116,18 @@ export function ShopAdminClient({
     return (
       <div className="space-y-6">
         <header>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Sell</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">{title}</h1>
         </header>
         <Card className="overflow-hidden">
-          <div className="pointer-events-none absolute -top-16 -right-16 size-64 rounded-full bg-gradient-to-br from-indigo-400/30 to-violet-400/30 blur-3xl" aria-hidden />
+          <div className="pointer-events-none absolute -top-16 -right-16 size-64 rounded-full bg-indigo-400/30 blur-3xl" aria-hidden />
           <div className="max-w-xl space-y-3 py-6">
-            <p className="text-4xl">🛍️</p>
-            <h2 className="text-xl font-black tracking-tight text-slate-900">Sell your equipment online and take hire requests 24/7</h2>
+            <UiIcon name="shop" className="size-8 text-slate-500" />
+            <h2 className="text-xl font-semibold tracking-tight text-slate-900">Sell your equipment online and take hire requests 24/7</h2>
             <p className="text-sm text-slate-600">
-              Your own storefront at <span className="font-mono">/shop/{slug || "your-company"}</span> with a cart, checkout, pay-on-delivery or mobile money,
+              Your own storefront at <span className="tabular-nums">/shop/{slug || "your-company"}</span> with a cart, checkout, pay-on-delivery or mobile money,
               and a vehicle hire page with live availability. Orders land straight in Sales and Bookings.
             </p>
-            <Link href="/dashboard/subscription" className={btn.accent}>
+            <Link href="/dashboard/subscription" className={btn.primary}>
               Upgrade to Pro to unlock
             </Link>
           </div>
@@ -143,8 +143,7 @@ export function ShopAdminClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Sell</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">{title}</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             Your own website{hasShop && hasHire ? " for online sales and vehicle hire" : hasShop ? " for selling online" : " for vehicle bookings"} — with customer accounts, photos and discounts.
           </p>
@@ -160,7 +159,7 @@ export function ShopAdminClient({
             >
               Copy link
             </button>
-            <a href={`/shop/${slug}`} target="_blank" rel="noopener" className={btn.accent}>
+            <a href={`/shop/${slug}`} target="_blank" rel="noopener" className={btn.primary}>
               Open my shop ↗
             </a>
           </div>
@@ -176,7 +175,7 @@ export function ShopAdminClient({
                 {live ? (
                   <>
                     Live at{" "}
-                    <a className="font-mono font-semibold text-indigo-600 underline" href={`/shop/${slug}`} target="_blank" rel="noopener">
+                    <a className="tabular-nums font-semibold text-indigo-600 underline" href={`/shop/${slug}`} target="_blank" rel="noopener">
                       /shop/{slug}
                     </a>
                   </>
@@ -185,7 +184,7 @@ export function ShopAdminClient({
                 )}
               </p>
             </div>
-            <span className={`flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ${live ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+            <span className={`flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${live ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
               <span className={`size-2 rounded-full ${live ? "animate-pulse bg-emerald-500" : "bg-slate-400"}`} />
               {live ? "Live" : "Offline"}
             </span>
@@ -195,7 +194,7 @@ export function ShopAdminClient({
               ...(hasShop ? [{ key: "shopEnabled" as const, title: "Online shop", text: `${publishedCount} product${publishedCount === 1 ? "" : "s"} listed · cart, checkout, pay on delivery or mobile money` }] : []),
               ...(hasHire ? [{ key: "rentalsEnabled" as const, title: "Vehicle hire", text: `${publishedVehicles} vehicle${publishedVehicles === 1 ? "" : "s"} listed · live availability and price, requests go to Bookings` }] : []),
             ].map((row) => (
-              <div key={row.key} className="flex items-center justify-between gap-4 rounded-2xl bg-white/60 p-4 ring-1 ring-slate-200/80">
+              <div key={row.key} className="flex items-center justify-between gap-4 rounded-xl bg-white/60 p-4 ring-1 ring-slate-200/80">
                 <div>
                   <p className="font-semibold text-slate-900">{row.title}</p>
                   <p className="text-xs text-slate-500">{row.text}</p>
@@ -247,7 +246,7 @@ export function ShopAdminClient({
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">
-                      {item.kind === "order" ? "🛒" : "🚗"} {item.reference}
+                      <UiIcon name={item.kind === "order" ? "cart" : "car"} className="mr-1 inline size-4 align-[-3px] text-slate-500" />{item.reference}
                     </p>
                     <p className="text-[11px] text-slate-500">
                       {item.kind === "booking" ? `${item.customerName} · ` : ""}
@@ -255,7 +254,7 @@ export function ShopAdminClient({
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-bold text-slate-900">{formatMoney(item.totalCents, currency)}</p>
+                    <p className="text-sm font-semibold text-slate-900">{formatMoney(item.totalCents, currency)}</p>
                     <Badge tone={item.status === "pending" || item.status === "request" ? "amber" : item.status === "cancelled" || item.status === "refunded" ? "rose" : "emerald"}>
                       {item.status === "request" ? "to confirm" : item.status}
                     </Badge>
@@ -303,11 +302,11 @@ export function ShopAdminClient({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-900">{p.name}</p>
                   <p className="text-[11px] text-slate-500">
-                    {p.category} · <span className="font-mono">{p.sku}</span> · {p.stockQty} in stock
+                    {p.category} · <span className="tabular-nums">{p.sku}</span> · {p.stockQty} in stock
                     {p.status !== "active" ? " · archived" : ""}
                   </p>
                 </div>
-                <p className="w-24 text-right text-sm font-bold text-slate-900">{formatMoney(p.priceCents, currency)}</p>
+                <p className="w-24 text-right text-sm font-semibold text-slate-900">{formatMoney(p.priceCents, currency)}</p>
                 <Toggle checked={p.shopPublished} disabled={!canManage || p.status !== "active"} onChange={(v) => publish("product", [p.id], v)} />
               </li>
             ))}
@@ -325,7 +324,7 @@ export function ShopAdminClient({
           </div>
           <ul className="rows-enter grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
             {vehicles.map((v) => (
-              <li key={v.id} className="flex items-center gap-3 rounded-2xl bg-white/60 p-3 ring-1 ring-slate-200/70">
+              <li key={v.id} className="flex items-center gap-3 rounded-xl bg-white/60 p-3 ring-1 ring-slate-200/70">
                 <VehicleArt type={v.type} color={v.color} className="h-10 w-20 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-900">{v.name}</p>

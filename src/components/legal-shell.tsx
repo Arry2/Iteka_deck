@@ -19,7 +19,7 @@ export function LegalShell({ title, kicker, intro, support, updated, children }:
           <nav className="flex items-center gap-1 text-sm font-medium text-slate-600">
             <Link href="/why" className="hidden rounded-lg px-3 py-2 hover:bg-white/70 sm:block">Why Itekadeck</Link>
             <Link href="/login" className="rounded-lg px-3 py-2 hover:bg-white/70">Sign in</Link>
-            <Link href="/register" className={btn.accent}>Start free</Link>
+            <Link href="/register" className={btn.primary}>Start free</Link>
           </nav>
         </div>
       </header>

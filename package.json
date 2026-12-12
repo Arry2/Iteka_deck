@@ -18,9 +18,12 @@
     "reset-passwords": "node scripts/reset-passwords.mjs",
     "remove-non-demo": "node scripts/remove-non-demo.mjs",
     "test:owner": "node scripts/owner-test.mjs",
-    "test:payments": "node scripts/payments-test.mjs"
+    "test:payments": "node scripts/payments-test.mjs",
+    "test:ai": "node scripts/ai-test.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
     "@types/nodemailer": "^8.0.2",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",
@@ -48,7 +51,7 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3"
   },
-  "version": "2.14.1",
+  "version": "2.16.0",
   "description": "Itekadeck — multi-tenant sales, inventory and team management (Next.js + MySQL/PostgreSQL).",
   "engines": {
     "node": ">=20.9"

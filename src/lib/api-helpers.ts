@@ -174,6 +174,7 @@ export function assertModule(session: SessionContext, module: keyof typeof PLANS
       teamManagement: "team management",
       dataExport: "data export",
       onlineShop: "the online shop",
+      ai: "AI features",
     };
     throw new ApiError(
       `The ${session.entitlements.planName} plan does not include ${labels[module] ?? String(module)}. Upgrade to unlock it.`,

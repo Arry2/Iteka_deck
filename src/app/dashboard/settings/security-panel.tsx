@@ -283,7 +283,7 @@ export function SecurityPanel() {
             </p>
             <button
               type="button"
-              className={btn.accent}
+              className={btn.primary}
               onClick={() => open("start")}
             >
               Turn on
@@ -344,7 +344,7 @@ export function SecurityPanel() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead>
-              <tr className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              <tr className="text-xs font-medium text-slate-500">
                 <th className="py-2 pr-3">When</th>
                 <th className="py-2 pr-3">Result</th>
                 <th className="py-2 pr-3">Device</th>
@@ -406,7 +406,7 @@ export function SecurityPanel() {
             </button>
             <button
               type="button"
-              className={btn.accent}
+              className={btn.primary}
               disabled={busy || !password}
               onClick={() => void start()}
             >
@@ -447,7 +447,7 @@ export function SecurityPanel() {
             </button>
             <button
               type="button"
-              className={btn.accent}
+              className={btn.primary}
               disabled={busy || code.length !== 6}
               onClick={() => void confirm()}
             >
@@ -511,7 +511,7 @@ export function SecurityPanel() {
             </button>
             <button
               type="button"
-              className={btn.accent}
+              className={btn.primary}
               onClick={closeCodes}
             >
               I&apos;ve saved them
@@ -552,7 +552,7 @@ export function SecurityPanel() {
             </button>
             <button
               type="button"
-              className={mode === "disable" ? btn.danger : btn.accent}
+              className={mode === "disable" ? btn.danger : btn.primary}
               disabled={busy || !password || !code}
               onClick={() =>
                 void (mode === "disable" ? disable() : regenerate())

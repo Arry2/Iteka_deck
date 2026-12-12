@@ -17,7 +17,7 @@ export function RevenueChart({ data }: { data: ChartPoint[] }) {
       <div className="absolute inset-0 flex flex-col justify-between">
         {gridLines.map((g) => (
           <div key={g} className="flex items-center gap-2">
-            <span className="w-10 shrink-0 text-right text-[10px] font-semibold text-slate-400">
+            <span className="w-10 shrink-0 text-right text-[11px] text-slate-500">
               {formatCompactMoney(max * g, currency)}
             </span>
             <span className="h-px flex-1 bg-slate-100" />
@@ -37,11 +37,11 @@ export function RevenueChart({ data }: { data: ChartPoint[] }) {
               onMouseLeave={() => setHover(null)}
             >
               {active ? (
-                <div className="animate-fade-in absolute bottom-full left-1/2 z-20 mb-2 w-40 -translate-x-1/2 rounded-xl glass p-2.5 shadow-lg">
-                  <p className="text-[11px] font-bold tracking-wide text-slate-400 uppercase">
+                <div className="animate-fade-in glass glass-strong absolute bottom-full left-1/2 z-20 mb-2 w-44 -translate-x-1/2 rounded-lg p-3">
+                  <p className="text-xs font-medium text-slate-400">
                     {monthLabel(point.key)}
                   </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900">{formatMoney(point.revenueCents, currency)}</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">{formatMoney(point.revenueCents, currency)}</p>
                   <div className="mt-1.5 space-y-0.5 text-[11px] text-slate-500">
                     <p>Cost {formatMoney(point.costCents, currency)}</p>
                     <p>
@@ -54,15 +54,15 @@ export function RevenueChart({ data }: { data: ChartPoint[] }) {
                   </div>
                 </div>
               ) : null}
+              {/* One bar per month: profit on top (dark), cost underneath (light); together the revenue. */}
               <div
-                className={`animate-grow-bar relative w-full rounded-t-lg transition-all ${
-                  active
-                    ? "bg-gradient-to-t from-indigo-600 to-violet-400"
-                    : "bg-gradient-to-t from-indigo-500/85 to-violet-400/85"
-                }`}
-                style={{ height: `${Math.max(height, 2)}%`, animationDelay: `${index * 45}ms` }}
-              />
-              <span className="mt-2 text-center text-[10px] font-semibold text-slate-400">
+                className={`relative mx-auto flex w-full max-w-14 flex-col overflow-hidden rounded-t-[4px] transition-opacity ${hover !== null && !active ? "opacity-60" : ""}`}
+                style={{ height: `${Math.max(height, 2)}%` }}
+              >
+                <div className="w-full bg-indigo-600" style={{ flexGrow: Math.max(point.revenueCents - point.costCents, 0) }} />
+                <div className="w-full bg-slate-300/80" style={{ flexGrow: Math.max(point.costCents, 0) }} />
+              </div>
+              <span className="mt-2 text-center text-[11px] text-slate-500">
                 {monthLabel(point.key).split(" ")[0]}
               </span>
             </div>

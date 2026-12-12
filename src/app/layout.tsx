@@ -5,6 +5,7 @@ import { parseTheme, THEME_COOKIE } from "@/lib/theme";
 import { ToastProvider } from "@/components/ui";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { ServiceWorkerRegister } from "@/components/pwa";
+import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {

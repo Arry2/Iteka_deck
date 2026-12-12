@@ -1,5 +1,6 @@
 "use client";
 
+import { UiIcon } from "@/components/icons";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDateTime, formatMoney, titleize } from "@/lib/format";
@@ -128,15 +129,14 @@ export function PayoutsClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Billing</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Payouts</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Payouts</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             Where subscription money lands, and every notification that was sent.
           </p>
         </div>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-strip grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: "Gross revenue", value: formatMoney(totals.grossCents) },
           { label: "Transferred to you", value: formatMoney(totals.transferredCents) },
@@ -144,8 +144,8 @@ export function PayoutsClient({
           { label: "Payout events", value: String(totals.payoutCount) },
         ].map((stat) => (
           <Card key={stat.label}>
-            <p className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">{stat.label}</p>
-            <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">{stat.value}</p>
+            <p className="text-xs font-medium text-slate-400">{stat.label}</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{stat.value}</p>
           </Card>
         ))}
       </div>
@@ -170,7 +170,7 @@ export function PayoutsClient({
           ].map((item) => (
             <div key={item.label} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-slate-900">{item.label}</p>
+                <p className="text-sm font-semibold text-slate-900">{item.label}</p>
                 <Badge tone={item.live ? "emerald" : item.detail.startsWith("Disabled") ? "rose" : "amber"}>
                   {item.live ? "Live" : item.detail.startsWith("Disabled") ? "Disabled" : "Sandbox"}
                 </Badge>
@@ -222,7 +222,7 @@ export function PayoutsClient({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <thead>
-                  <tr className="bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                  <tr className="bg-slate-50/60 text-xs font-medium text-slate-500">
                     <th className="px-5 py-3">Payment</th>
                     <th className="px-3 py-3">Destination</th>
                     <th className="px-3 py-3 text-right">Amount</th>
@@ -235,7 +235,7 @@ export function PayoutsClient({
                   {payouts.map((payout) => (
                     <tr key={payout.id} className="transition hover:bg-slate-50/80">
                       <td className="px-5 py-3.5">
-                        <p className="font-mono text-xs font-bold text-slate-700">
+                        <p className="tabular-nums text-xs font-semibold text-slate-700">
                           {payout.paymentReference ?? "—"}
                         </p>
                         <p className="text-[11px] text-slate-400">
@@ -244,9 +244,9 @@ export function PayoutsClient({
                       </td>
                       <td className="px-3 py-3.5">
                         <p className="font-semibold text-slate-800">{payout.destinationLabel}</p>
-                        <p className="font-mono text-[11px] text-slate-400">{payout.destinationDetail}</p>
+                        <p className="tabular-nums text-[11px] text-slate-400">{payout.destinationDetail}</p>
                       </td>
-                      <td className="px-3 py-3.5 text-right font-bold text-slate-900">
+                      <td className="px-3 py-3.5 text-right font-semibold text-slate-900">
                         {formatMoney(payout.amountCents)}
                       </td>
                       <td className="px-3 py-3.5">
@@ -258,7 +258,7 @@ export function PayoutsClient({
                           {titleize(payout.status)}
                         </Badge>
                         {payout.providerReference ? (
-                          <p className="mt-1 font-mono text-[10px] text-slate-400">
+                          <p className="mt-1 tabular-nums text-[10px] text-slate-400">
                             {payout.providerReference.slice(0, 18)}…
                           </p>
                         ) : null}
@@ -308,7 +308,7 @@ export function PayoutsClient({
                     <>
                       <Field label="Mobile money number">
                         <input
-                          className={`${inputClass} font-mono`}
+                          className={`${inputClass} tabular-nums`}
                           value={form.momoPhone}
                           onChange={(e) => setForm({ ...form, momoPhone: e.target.value })}
                           placeholder="256772123456"
@@ -335,7 +335,7 @@ export function PayoutsClient({
                       </Field>
                       <Field label="Account number">
                         <input
-                          className={`${inputClass} font-mono`}
+                          className={`${inputClass} tabular-nums`}
                           value={form.bankAccount}
                           onChange={(e) => setForm({ ...form, bankAccount: e.target.value })}
                           placeholder="0123456789"
@@ -353,7 +353,7 @@ export function PayoutsClient({
                   <button type="button" className={btn.outline} onClick={() => setShowForm(false)} disabled={saving}>
                     Cancel
                   </button>
-                  <button type="button" className={btn.accent} onClick={() => void addDestination()} disabled={saving}>
+                  <button type="button" className={btn.primary} onClick={() => void addDestination()} disabled={saving}>
                     {saving ? <Spinner /> : null}
                     Save destination
                   </button>
@@ -367,7 +367,7 @@ export function PayoutsClient({
                 title="No payout destination"
                 description="Add an MTN MoMo wallet or bank account so subscription money has somewhere to go."
                 action={
-                  <button type="button" className={btn.accent} onClick={() => setShowForm(true)}>
+                  <button type="button" className={btn.primary} onClick={() => setShowForm(true)}>
                     Add destination
                   </button>
                 }
@@ -383,11 +383,11 @@ export function PayoutsClient({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                          <span>{account.type === "mtn_momo" ? "📱" : "🏦"}</span>
+                        <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                          <UiIcon name={account.type === "mtn_momo" ? "phone" : "bank"} className="size-4 text-slate-500" />
                           <span className="truncate">{account.label}</span>
                         </p>
-                        <p className="mt-1 font-mono text-xs text-slate-500">
+                        <p className="mt-1 tabular-nums text-xs text-slate-500">
                           {account.type === "mtn_momo" ? account.momoPhone : account.bankAccount}
                         </p>
                         {account.type === "bank" && account.bankName ? (
@@ -444,14 +444,11 @@ export function PayoutsClient({
                     className="flex w-full items-center gap-3 text-left"
                     onClick={() => setOpenEmail(openEmail === email.id ? null : email.id)}
                   >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs">
-                      {email.template === "payout_notification"
-                        ? "💰"
-                        : email.template === "payment_receipt"
-                          ? "🧾"
-                          : email.template === "verify_email"
-                            ? "✉️"
-                            : "⚠️"}
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                      <UiIcon
+                        name={email.template === "payout_notification" ? "money" : email.template === "payment_receipt" ? "receipt" : email.template === "verify_email" ? "inbox" : "alert"}
+                        className="size-4"
+                      />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-slate-800">{email.subject}</p>

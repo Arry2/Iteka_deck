@@ -46,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`animate-spring-in glass glass-strong pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl p-3.5 shadow-xl shadow-slate-900/15 ${
+            className={`animate-spring-in glass glass-strong pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border p-3.5 shadow-lg shadow-slate-900/10 ${
               toast.tone === "error"
                 ? "border-rose-200"
                 : toast.tone === "success"
@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             }`}
           >
             <span
-              className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+              className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                 toast.tone === "error"
                   ? "bg-rose-100 text-rose-600"
                   : toast.tone === "success"
@@ -84,6 +84,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 // Style tokens live in a plain module so server components can use them too.
 import { btn, inputClass } from "./styles";
+import { UiIcon } from "./icons";
 
 export { btn, inputClass };
 
@@ -98,7 +99,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-2xl glass ${padded ? "p-5" : ""} ${className}`}
+      className={`glass rounded-xl ${padded ? "p-5 sm:p-6" : ""} ${className}`}
     >
       {children}
     </div>
@@ -135,17 +136,17 @@ export function Badge({
   className?: string;
 }) {
   const tones: Record<string, string> = {
-    slate: "bg-slate-100 text-slate-600 ring-slate-200",
-    emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    amber: "bg-amber-50 text-amber-700 ring-amber-200",
-    rose: "bg-rose-50 text-rose-700 ring-rose-200",
-    indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-    sky: "bg-sky-50 text-sky-700 ring-sky-200",
-    violet: "bg-violet-50 text-violet-700 ring-violet-200",
+    slate: "bg-slate-100 text-slate-700",
+    emerald: "bg-emerald-50 text-emerald-800",
+    amber: "bg-amber-50 text-amber-800",
+    rose: "bg-rose-50 text-rose-700",
+    indigo: "bg-indigo-50 text-indigo-800",
+    sky: "bg-sky-50 text-sky-800",
+    violet: "bg-violet-50 text-violet-800",
   };
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${tones[tone]} ${className}`}
     >
       {children}
     </span>
@@ -153,7 +154,7 @@ export function Badge({
 }
 
 export function EmptyState({
-  icon = "📭",
+  icon = "inbox",
   title,
   description,
   action,
@@ -165,8 +166,8 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-      <div className="grid-bg flex size-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-2xl">
-        {icon}
+      <div className="flex size-11 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+        <UiIcon name={icon} className="size-5" />
       </div>
       <div>
         <p className="text-sm font-semibold text-slate-900">{title}</p>
@@ -178,7 +179,7 @@ export function EmptyState({
 }
 
 export function Spinner({ className = "size-4" }: { className?: string }) {
-  return <span className={`spinner-ring inline-block shrink-0 ${className}`} aria-hidden />;
+  return <span className={`inline-block shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent opacity-70 ${className}`} aria-hidden />;
 }
 
 export function Skeleton({ className = "h-4 w-full" }: { className?: string }) {
@@ -236,7 +237,7 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div
-        className="animate-fade-in absolute inset-0 bg-slate-900/30 backdrop-blur-md backdrop-saturate-150"
+        className="animate-fade-in absolute inset-0 bg-slate-950/40"
         onClick={onClose}
         aria-hidden
       />
@@ -244,11 +245,11 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`animate-spring-in glass glass-strong relative z-10 flex max-h-[92vh] w-full ${width} flex-col overflow-hidden rounded-t-3xl shadow-2xl shadow-indigo-950/20 sm:rounded-3xl`}
+        className={`animate-spring-in glass glass-strong relative z-10 flex max-h-[92vh] w-full ${width} flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200/70 px-5 py-4 sm:px-6">
           <div>
-            <h3 id={titleId} className="text-base font-semibold tracking-tight text-slate-900">
+            <h3 id={titleId} className="text-[17px] font-semibold tracking-tight text-slate-900">
               {title}
             </h3>
             {description ? <p className="mt-0.5 text-sm text-slate-500">{description}</p> : null}
@@ -264,9 +265,9 @@ export function Modal({
             </svg>
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
         {footer ? (
-          <div className="flex items-center justify-end gap-2 border-t border-white/60 bg-white/40 px-5 py-3.5">
+          <div className="flex items-center justify-end gap-2 border-t border-slate-200/70 bg-slate-50/60 px-5 py-3.5 sm:px-6">
             {footer}
           </div>
         ) : null}
@@ -291,8 +292,8 @@ export function Field({
   return (
     <label className={`block ${className}`}>
       <span className="mb-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-xs font-semibold tracking-wide text-slate-700 uppercase">{label}</span>
-        {hint ? <span className="text-[11px] font-medium text-slate-400">{hint}</span> : null}
+        <span className="text-[13px] font-medium text-slate-800">{label}</span>
+        {hint ? <span className="text-xs text-slate-500">{hint}</span> : null}
       </span>
       {children}
       {error ? <span className="mt-1 block text-xs font-medium text-rose-600">{error}</span> : null}
@@ -333,7 +334,7 @@ export function ConfirmDialog({
           </button>
           <button
             type="button"
-            className={tone === "danger" ? btn.dangerSolid : btn.accent}
+            className={tone === "danger" ? btn.dangerSolid : btn.primary}
             onClick={onConfirm}
             disabled={busy}
           >
@@ -400,11 +401,11 @@ export function SearchInput({
 
 export function Pill({ children, tone = "slate" }: { children: ReactNode; tone?: "slate" | "indigo" | "emerald" | "rose" | "amber" }) {
   const tones: Record<string, string> = {
-    slate: "bg-slate-900 text-white",
-    indigo: "bg-indigo-600 text-white",
+    slate: "bg-slate-800 text-white",
+    indigo: "bg-indigo-700 text-white",
     emerald: "bg-emerald-600 text-white",
     rose: "bg-rose-600 text-white",
     amber: "bg-amber-500 text-white",
   };
-  return <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${tones[tone]}`}>{children}</span>;
+  return <span className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
 }

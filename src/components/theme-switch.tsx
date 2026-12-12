@@ -1,12 +1,13 @@
 "use client";
 
+import { UiIcon } from "@/components/icons";
 import { useSyncExternalStore } from "react";
 import { applyTheme, currentTheme, type Theme } from "@/lib/theme";
 
 const OPTIONS: { value: Theme; label: string; icon: string }[] = [
-  { value: "light", label: "Light", icon: "☀️" },
-  { value: "dark", label: "Dark", icon: "🌙" },
-  { value: "system", label: "Match device", icon: "🖥️" },
+  { value: "light", label: "Light", icon: "sun" },
+  { value: "dark", label: "Dark", icon: "moon" },
+  { value: "system", label: "Match device", icon: "monitor" },
 ];
 
 function subscribe(onChange: () => void) {
@@ -45,7 +46,7 @@ export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
-            <span aria-hidden>{o.icon}</span>
+            <UiIcon name={o.icon} className="size-4" />
             <span className={compact ? "truncate" : ""}>
               {compact && o.value === "system" ? "Auto" : o.label}
             </span>

@@ -166,7 +166,7 @@ export function AuthForm({
           {resendNote ? (
             <p className="mt-3 text-xs text-slate-500">{resendNote}</p>
           ) : null}
-          <Link href="/login" className={`${btn.accent} mt-3 w-full`}>
+          <Link href="/login" className={`${btn.primary} mt-3 w-full`}>
             Back to sign in
           </Link>
         </div>
@@ -248,7 +248,7 @@ export function AuthForm({
           ) : null}
           <button
             type="submit"
-            className={`${btn.accent} mt-4 w-full`}
+            className={`${btn.primary} mt-4 w-full`}
             disabled={
               loading ||
               (useRecovery
@@ -432,7 +432,7 @@ export function AuthForm({
               </div>
               <button
                 type="button"
-                className={`${btn.accent} mt-2 w-full py-2.5`}
+                className={`${btn.primary} mt-2 w-full py-2.5`}
                 disabled={products.length === 0}
                 onClick={() => setStep("details")}
               >
@@ -610,7 +610,7 @@ export function AuthForm({
 
             <button
               type="submit"
-              className={`${btn.accent} w-full py-2.5`}
+              className={`${btn.primary} w-full py-2.5`}
               disabled={loading}
             >
               {loading ? <Spinner /> : null}

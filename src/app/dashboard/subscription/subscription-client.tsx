@@ -88,8 +88,7 @@ export function SubscriptionClient({
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Billing</p>
-        <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Plan & billing</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Plan & billing</h1>
         <p className="mt-1.5 text-sm text-slate-500">
           Upgrade for purchase orders, stock adjustments, reports and team seats.
         </p>
@@ -99,12 +98,12 @@ export function SubscriptionClient({
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div>
             <div className="flex items-center gap-2">
-              <p className="text-xs font-bold tracking-widest text-slate-400 uppercase">Current plan</p>
+              <p className="text-xs font-medium text-slate-400">Current plan</p>
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${statusTone(status)}`}>
                 {titleize(status)}
               </span>
             </div>
-            <p className="mt-1.5 text-2xl font-black tracking-tight text-slate-900">
+            <p className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
               {plans.find((p) => p.id === currentPlan)?.name ?? "Starter"}
             </p>
             <p className="mt-1 text-sm text-slate-500">
@@ -114,7 +113,7 @@ export function SubscriptionClient({
                   ? "You're on the free Starter plan."
                   : grantedByOwner
                     ? currentPeriodEnd
-                      ? `🎁 A gift from Itekadeck — free until ${formatDate(currentPeriodEnd)}, then back to Starter unless you upgrade.`
+                      ? `A gift from Itekadeck — free until ${formatDate(currentPeriodEnd)}, then back to Starter unless you upgrade.`
                       : "Granted by Itekadeck — no payment required."
                     : currentPeriodEnd
                       ? `Renews ${formatDate(currentPeriodEnd)}`
@@ -133,7 +132,7 @@ export function SubscriptionClient({
             {canManageBilling && !isOwner ? (
               <button
                 type="button"
-                className={btn.accent}
+                className={btn.primary}
                 onClick={() => setCheckout(plans.find((p) => p.id !== currentPlan && p.id !== "free") ?? plans[1])}
               >
                 Change plan
@@ -156,8 +155,8 @@ export function SubscriptionClient({
             return (
               <div key={row.label} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                 <div className="flex items-baseline justify-between">
-                  <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">{row.label}</p>
-                  <p className="font-mono text-xs text-slate-500">
+                  <p className="text-xs font-medium text-slate-400">{row.label}</p>
+                  <p className="tabular-nums text-xs text-slate-500">
                     {row.used} / {row.limit >= 100000 ? "∞" : row.limit.toLocaleString("en-US")}
                   </p>
                 </div>
@@ -207,23 +206,23 @@ export function SubscriptionClient({
             return (
               <div
                 key={plan.id}
-                className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${
+                className={`relative flex flex-col rounded-xl border bg-white p-6 shadow-sm ${
                   isCurrent ? "border-indigo-400 ring-2 ring-indigo-100" : plan.highlight ? "border-indigo-200" : "border-slate-200"
                 }`}
               >
                 {isCurrent ? (
-                  <span className="absolute -top-3 left-6 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
+                  <span className="absolute -top-3 left-6 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-semibold text-white">
                     Current plan
                   </span>
                 ) : plan.badge ? (
-                  <span className="absolute -top-3 left-6 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-bold text-white">
+                  <span className="absolute -top-3 left-6 rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold text-white">
                     {plan.badge}
                   </span>
                 ) : null}
-                <h3 className="text-lg font-bold tracking-tight text-slate-900">{plan.name}</h3>
+                <h3 className="text-lg font-semibold tracking-tight text-slate-900">{plan.name}</h3>
                 <p className="mt-1 text-sm text-slate-500">{plan.tagline}</p>
                 <p className="mt-5 flex items-baseline gap-1">
-                  <span className="text-4xl font-black tracking-tight text-slate-900">
+                  <span className="text-4xl font-semibold tracking-tight text-slate-900">
                     {price === 0 ? "$0" : formatMoney(price).replace(".00", "")}
                   </span>
                   <span className="text-sm font-medium text-slate-500">
@@ -237,7 +236,7 @@ export function SubscriptionClient({
                   {plan.features.map((feature) => (
                     <li key={feature.label} className="flex items-start gap-2.5 text-sm">
                       <span
-                        className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
+                        className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-[9px] font-semibold ${
                           feature.included ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"
                         }`}
                       >
@@ -257,7 +256,7 @@ export function SubscriptionClient({
                     isCurrent
                       ? "border border-slate-200 bg-slate-50 text-slate-500"
                       : plan.highlight
-                        ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/25 hover:from-indigo-500 hover:to-violet-500"
+                        ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/25 hover:from-indigo-500 hover:to-violet-500"
                         : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
                   }`}
                 >
@@ -283,7 +282,7 @@ export function SubscriptionClient({
           <div className="overflow-x-auto border-t border-slate-100">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead>
-                <tr className="bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                <tr className="bg-slate-50/60 text-xs font-medium text-slate-500">
                   <th className="px-5 py-3">Reference</th>
                   <th className="px-3 py-3">Date</th>
                   <th className="px-3 py-3">Plan</th>
@@ -295,7 +294,7 @@ export function SubscriptionClient({
               <tbody className="divide-y divide-slate-100">
                 {history.map((payment) => (
                   <tr key={payment.id}>
-                    <td className="px-5 py-3.5 font-mono text-xs font-bold text-slate-700">{payment.reference}</td>
+                    <td className="px-5 py-3.5 tabular-nums text-xs font-semibold text-slate-700">{payment.reference}</td>
                     <td className="px-3 py-3.5 text-xs text-slate-500">{formatDate(payment.createdAt)}</td>
                     <td className="px-3 py-3.5">
                       <Badge tone="indigo">{titleize(payment.plan)}</Badge>
@@ -305,7 +304,7 @@ export function SubscriptionClient({
                       {titleize(payment.method)}
                       {payment.cardLast4 ? ` •••• ${payment.cardLast4}` : ""}
                     </td>
-                    <td className="px-3 py-3.5 text-right font-bold text-slate-900">
+                    <td className="px-3 py-3.5 text-right font-semibold text-slate-900">
                       {formatMoney(payment.amountCents)}
                     </td>
                     <td className="px-5 py-3.5">

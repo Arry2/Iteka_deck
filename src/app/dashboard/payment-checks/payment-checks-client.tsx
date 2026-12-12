@@ -1,5 +1,6 @@
 "use client";
 
+import { UiIcon } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { Badge, EmptyState, Field, inputClass, Modal, SearchInput, Spinner, useToast } from "@/components/ui";
@@ -20,6 +21,8 @@ export type ProofRow = {
   createdAt: string;
   reviewedAt: string | null;
   photoUrl: string | null;
+  /** Saved AI reading of the receipt (JSON), if someone already asked for it. */
+  aiCheck: string | null;
   source: { reference: string; label: string; totalCents: number; paidCents: number; balanceCents: number; status: string; customerName: string | null } | null;
 };
 
@@ -30,7 +33,9 @@ const STATUS: Record<ProofRow["status"], { label: string; tone: "amber" | "emera
   rejected: { label: "Rejected", tone: "rose" },
 };
 
-export function PaymentChecksClient({ initial }: { initial: ProofRow[] }) {
+type AiState = { enabled: boolean; included: boolean };
+
+export function PaymentChecksClient({ initial, ai }: { initial: ProofRow[]; ai: AiState }) {
   const currency = useCurrency();
   const money = (c: number) => formatMoney(c, currency);
   const toast = useToast();
@@ -68,8 +73,7 @@ export function PaymentChecksClient({ initial }: { initial: ProofRow[] }) {
   return (
     <div className="space-y-6">
       <header data-reveal>
-        <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Billing</p>
-        <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Payment checks</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Payment checks</h1>
         <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
           Customers who paid by mobile money or bank send a receipt photo or paste the confirmation message. Check it against your account, then approve to add it to the order or hire.
         </p>
@@ -95,23 +99,23 @@ export function PaymentChecksClient({ initial }: { initial: ProofRow[] }) {
         <ul className="stagger grid gap-3 md:grid-cols-2">
           {shown.map((r) => (
             <li key={r.id}>
-              <button type="button" onClick={() => setOpen(r)} className="glass press flex w-full gap-3 rounded-2xl p-4 text-left transition hover:bg-white/70">
+              <button type="button" onClick={() => setOpen(r)} className="glass press flex w-full gap-3 rounded-xl p-4 text-left transition hover:bg-white/70">
                 {r.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={r.photoUrl} alt="" className="size-16 shrink-0 rounded-xl object-cover ring-1 ring-white" />
+                  <img src={r.photoUrl} alt="" className="size-16 shrink-0 rounded-lg object-cover ring-1 ring-slate-200" />
                 ) : (
-                  <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-white/70 text-2xl ring-1 ring-white">💬</span>
+                  <span className="grid size-16 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500"><UiIcon name="chat" className="size-6" /></span>
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="truncate text-sm font-bold text-slate-900">{r.payerName || r.source?.customerName || "Customer"}</p>
+                    <p className="truncate text-sm font-semibold text-slate-900">{r.payerName || r.source?.customerName || "Customer"}</p>
                     <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
                   </div>
                   <p className="text-xs text-slate-500">
-                    {r.sourceType === "sale" ? "📦 Order" : "🚗 Hire"} <span className="font-mono">{r.source?.reference ?? "—"}</span> · {formatDateTime(r.createdAt)}
+                    {r.sourceType === "sale" ? "Order" : "Hire"} <span className="tabular-nums">{r.source?.reference ?? "—"}</span> · {formatDateTime(r.createdAt)}
                   </p>
                   <p className="mt-1 text-sm">
-                    <span className="font-black text-slate-900">{money(r.amountCents)}</span>
+                    <span className="font-semibold text-slate-900">{money(r.amountCents)}</span>
                     <span className="text-xs text-slate-500"> · {METHODS[r.method] ?? r.method}{r.reference ? ` · ${r.reference}` : ""}</span>
                   </p>
                   {r.source ? (
@@ -126,18 +130,20 @@ export function PaymentChecksClient({ initial }: { initial: ProofRow[] }) {
         </ul>
       )}
 
-      {open ? <ReviewModal row={open} money={money} onClose={() => setOpen(null)} onReview={review} /> : null}
+      {open ? <ReviewModal row={open} ai={ai} money={money} onClose={() => setOpen(null)} onReview={review} /> : null}
     </div>
   );
 }
 
 function ReviewModal({
   row,
+  ai,
   money,
   onClose,
   onReview,
 }: {
   row: ProofRow;
+  ai: AiState;
   money: (c: number) => string;
   onClose: () => void;
   onReview: (row: ProofRow, action: "approve" | "reject", payload: { amount?: string; note?: string }) => Promise<void>;
@@ -199,8 +205,8 @@ function ReviewModal({
               ["Balance", money(src.balanceCents)],
             ].map(([l, v]) => (
               <div key={l} className="rounded-xl bg-white/70 p-2 ring-1 ring-white">
-                <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">{l}</p>
-                <p className={`text-sm font-black ${l === "Balance" && src.balanceCents > 0 ? "text-amber-600" : "text-slate-900"}`}>{v}</p>
+                <p className="text-xs font-medium text-slate-500">{l}</p>
+                <p className={`text-sm font-semibold ${l === "Balance" && src.balanceCents > 0 ? "text-amber-600" : "text-slate-900"}`}>{v}</p>
               </div>
             ))}
           </div>
@@ -210,18 +216,18 @@ function ReviewModal({
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           <dt className="text-slate-500">Customer says they paid</dt>
-          <dd className="font-bold text-slate-900">{money(row.amountCents)}</dd>
+          <dd className="font-semibold text-slate-900">{money(row.amountCents)}</dd>
           <dt className="text-slate-500">Method</dt>
           <dd className="text-slate-800">{METHODS[row.method] ?? row.method}</dd>
           <dt className="text-slate-500">Transaction ID</dt>
-          <dd className="font-mono text-slate-800">{row.reference || "—"}</dd>
+          <dd className="tabular-nums text-slate-800">{row.reference || "—"}</dd>
           <dt className="text-slate-500">Sent</dt>
           <dd className="text-slate-800">{formatDateTime(row.createdAt)}</dd>
         </dl>
 
         {row.message ? (
           <div>
-            <p className="mb-1 text-xs font-bold text-slate-500">Pasted message</p>
+            <p className="mb-1 text-xs font-semibold text-slate-500">Pasted message</p>
             <pre className="max-h-40 overflow-auto rounded-xl bg-slate-900/90 p-3 text-xs whitespace-pre-wrap text-slate-100">{row.message}</pre>
           </div>
         ) : null}
@@ -233,6 +239,8 @@ function ReviewModal({
             <span className="mt-1 block text-center text-[11px] text-slate-500">Tap to open full size</span>
           </a>
         ) : null}
+
+        {ai.enabled && ai.included && (row.photoUrl || row.message) ? <AiProofCheck row={row} /> : null}
 
         {pending ? (
           <>
@@ -253,5 +261,103 @@ function ReviewModal({
         {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}
       </div>
     </Modal>
+  );
+}
+
+type ProofCheck = {
+  verdict: "looks_right" | "check_carefully" | "does_not_match" | "unreadable";
+  summary: string;
+  reading: { amount: string | null; transactionId: string | null; paidAt: string | null; payerName: string | null; paidTo: string | null; status: string | null };
+  checks: { label: string; ok: boolean | null; detail: string }[];
+  checkedAt: string;
+};
+
+const VERDICT: Record<ProofCheck["verdict"], { label: string; box: string }> = {
+  looks_right: { label: "Looks right", box: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  check_carefully: { label: "Check carefully", box: "bg-amber-50 text-amber-800 ring-amber-200" },
+  does_not_match: { label: "Doesn't match", box: "bg-rose-50 text-rose-800 ring-rose-200" },
+  unreadable: { label: "Couldn't read it", box: "bg-slate-100 text-slate-700 ring-slate-200" },
+};
+
+/** "Check with AI": reads the receipt and compares it with the order. Staff still decide. */
+function AiProofCheck({ row }: { row: ProofRow }) {
+  const [check, setCheck] = useState<ProofCheck | null>(() => {
+    try {
+      return row.aiCheck ? (JSON.parse(row.aiCheck) as ProofCheck) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function run(again: boolean) {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/ai/proof/${row.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ again }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "The AI couldn't read it.");
+      setCheck(data.check as ProofCheck);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The AI couldn't read it.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!check) {
+    return (
+      <div className="rounded-xl bg-indigo-50/70 p-3 ring-1 ring-indigo-100">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-slate-700">
+            <UiIcon name="spark" className="mr-1 inline size-4 align-[-3px]" />Let AI read the receipt and compare it with this order.
+          </p>
+          <button type="button" className={btn.outline} disabled={busy} onClick={() => run(false)}>
+            {busy ? <Spinner /> : null}
+            {busy ? "Reading…" : "Check with AI"}
+          </button>
+        </div>
+        {error ? <p className="mt-2 text-sm font-medium text-rose-600">{error}</p> : null}
+      </div>
+    );
+  }
+
+  const v = VERDICT[check.verdict] ?? VERDICT.check_carefully;
+  const read = check.reading;
+  return (
+    <div className={`space-y-2.5 rounded-xl p-3 ring-1 ${v.box}`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm font-semibold">
+          <UiIcon name="spark" className="mr-1 inline size-4 align-[-3px]" />AI check: {v.label}
+        </p>
+        <button type="button" className={btn.tiny} disabled={busy} onClick={() => run(true)}>
+          {busy ? <Spinner className="size-3" /> : null}
+          Read again
+        </button>
+      </div>
+      <p className="text-sm">{check.summary}</p>
+      <ul className="space-y-1 text-sm">
+        {check.checks.map((c) => (
+          <li key={c.label} className="flex gap-2">
+            <span aria-hidden className="w-4 shrink-0 text-center font-semibold">
+              {c.ok === true ? "✓" : c.ok === false ? "✗" : "?"}
+            </span>
+            <span>
+              <span className="font-semibold">{c.label}:</span> {c.detail}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {read.paidAt || read.payerName ? (
+        <p className="text-xs opacity-80">
+          {read.payerName ? `From ${read.payerName}` : ""}
+          {read.payerName && read.paidAt ? " · " : ""}
+          {read.paidAt ?? ""}
+        </p>
+      ) : null}
+      <p className="text-[11px] opacity-70">AI can be wrong and can&apos;t see your account. Always confirm the money arrived before approving.</p>
+      {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}
+    </div>
   );
 }

@@ -11,6 +11,7 @@ import { useCan, useCurrency } from "@/components/currency";
 import { ImageUploader, type UploadedImage } from "@/components/image-uploader";
 import { CountUp } from "@/components/count-up";
 import { VEHICLE_TYPE_LABELS, VehicleArt } from "@/components/vehicle-art";
+import { AiWriteButton } from "@/components/ai-writer";
 
 type Draft = {
   name: string;
@@ -29,6 +30,7 @@ type Draft = {
   deposit: string;
   status: string;
   shopPublished: boolean;
+  description: string;
   notes: string;
   saleDailyRate: string;
   saleEndsAt: string;
@@ -51,6 +53,7 @@ const EMPTY: Draft = {
   deposit: "",
   status: "available",
   shopPublished: true,
+  description: "",
   notes: "",
   saleDailyRate: "",
   saleEndsAt: "",
@@ -138,6 +141,7 @@ export function FleetClient({
       deposit: centsToInput(v.depositCents),
       status: v.status,
       shopPublished: v.shopPublished,
+      description: v.description ?? "",
       notes: v.notes ?? "",
       saleDailyRate: v.saleDailyRateCents ? centsToInput(v.saleDailyRateCents) : "",
       saleEndsAt: v.saleEndsAt ? toZonedInput(v.saleEndsAt).slice(0, 10) : "",
@@ -196,8 +200,7 @@ export function FleetClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Hire</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Fleet</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Fleet</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             Cars, vans, trucks and equipment you hire out. {vehicleLimit < 100000 ? `${vehicles.length} of ${vehicleLimit} on your plan.` : ""}
           </p>
@@ -208,11 +211,11 @@ export function FleetClient({
           </Link>
           {canManage ? (
             atLimit ? (
-              <Link href="/dashboard/subscription" className={btn.accent}>
+              <Link href="/dashboard/subscription" className={btn.primary}>
                 Upgrade to add more
               </Link>
             ) : (
-              <button type="button" className={btn.accent} onClick={openCreate}>
+              <button type="button" className={btn.primary} onClick={openCreate}>
                 <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <path d="M10 4v12M4 10h12" strokeLinecap="round" />
                 </svg>
@@ -223,7 +226,7 @@ export function FleetClient({
         </div>
       </header>
 
-      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-strip grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: "Vehicles", value: String(stats.total), sub: `${stats.available} available now`, accent: "from-indigo-500 to-violet-500" },
           { label: "On hire now", value: String(stats.onHire), sub: `${stats.maintenance} in maintenance`, accent: "from-emerald-400 to-teal-500" },
@@ -232,8 +235,8 @@ export function FleetClient({
         ].map((s) => (
           <Card key={s.label} className="glass-hover group overflow-hidden">
             <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${s.accent}`} />
-            <p className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">{s.label}</p>
-            <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">
+            <p className="text-xs font-medium text-slate-400">{s.label}</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
               <CountUp value={s.value} />
             </p>
             <p className="mt-1.5 text-xs text-slate-500">{s.sub}</p>
@@ -271,8 +274,8 @@ export function FleetClient({
             {filtered.map((v) => {
               const status = statusOf(v);
               return (
-                <div key={v.id} data-reveal className="glass glass-hover group flex flex-col overflow-hidden rounded-2xl">
-                  <div className="relative h-36 overflow-hidden bg-gradient-to-br from-indigo-50 via-white to-violet-50">
+                <div key={v.id} data-reveal className="glass glass-hover group flex flex-col overflow-hidden rounded-xl">
+                  <div className="relative h-36 overflow-hidden bg-indigo-50">
                     <div className="absolute -right-8 -bottom-10 size-40 rounded-full bg-indigo-200/40 blur-2xl" aria-hidden />
                     {photos[v.id]?.[0] ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -285,9 +288,9 @@ export function FleetClient({
                       />
                     )}
                     {photos[v.id]?.length ? (
-                      <span className="absolute bottom-2 left-3 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-bold text-white">📷 {photos[v.id].length}</span>
+                      <span className="absolute bottom-2 left-3 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-xs font-medium text-white">{photos[v.id].length} photos</span>
                     ) : null}
-                    <span className="absolute top-3 left-3 rounded-md bg-slate-900/85 px-2 py-0.5 font-mono text-[11px] font-bold text-white shadow">{v.plate}</span>
+                    <span className="absolute top-3 left-3 rounded-md bg-slate-900/85 px-2 py-0.5 tabular-nums text-[11px] font-semibold text-white shadow">{v.plate}</span>
                     <span className="absolute top-3 right-3">
                       <Badge tone={status.tone}>{status.label}</Badge>
                     </span>
@@ -295,7 +298,7 @@ export function FleetClient({
                   <div className="flex flex-1 flex-col p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate font-bold text-slate-900">{v.name}</p>
+                        <p className="truncate font-semibold text-slate-900">{v.name}</p>
                         <p className="text-xs text-slate-500">
                           {VEHICLE_TYPE_LABELS[v.type] ?? v.type}
                           {v.year ? ` · ${v.year}` : ""}
@@ -303,7 +306,7 @@ export function FleetClient({
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="font-black text-slate-900">{formatMoney(v.dailyRateCents, currency)}</p>
+                        <p className="font-semibold text-slate-900">{formatMoney(v.dailyRateCents, currency)}</p>
                         <p className="text-[11px] text-slate-500">per day</p>
                       </div>
                     </div>
@@ -334,7 +337,7 @@ export function FleetClient({
                     </p>
                     <div className="mt-auto flex items-center gap-1 pt-4">
                       {v.status === "available" && canBook ? (
-                        <Link href={`/dashboard/bookings?new=${v.id}`} className={`${btn.accent} flex-1 py-1.5 text-xs`}>
+                        <Link href={`/dashboard/bookings?new=${v.id}`} className={`${btn.primary} flex-1 py-1.5 text-xs`}>
                           Book
                         </Link>
                       ) : null}
@@ -368,7 +371,7 @@ export function FleetClient({
             <button type="button" className={btn.outline} onClick={() => setOpen(false)} disabled={saving}>
               Cancel
             </button>
-            <button type="button" className={btn.accent} onClick={save} disabled={saving}>
+            <button type="button" className={btn.primary} onClick={save} disabled={saving}>
               {saving ? <Spinner /> : null}
               {editing ? "Save changes" : "Add vehicle"}
             </button>
@@ -376,7 +379,7 @@ export function FleetClient({
         }
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2 flex items-center gap-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-50 p-3 ring-1 ring-white">
+          <div className="sm:col-span-2 flex items-center gap-4 rounded-xl bg-indigo-50 p-3 ring-1 ring-white">
             <VehicleArt type={draft.type} color={draft.color} className="h-20 w-40 shrink-0" />
             <p className="text-xs text-slate-500">This is how the vehicle appears on your fleet board and on your public hire page.</p>
           </div>
@@ -384,7 +387,7 @@ export function FleetClient({
             <input className={inputClass} value={draft.name} onChange={set("name")} placeholder="Toyota Hilux Double Cab" />
           </Field>
           <Field label="Plate / ID">
-            <input className={`${inputClass} font-mono uppercase`} value={draft.plate} onChange={set("plate")} placeholder="RAC 123 A" />
+            <input className={`${inputClass} tabular-nums`} value={draft.plate} onChange={set("plate")} placeholder="RAC 123 A" />
           </Field>
           <Field label="Type">
             <select className={inputClass} value={draft.type} onChange={set("type")}>
@@ -468,7 +471,7 @@ export function FleetClient({
             <input type="date" className={inputClass} min={zonedDateFromToday()} value={draft.saleEndsAt} onChange={set("saleEndsAt")} />
           </Field>
           <div className="sm:col-span-2">
-            <p className="mb-1.5 text-xs font-semibold tracking-wide text-slate-700 uppercase">Photos</p>
+            <p className="mb-1.5 text-xs font-semibold text-slate-700">Photos</p>
             {editing ? (
               <ImageUploader
                 key={editing.id}
@@ -481,7 +484,37 @@ export function FleetClient({
               <p className="rounded-xl border-2 border-dashed border-slate-200 p-3 text-xs text-slate-500">Save the vehicle first — then add up to 6 photos.</p>
             )}
           </div>
-          <Field label="Notes" className="sm:col-span-2">
+          <Field label="Description" className="sm:col-span-2" hint="Shown to customers on your booking website">
+            <textarea
+              className={`${inputClass} min-h-20`}
+              value={draft.description}
+              onChange={set("description")}
+              maxLength={2000}
+              placeholder="Comfortable, fuel-efficient, ideal for airport runs and family trips…"
+            />
+            <AiWriteButton
+              kind="vehicle"
+              id={editing?.id}
+              context={() => ({
+                name: draft.name,
+                details: [
+                  VEHICLE_TYPE_LABELS[draft.type as keyof typeof VEHICLE_TYPE_LABELS] ?? draft.type,
+                  [draft.make, draft.model, draft.year].filter(Boolean).join(" "),
+                  draft.seats ? `${draft.seats} seats` : "",
+                  draft.capacityKg ? `${draft.capacityKg} kg payload` : "",
+                  draft.transmission,
+                  draft.fuel,
+                  draft.color,
+                  Number(draft.driverDaily) > 0 ? "driver available" : "",
+                  draft.description,
+                ]
+                  .filter(Boolean)
+                  .join(", "),
+              })}
+              onText={(text) => setDraft((d) => ({ ...d, description: text }))}
+            />
+          </Field>
+          <Field label="Notes" className="sm:col-span-2" hint="Only your team sees these">
             <textarea className={`${inputClass} min-h-20`} value={draft.notes} onChange={set("notes")} placeholder="Service history, GPS tracker ID…" />
           </Field>
         </div>

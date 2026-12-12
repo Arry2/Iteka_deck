@@ -1,5 +1,6 @@
 "use client";
 
+import { UiIcon } from "@/components/icons";
 import Link from "next/link";
 import {
   useCallback,
@@ -41,6 +42,18 @@ export const noticeIcon = (kind: string) =>
     : kind.startsWith("order_")
       ? "📦"
       : "🔔");
+
+/** The same, as a line icon (staff app). */
+const KIND_ICON: Record<string, string> = {
+  online_order: "cart",
+  booking_request: "calendar",
+  invoice_issued: "receipt",
+  refund_declined: "chat",
+  pickup_reminder: "key",
+  overdue_reminder: "alert",
+};
+const noticeIconName = (kind: string) =>
+  KIND_ICON[kind] ?? (kind.startsWith("booking_") ? "car" : kind.startsWith("order_") || kind.startsWith("invoice_") || kind.startsWith("refund_") ? "receipt" : "bell");
 
 export function timeAgo(iso: string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -178,7 +191,7 @@ export function NotificationBell({ tone }: { tone: "dark" | "light" }) {
         {state.unread ? (
           <span
             key={state.unread}
-            className="cart-bump absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white ring-2 ring-slate-900/10"
+            className="cart-bump absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white ring-2 ring-slate-900/10"
           >
             {state.unread > 99 ? "99+" : state.unread}
           </span>
@@ -191,10 +204,10 @@ export function NotificationBell({ tone }: { tone: "dark" | "light" }) {
               role="dialog"
               aria-label="Notifications"
               style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
-              className="animate-fade-in fixed z-[70] flex flex-col overflow-hidden rounded-2xl bg-white text-slate-800 shadow-2xl shadow-slate-900/25 ring-1 ring-slate-200"
+              className="animate-fade-in fixed z-[70] flex flex-col overflow-hidden rounded-xl bg-white text-slate-800 shadow-xl shadow-slate-900/15 ring-1 ring-slate-200"
             >
               <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
-                <p className="text-sm font-black text-slate-900">
+                <p className="text-sm font-semibold text-slate-900">
                   Notifications
                 </p>
                 {state.unread ? (
@@ -214,19 +227,19 @@ export function NotificationBell({ tone }: { tone: "dark" | "light" }) {
                   </li>
                 ) : state.items.length === 0 ? (
                   <li className="px-4 py-10 text-center text-sm text-slate-500">
-                    <span className="mb-2 block text-3xl">🔔</span>You&apos;re
+                    <span className="mx-auto mb-2 grid size-10 place-items-center rounded-full bg-slate-100 text-slate-500"><UiIcon name="bell" className="size-5" /></span>You&apos;re
                     all caught up.
                   </li>
                 ) : (
                   state.items.map((n) => {
                     const inner = (
                       <>
-                        <span className="mt-0.5 text-lg leading-none">
-                          {noticeIcon(n.kind)}
+                        <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600">
+                          <UiIcon name={noticeIconName(n.kind)} className="size-4" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span
-                            className={`block text-[13px] leading-snug ${n.readAt ? "text-slate-600" : "font-bold text-slate-900"}`}
+                            className={`block text-[13px] leading-snug ${n.readAt ? "text-slate-600" : "font-semibold text-slate-900"}`}
                           >
                             {n.title}
                           </span>

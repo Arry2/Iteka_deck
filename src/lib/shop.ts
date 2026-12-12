@@ -8,6 +8,7 @@ import { asPlanId, PLANS } from "@/lib/plans";
 import { parseProducts } from "@/lib/access";
 import { mediaFor, mediaUrl } from "@/lib/media";
 import { effectiveCents } from "@/lib/pricing";
+import { aiEnabled } from "@/lib/ai";
 
 /**
  * Public storefront data. Only what a visitor may see: no cost prices, no
@@ -42,6 +43,8 @@ export async function loadStorefront(slugRaw: string) {
     email: config.email,
     address: config.address,
     taxRate: config.taxRate,
+    /** The AI chat helper is shown (plan includes AI, the company left it on, AI is set up). */
+    aiHelper: Boolean(config.aiStorefrontHelper) && PLANS[asPlanId(org.plan)].modules.ai && aiEnabled(),
   };
 }
 
@@ -98,6 +101,7 @@ export async function publicVehicles(orgId: number) {
       transmission: vehicles.transmission,
       fuel: vehicles.fuel,
       color: vehicles.color,
+      description: vehicles.description,
       dailyRateCents: vehicles.dailyRateCents,
       driverDailyCents: vehicles.driverDailyCents,
       depositCents: vehicles.depositCents,

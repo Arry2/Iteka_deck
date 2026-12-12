@@ -73,6 +73,7 @@ export function parseVehicleInput(body: VehicleBody) {
     depositCents: parseMoney(body.deposit),
     status: pick(body.status, VEHICLE_STATUSES, "available"),
     shopPublished: body.shopPublished === undefined ? true : Boolean(body.shopPublished),
+    description: optionalString(body.description, 2000),
     notes: optionalString(body.notes, 1000),
   };
 }

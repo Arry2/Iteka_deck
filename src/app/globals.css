@@ -233,42 +233,42 @@
 :root[data-theme="dark"] :is(.bg-teal-500, .bg-teal-600, .bg-teal-700) { --color-teal-50: oklch(98.4% 0.014 180.72); --color-teal-100: oklch(95.3% 0.051 180.801); --color-teal-200: oklch(91% 0.096 180.426); --color-teal-300: oklch(85.5% 0.138 181.071); --color-teal-400: oklch(77.7% 0.152 181.912); --color-teal-500: oklch(70.4% 0.14 182.503); --color-teal-600: oklch(60% 0.118 184.704); --color-teal-700: oklch(51.1% 0.096 186.391); --color-teal-800: oklch(43.7% 0.078 188.216); --color-teal-900: oklch(38.6% 0.063 188.416); --color-teal-950: oklch(27.7% 0.046 192.524); }
 :root[data-theme="dark"] :is(.bg-pink-500, .bg-pink-600, .bg-pink-700) { --color-pink-50: oklch(97.1% 0.014 343.198); --color-pink-100: oklch(94.8% 0.028 342.258); --color-pink-200: oklch(89.9% 0.061 343.231); --color-pink-300: oklch(82.3% 0.12 346.018); --color-pink-400: oklch(71.8% 0.202 349.761); --color-pink-500: oklch(65.6% 0.241 354.308); --color-pink-600: oklch(59.2% 0.249 0.584); --color-pink-700: oklch(52.5% 0.223 3.958); --color-pink-800: oklch(45.9% 0.187 3.815); --color-pink-900: oklch(40.8% 0.153 2.432); --color-pink-950: oklch(28.4% 0.109 3.907); }
 :root[data-theme="dark"] :is(.bg-lime-500, .bg-lime-600, .bg-lime-700) { --color-lime-50: oklch(98.6% 0.031 120.757); --color-lime-100: oklch(96.7% 0.067 122.328); --color-lime-200: oklch(93.8% 0.127 124.321); --color-lime-300: oklch(89.7% 0.196 126.665); --color-lime-400: oklch(84.1% 0.238 128.85); --color-lime-500: oklch(76.8% 0.233 130.85); --color-lime-600: oklch(64.8% 0.2 131.684); --color-lime-700: oklch(53.2% 0.157 131.589); --color-lime-800: oklch(45.3% 0.124 130.933); --color-lime-900: oklch(40.5% 0.101 131.063); --color-lime-950: oklch(27.4% 0.072 132.109); }
-:root[data-theme="dark"] .bg-white { background-color: oklch(25% 0.03 260); }
-:root[data-theme="dark"] .bg-white\/40 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 40%, transparent); }
-:root[data-theme="dark"] .bg-white\/50 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 50%, transparent); }
-:root[data-theme="dark"] .bg-white\/55 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 55%, transparent); }
-:root[data-theme="dark"] .bg-white\/60 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 60%, transparent); }
-:root[data-theme="dark"] .bg-white\/70 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 70%, transparent); }
-:root[data-theme="dark"] .bg-white\/75 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 75%, transparent); }
-:root[data-theme="dark"] .bg-white\/80 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 80%, transparent); }
-:root[data-theme="dark"] .bg-white\/85 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 85%, transparent); }
-:root[data-theme="dark"] .bg-white\/90 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 90%, transparent); }
-:root[data-theme="dark"] .hover\:bg-white:hover { background-color: oklch(25% 0.03 260); }
-:root[data-theme="dark"] .hover\:bg-white\/40:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 40%, transparent); }
-:root[data-theme="dark"] .hover\:bg-white\/50:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 50%, transparent); }
-:root[data-theme="dark"] .hover\:bg-white\/55:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 55%, transparent); }
-:root[data-theme="dark"] .hover\:bg-white\/60:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 60%, transparent); }
-:root[data-theme="dark"] .hover\:bg-white\/70:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 70%, transparent); }
-:root[data-theme="dark"] .hover\:bg-white\/75:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 75%, transparent); }
-:root[data-theme="dark"] .hover\:bg-white\/80:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 80%, transparent); }
-:root[data-theme="dark"] .hover\:bg-white\/85:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 85%, transparent); }
-:root[data-theme="dark"] .hover\:bg-white\/90:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 90%, transparent); }
-:root[data-theme="dark"] .focus\:bg-white:focus { background-color: oklch(25% 0.03 260); }
-:root[data-theme="dark"] .focus\:bg-white\/40:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 40%, transparent); }
-:root[data-theme="dark"] .focus\:bg-white\/50:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 50%, transparent); }
-:root[data-theme="dark"] .focus\:bg-white\/55:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 55%, transparent); }
-:root[data-theme="dark"] .focus\:bg-white\/60:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 60%, transparent); }
-:root[data-theme="dark"] .focus\:bg-white\/70:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 70%, transparent); }
-:root[data-theme="dark"] .focus\:bg-white\/75:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 75%, transparent); }
-:root[data-theme="dark"] .focus\:bg-white\/80:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 80%, transparent); }
-:root[data-theme="dark"] .focus\:bg-white\/85:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 85%, transparent); }
-:root[data-theme="dark"] .focus\:bg-white\/90:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 90%, transparent); }
+:root[data-theme="dark"] .bg-white { background-color: oklch(23.5% 0.013 172); }
+:root[data-theme="dark"] .bg-white\/40 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 40%, transparent); }
+:root[data-theme="dark"] .bg-white\/50 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 50%, transparent); }
+:root[data-theme="dark"] .bg-white\/55 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 55%, transparent); }
+:root[data-theme="dark"] .bg-white\/60 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 60%, transparent); }
+:root[data-theme="dark"] .bg-white\/70 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 70%, transparent); }
+:root[data-theme="dark"] .bg-white\/75 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 75%, transparent); }
+:root[data-theme="dark"] .bg-white\/80 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 80%, transparent); }
+:root[data-theme="dark"] .bg-white\/85 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 85%, transparent); }
+:root[data-theme="dark"] .bg-white\/90 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 90%, transparent); }
+:root[data-theme="dark"] .hover\:bg-white:hover { background-color: oklch(23.5% 0.013 172); }
+:root[data-theme="dark"] .hover\:bg-white\/40:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 40%, transparent); }
+:root[data-theme="dark"] .hover\:bg-white\/50:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 50%, transparent); }
+:root[data-theme="dark"] .hover\:bg-white\/55:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 55%, transparent); }
+:root[data-theme="dark"] .hover\:bg-white\/60:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 60%, transparent); }
+:root[data-theme="dark"] .hover\:bg-white\/70:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 70%, transparent); }
+:root[data-theme="dark"] .hover\:bg-white\/75:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 75%, transparent); }
+:root[data-theme="dark"] .hover\:bg-white\/80:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 80%, transparent); }
+:root[data-theme="dark"] .hover\:bg-white\/85:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 85%, transparent); }
+:root[data-theme="dark"] .hover\:bg-white\/90:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 90%, transparent); }
+:root[data-theme="dark"] .focus\:bg-white:focus { background-color: oklch(23.5% 0.013 172); }
+:root[data-theme="dark"] .focus\:bg-white\/40:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 40%, transparent); }
+:root[data-theme="dark"] .focus\:bg-white\/50:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 50%, transparent); }
+:root[data-theme="dark"] .focus\:bg-white\/55:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 55%, transparent); }
+:root[data-theme="dark"] .focus\:bg-white\/60:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 60%, transparent); }
+:root[data-theme="dark"] .focus\:bg-white\/70:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 70%, transparent); }
+:root[data-theme="dark"] .focus\:bg-white\/75:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 75%, transparent); }
+:root[data-theme="dark"] .focus\:bg-white\/80:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 80%, transparent); }
+:root[data-theme="dark"] .focus\:bg-white\/85:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 85%, transparent); }
+:root[data-theme="dark"] .focus\:bg-white\/90:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 90%, transparent); }
 :root[data-theme="dark"] .border-white\/60 { border-color: oklch(100% 0 0 / 0.09); }
 :root[data-theme="dark"] .divide-white\/60 > :not(:last-child) { border-color: oklch(100% 0 0 / 0.09); }
 :root[data-theme="dark"] .border-white\/70 { border-color: oklch(100% 0 0 / 0.09); }
 :root[data-theme="dark"] .divide-white\/70 > :not(:last-child) { border-color: oklch(100% 0 0 / 0.09); }
 :root[data-theme="dark"] .ring-white, .ring-white\/70, .ring-white\/40 { --tw-ring-color: oklch(100% 0 0 / 0.09); }
-:root[data-theme="dark"] .via-white { --tw-gradient-via: oklch(25% 0.03 260); }
+:root[data-theme="dark"] .via-white { --tw-gradient-via: oklch(23.5% 0.013 172); }
 
 :root[data-theme="dark"] body { background-color: oklch(17% 0.02 260); }
 :root[data-theme="dark"] .liquid-bg { background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%); }
@@ -471,42 +471,42 @@
 :root[data-theme="system"] :is(.bg-teal-500, .bg-teal-600, .bg-teal-700) { --color-teal-50: oklch(98.4% 0.014 180.72); --color-teal-100: oklch(95.3% 0.051 180.801); --color-teal-200: oklch(91% 0.096 180.426); --color-teal-300: oklch(85.5% 0.138 181.071); --color-teal-400: oklch(77.7% 0.152 181.912); --color-teal-500: oklch(70.4% 0.14 182.503); --color-teal-600: oklch(60% 0.118 184.704); --color-teal-700: oklch(51.1% 0.096 186.391); --color-teal-800: oklch(43.7% 0.078 188.216); --color-teal-900: oklch(38.6% 0.063 188.416); --color-teal-950: oklch(27.7% 0.046 192.524); }
 :root[data-theme="system"] :is(.bg-pink-500, .bg-pink-600, .bg-pink-700) { --color-pink-50: oklch(97.1% 0.014 343.198); --color-pink-100: oklch(94.8% 0.028 342.258); --color-pink-200: oklch(89.9% 0.061 343.231); --color-pink-300: oklch(82.3% 0.12 346.018); --color-pink-400: oklch(71.8% 0.202 349.761); --color-pink-500: oklch(65.6% 0.241 354.308); --color-pink-600: oklch(59.2% 0.249 0.584); --color-pink-700: oklch(52.5% 0.223 3.958); --color-pink-800: oklch(45.9% 0.187 3.815); --color-pink-900: oklch(40.8% 0.153 2.432); --color-pink-950: oklch(28.4% 0.109 3.907); }
 :root[data-theme="system"] :is(.bg-lime-500, .bg-lime-600, .bg-lime-700) { --color-lime-50: oklch(98.6% 0.031 120.757); --color-lime-100: oklch(96.7% 0.067 122.328); --color-lime-200: oklch(93.8% 0.127 124.321); --color-lime-300: oklch(89.7% 0.196 126.665); --color-lime-400: oklch(84.1% 0.238 128.85); --color-lime-500: oklch(76.8% 0.233 130.85); --color-lime-600: oklch(64.8% 0.2 131.684); --color-lime-700: oklch(53.2% 0.157 131.589); --color-lime-800: oklch(45.3% 0.124 130.933); --color-lime-900: oklch(40.5% 0.101 131.063); --color-lime-950: oklch(27.4% 0.072 132.109); }
-:root[data-theme="system"] .bg-white { background-color: oklch(25% 0.03 260); }
-:root[data-theme="system"] .bg-white\/40 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 40%, transparent); }
-:root[data-theme="system"] .bg-white\/50 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 50%, transparent); }
-:root[data-theme="system"] .bg-white\/55 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 55%, transparent); }
-:root[data-theme="system"] .bg-white\/60 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 60%, transparent); }
-:root[data-theme="system"] .bg-white\/70 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 70%, transparent); }
-:root[data-theme="system"] .bg-white\/75 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 75%, transparent); }
-:root[data-theme="system"] .bg-white\/80 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 80%, transparent); }
-:root[data-theme="system"] .bg-white\/85 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 85%, transparent); }
-:root[data-theme="system"] .bg-white\/90 { background-color: color-mix(in oklab, oklch(25% 0.03 260) 90%, transparent); }
-:root[data-theme="system"] .hover\:bg-white:hover { background-color: oklch(25% 0.03 260); }
-:root[data-theme="system"] .hover\:bg-white\/40:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 40%, transparent); }
-:root[data-theme="system"] .hover\:bg-white\/50:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 50%, transparent); }
-:root[data-theme="system"] .hover\:bg-white\/55:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 55%, transparent); }
-:root[data-theme="system"] .hover\:bg-white\/60:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 60%, transparent); }
-:root[data-theme="system"] .hover\:bg-white\/70:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 70%, transparent); }
-:root[data-theme="system"] .hover\:bg-white\/75:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 75%, transparent); }
-:root[data-theme="system"] .hover\:bg-white\/80:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 80%, transparent); }
-:root[data-theme="system"] .hover\:bg-white\/85:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 85%, transparent); }
-:root[data-theme="system"] .hover\:bg-white\/90:hover { background-color: color-mix(in oklab, oklch(25% 0.03 260) 90%, transparent); }
-:root[data-theme="system"] .focus\:bg-white:focus { background-color: oklch(25% 0.03 260); }
-:root[data-theme="system"] .focus\:bg-white\/40:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 40%, transparent); }
-:root[data-theme="system"] .focus\:bg-white\/50:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 50%, transparent); }
-:root[data-theme="system"] .focus\:bg-white\/55:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 55%, transparent); }
-:root[data-theme="system"] .focus\:bg-white\/60:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 60%, transparent); }
-:root[data-theme="system"] .focus\:bg-white\/70:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 70%, transparent); }
-:root[data-theme="system"] .focus\:bg-white\/75:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 75%, transparent); }
-:root[data-theme="system"] .focus\:bg-white\/80:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 80%, transparent); }
-:root[data-theme="system"] .focus\:bg-white\/85:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 85%, transparent); }
-:root[data-theme="system"] .focus\:bg-white\/90:focus { background-color: color-mix(in oklab, oklch(25% 0.03 260) 90%, transparent); }
+:root[data-theme="system"] .bg-white { background-color: oklch(23.5% 0.013 172); }
+:root[data-theme="system"] .bg-white\/40 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 40%, transparent); }
+:root[data-theme="system"] .bg-white\/50 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 50%, transparent); }
+:root[data-theme="system"] .bg-white\/55 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 55%, transparent); }
+:root[data-theme="system"] .bg-white\/60 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 60%, transparent); }
+:root[data-theme="system"] .bg-white\/70 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 70%, transparent); }
+:root[data-theme="system"] .bg-white\/75 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 75%, transparent); }
+:root[data-theme="system"] .bg-white\/80 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 80%, transparent); }
+:root[data-theme="system"] .bg-white\/85 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 85%, transparent); }
+:root[data-theme="system"] .bg-white\/90 { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 90%, transparent); }
+:root[data-theme="system"] .hover\:bg-white:hover { background-color: oklch(23.5% 0.013 172); }
+:root[data-theme="system"] .hover\:bg-white\/40:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 40%, transparent); }
+:root[data-theme="system"] .hover\:bg-white\/50:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 50%, transparent); }
+:root[data-theme="system"] .hover\:bg-white\/55:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 55%, transparent); }
+:root[data-theme="system"] .hover\:bg-white\/60:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 60%, transparent); }
+:root[data-theme="system"] .hover\:bg-white\/70:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 70%, transparent); }
+:root[data-theme="system"] .hover\:bg-white\/75:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 75%, transparent); }
+:root[data-theme="system"] .hover\:bg-white\/80:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 80%, transparent); }
+:root[data-theme="system"] .hover\:bg-white\/85:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 85%, transparent); }
+:root[data-theme="system"] .hover\:bg-white\/90:hover { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 90%, transparent); }
+:root[data-theme="system"] .focus\:bg-white:focus { background-color: oklch(23.5% 0.013 172); }
+:root[data-theme="system"] .focus\:bg-white\/40:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 40%, transparent); }
+:root[data-theme="system"] .focus\:bg-white\/50:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 50%, transparent); }
+:root[data-theme="system"] .focus\:bg-white\/55:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 55%, transparent); }
+:root[data-theme="system"] .focus\:bg-white\/60:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 60%, transparent); }
+:root[data-theme="system"] .focus\:bg-white\/70:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 70%, transparent); }
+:root[data-theme="system"] .focus\:bg-white\/75:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 75%, transparent); }
+:root[data-theme="system"] .focus\:bg-white\/80:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 80%, transparent); }
+:root[data-theme="system"] .focus\:bg-white\/85:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 85%, transparent); }
+:root[data-theme="system"] .focus\:bg-white\/90:focus { background-color: color-mix(in oklab, oklch(23.5% 0.013 172) 90%, transparent); }
 :root[data-theme="system"] .border-white\/60 { border-color: oklch(100% 0 0 / 0.09); }
 :root[data-theme="system"] .divide-white\/60 > :not(:last-child) { border-color: oklch(100% 0 0 / 0.09); }
 :root[data-theme="system"] .border-white\/70 { border-color: oklch(100% 0 0 / 0.09); }
 :root[data-theme="system"] .divide-white\/70 > :not(:last-child) { border-color: oklch(100% 0 0 / 0.09); }
 :root[data-theme="system"] .ring-white, .ring-white\/70, .ring-white\/40 { --tw-ring-color: oklch(100% 0 0 / 0.09); }
-:root[data-theme="system"] .via-white { --tw-gradient-via: oklch(25% 0.03 260); }
+:root[data-theme="system"] .via-white { --tw-gradient-via: oklch(23.5% 0.013 172); }
 
 :root[data-theme="system"] body { background-color: oklch(17% 0.02 260); }
 :root[data-theme="system"] .liquid-bg { background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%); }
@@ -1099,3 +1099,146 @@ html .reveal-in { animation: scroll-reveal 0.75s var(--ease-out-expo) backwards;
 @media (prefers-reduced-motion: reduce) {
   .bell-ring { animation: none; }
 }
+
+/* =====================================================================
+   ITEKADECK UI 2.16 — the staff app (dashboard)
+   Calm, solid surfaces instead of glass; one typeface (Instrument Sans);
+   no drifting backgrounds or entrance effects. Scoped to pages that render
+   .app-shell (the dashboard layout), so the public websites keep their look.
+   Colours come from variables so dark mode only swaps the variables.
+   ===================================================================== */
+:root:has(.app-shell) {
+  --canvas: #f3f5f4;
+  --surface: #ffffff;
+  --surface-2: #f7f9f8;
+  --rule: #e2e8e5;
+  --rule-strong: #cfd8d4;
+  --ink: #15201e;
+  --muted: #64736f;
+  --accent: #0f766e;
+  --accent-strong: #115e59;
+  --accent-soft: #e6f2f0;
+  --side: #0d302d;
+  --side-ink: #e3eeec;
+  --side-muted: #93b2ac;
+  --side-line: rgb(255 255 255 / 0.08);
+  --pop-shadow: 0 1px 2px rgb(13 32 29 / 0.06), 0 24px 56px -24px rgb(13 32 29 / 0.32);
+}
+@media screen {
+  :root[data-theme="dark"]:has(.app-shell) {
+    --canvas: #0e1514;
+    --surface: #151e1c;
+    --surface-2: #1a2422;
+    --rule: rgb(255 255 255 / 0.08);
+    --rule-strong: rgb(255 255 255 / 0.15);
+    --ink: #e8efed;
+    --muted: #93a39f;
+    --accent: #2dd4bf;
+    --accent-strong: #5eead4;
+    --accent-soft: rgb(45 212 191 / 0.12);
+    --side: #0a1110;
+    --pop-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 56px -20px rgb(0 0 0 / 0.75);
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-theme="system"]:has(.app-shell) {
+    --canvas: #0e1514;
+    --surface: #151e1c;
+    --surface-2: #1a2422;
+    --rule: rgb(255 255 255 / 0.08);
+    --rule-strong: rgb(255 255 255 / 0.15);
+    --ink: #e8efed;
+    --muted: #93a39f;
+    --accent: #2dd4bf;
+    --accent-strong: #5eead4;
+    --accent-soft: rgb(45 212 191 / 0.12);
+    --side: #0a1110;
+    --pop-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 56px -20px rgb(0 0 0 / 0.75);
+  }
+}
+
+:root:has(.app-shell) body {
+  background: var(--canvas);
+  font-family: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.003em;
+}
+:root:has(.app-shell) ::selection { background: rgb(15 118 110 / 0.18); }
+
+/* Background: flat. */
+:root:has(.app-shell) .liquid-bg { background: var(--canvas); }
+:root:has(.app-shell) .liquid-bg span,
+:root:has(.app-shell) .liquid-bg::after { display: none; }
+
+/* Surfaces: white cards with a hairline, no glass. */
+:root:has(.app-shell) .glass {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  box-shadow: 0 1px 0 rgb(13 32 29 / 0.03);
+}
+:root:has(.app-shell) .glass-strong { background: var(--surface); box-shadow: var(--pop-shadow); }
+:root:has(.app-shell) .glass-strong::before { display: none; }
+:root:has(.app-shell) .glass-hover { transition: border-color 0.15s ease, background-color 0.15s ease; }
+:root:has(.app-shell) .glass-hover:hover { transform: none; border-color: var(--rule-strong); box-shadow: 0 1px 0 rgb(13 32 29 / 0.03); }
+:root:has(.app-shell) .glass-dark { background: var(--side); border-color: var(--side-line); box-shadow: none; }
+
+/* Buttons and motion: quiet. */
+:root:has(.app-shell) .btn-liquid { box-shadow: none; filter: none; }
+:root:has(.app-shell) .btn-liquid::after { display: none; }
+:root:has(.app-shell) .press:active,
+:root:has(.app-shell) .btn-liquid:active { transform: none; }
+:root:has(.app-shell) .page-enter > * > *,
+:root:has(.app-shell) .stagger > *,
+:root:has(.app-shell) .timeline-bar,
+:root:has(.app-shell) .animate-grow-bar { animation: none; }
+:root:has(.app-shell) .timeline-bar:hover { transform: none; filter: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent); }
+:root:has(.app-shell) .reveal-pending { opacity: 1; transform: none; }
+:root:has(.app-shell) .reveal-in { animation: none; }
+@keyframes ui-appear { from { opacity: 0; transform: translateY(4px); } }
+:root:has(.app-shell) .animate-spring-in { animation: ui-appear 0.16s ease-out both; }
+:root:has(.app-shell) .drawer-in { animation-duration: 0.22s; }
+@keyframes ui-pulse { 50% { opacity: 0.55; } }
+:root:has(.app-shell) .skeleton { background: var(--surface-2); animation: ui-pulse 1.6s ease-in-out infinite; }
+:root:has(.app-shell) .skeleton::after { display: none; }
+:root:has(.app-shell) .route-bar { height: 2px; background: var(--accent); box-shadow: none; animation: none; }
+:root:has(.app-shell) .liquid-fill { background: #0f766e; }
+:root:has(.app-shell) .liquid-fill::before,
+:root:has(.app-shell) .liquid-fill::after { display: none; }
+
+/* Sidebar */
+:root:has(.app-shell) .nav-active { background: rgb(255 255 255 / 0.09); box-shadow: none; }
+:root:has(.app-shell) .nav-active::before { background: #5eead4; box-shadow: none; animation: none; left: -0.75rem; width: 3px; }
+
+/* Scrollbars that fit the canvas */
+:root:has(.app-shell) * { scrollbar-color: var(--rule-strong) transparent; }
+:root:has(.app-shell) *::-webkit-scrollbar-thumb { background-color: var(--rule-strong); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.app-shell) *, :root:has(.app-shell) *::before, :root:has(.app-shell) *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+/* Text on the accent colour: white in light mode, dark ink on the bright dark-mode teal. */
+@media screen {
+  :root[data-theme="dark"]:has(.app-shell) .dark-on-accent { color: #052320; }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-theme="system"]:has(.app-shell) .dark-on-accent { color: #052320; }
+}
+:root:has(.app-shell) .bell-ring { animation: none; }
+/* KPI rows: one panel split by hairlines instead of separate floating cards. */
+:root:has(.app-shell) .stat-strip {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 1px 0 rgb(13 32 29 / 0.03);
+}
+:root:has(.app-shell) .stat-strip > * {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: 1px 0 0 var(--rule), 0 1px 0 var(--rule);
+  animation: none;
+}
+:root:has(.app-shell) .stat-strip > * > .absolute.inset-x-0.top-0 { display: none; }

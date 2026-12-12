@@ -22,7 +22,7 @@ import { MYSQL_DDL, POSTGRES_DDL } from "./ddl";
  */
 
 /** Bump whenever ddl.ts or UPGRADES changes. */
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 type BootstrapResult = {
   dialect: "mysql" | "postgres";
@@ -165,6 +165,10 @@ const PG_UPGRADES: string[] = [
   `UPDATE "sales" SET "paid_cents" = "total_cents" WHERE "status" = 'paid' AND "paid_cents" = 0`,
   // v12 — new teal brand: websites still on the old default purple move to teal
   `UPDATE "settings" SET "brand_color" = '#0f766e' WHERE lower("brand_color") = '#4f46e5'`,
+  // v13 — AI features (ai_usage comes from the main DDL)
+  `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ai_storefront_helper" boolean DEFAULT true NOT NULL`,
+  `ALTER TABLE "payment_proofs" ADD COLUMN IF NOT EXISTS "ai_check" text`,
+  `ALTER TABLE "vehicles" ADD COLUMN IF NOT EXISTS "description" text`,
 ];
 
 const MYSQL_UPGRADES: string[] = [
@@ -243,6 +247,10 @@ const MYSQL_UPGRADES: string[] = [
   "UPDATE `sales` SET `paid_cents` = `total_cents` WHERE `status` = 'paid' AND `paid_cents` = 0",
   // v12 — new teal brand: websites still on the old default purple move to teal
   "UPDATE `settings` SET `brand_color` = '#0f766e' WHERE lower(`brand_color`) = '#4f46e5'",
+  // v13 — AI features (ai_usage comes from the main DDL)
+  "ALTER TABLE `settings` ADD COLUMN `ai_storefront_helper` boolean DEFAULT true NOT NULL",
+  "ALTER TABLE `payment_proofs` ADD COLUMN `ai_check` text",
+  "ALTER TABLE `vehicles` ADD COLUMN `description` text",
 ];
 
 /* ------------------------------------------------------------------ */

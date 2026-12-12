@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Product } from "@/db/schema";
 import { centsToInput, formatMoney, toZonedInput, zonedDateFromToday } from "@/lib/format";
 import { useApiList } from "@/components/use-api-list";
+import { AiWriteButton } from "@/components/ai-writer";
 import {
   Badge,
   btn,
@@ -204,8 +205,7 @@ export function ProductsClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Catalogue</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Products</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Products</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             {list.items.length} SKUs · {formatMoney(stats.stockValue, currency)} at cost · {formatMoney(stats.retailValue, currency)} at retail
           </p>
@@ -215,7 +215,7 @@ export function ProductsClient({
           <Link href="/dashboard/inventory" className={btn.outline}>
             Stock control
           </Link>
-          <button type="button" className={btn.accent} onClick={openCreate}>
+          <button type="button" className={btn.primary} onClick={openCreate}>
             <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M10 4v12M4 10h12" strokeLinecap="round" />
             </svg>
@@ -224,15 +224,15 @@ export function ProductsClient({
         </div>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stat-strip grid gap-4 sm:grid-cols-3">
         {[
           { label: "SKUs tracked", value: String(list.items.length), tone: "text-slate-900" },
           { label: "Stock value at cost", value: formatMoney(stats.stockValue, currency), tone: "text-slate-900" },
           { label: "Low / out of stock", value: String(stats.low), tone: stats.low > 0 ? "text-amber-600" : "text-slate-900" },
         ].map((stat) => (
           <Card key={stat.label}>
-            <p className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">{stat.label}</p>
-            <p className={`mt-2 text-2xl font-black tracking-tight ${stat.tone}`}>{stat.value}</p>
+            <p className="text-xs font-medium text-slate-400">{stat.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tracking-tight ${stat.tone}`}>{stat.value}</p>
           </Card>
         ))}
       </div>
@@ -246,7 +246,7 @@ export function ProductsClient({
                 {productsUsed} of {productsLimit} product slots used on your plan.
               </p>
             </div>
-            <Link href="/dashboard/subscription" className={btn.accent}>
+            <Link href="/dashboard/subscription" className={btn.primary}>
               Upgrade plan
             </Link>
           </div>
@@ -302,7 +302,7 @@ export function ProductsClient({
               title="No products yet"
               description="Add your first SKU with cost, price and reorder level to start selling."
               action={
-                <button type="button" className={btn.accent} onClick={openCreate}>
+                <button type="button" className={btn.primary} onClick={openCreate}>
                   Add your first product
                 </button>
               }
@@ -331,7 +331,7 @@ export function ProductsClient({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                <tr className="border-b border-slate-100 bg-slate-50/60 text-xs font-medium text-slate-500">
                   <th className="px-5 py-3">Product</th>
                   <th className="px-3 py-3">Category</th>
                   <th className="px-3 py-3 text-right">Cost</th>
@@ -352,7 +352,7 @@ export function ProductsClient({
                     <tr key={product.id} className={`transition hover:bg-slate-50/80 ${product.id < 0 ? "opacity-60" : ""}`}>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
-                          <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">
+                          <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200">
                             {product.id < 0 ? (
                               <Spinner className="size-3.5" />
                             ) : photos[product.id]?.[0] ? (
@@ -364,7 +364,7 @@ export function ProductsClient({
                           </span>
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-slate-900">{product.name}</p>
-                            <p className="truncate font-mono text-[11px] text-slate-400">{product.sku}</p>
+                            <p className="truncate tabular-nums text-[11px] text-slate-400">{product.sku}</p>
                           </div>
                         </div>
                       </td>
@@ -375,7 +375,7 @@ export function ProductsClient({
                       <td className="px-3 py-3.5 text-right font-semibold text-slate-900">
                         {formatMoney(product.priceCents, currency)}
                         {product.salePriceCents && (!product.saleEndsAt || new Date(product.saleEndsAt) > new Date()) ? (
-                          <span className="block text-[11px] font-bold text-rose-600">Online {formatMoney(product.salePriceCents, currency)}</span>
+                          <span className="block text-[11px] font-semibold text-rose-600">Online {formatMoney(product.salePriceCents, currency)}</span>
                         ) : null}
                       </td>
                       <td className="px-3 py-3.5 text-right">
@@ -390,7 +390,7 @@ export function ProductsClient({
                           <Badge tone="slate">Archived</Badge>
                         ) : (
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold ${
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold ${
                               product.stockQty === 0
                                 ? "bg-rose-50 text-rose-600"
                                 : low
@@ -437,7 +437,7 @@ export function ProductsClient({
             <button type="button" className={btn.outline} onClick={() => setModalOpen(false)} disabled={saving}>
               Cancel
             </button>
-            <button type="button" className={btn.accent} onClick={() => void save()} disabled={saving}>
+            <button type="button" className={btn.primary} onClick={() => void save()} disabled={saving}>
               {saving ? <Spinner /> : null}
               {editing ? "Save changes" : "Add product"}
             </button>
@@ -456,7 +456,7 @@ export function ProductsClient({
           </Field>
           <Field label="SKU" hint="Unique">
             <input
-              className={`${inputClass} font-mono`}
+              className={`${inputClass} tabular-nums`}
               value={draft.sku}
               onChange={(e) => setDraft({ ...draft, sku: e.target.value.toUpperCase() })}
               placeholder="AUD-HP-700"
@@ -532,7 +532,7 @@ export function ProductsClient({
             </select>
           </Field>
           <div className="sm:col-span-2">
-            <p className="mb-1.5 text-xs font-semibold tracking-wide text-slate-700 uppercase">Photos</p>
+            <p className="mb-1.5 text-xs font-semibold text-slate-700">Photos</p>
             {editing && editing.id > 0 ? (
               <ImageUploader
                 key={editing.id}
@@ -569,6 +569,12 @@ export function ProductsClient({
               value={draft.description}
               onChange={(e) => setDraft({ ...draft, description: e.target.value })}
               placeholder="Specs, packaging, supplier notes…"
+            />
+            <AiWriteButton
+              kind="product"
+              id={editing?.id}
+              context={() => ({ name: draft.name, details: [draft.category, draft.unit ? `sold per ${draft.unit}` : "", draft.description].filter(Boolean).join(", ") })}
+              onText={(text) => setDraft((d) => ({ ...d, description: text }))}
             />
           </Field>
         </div>

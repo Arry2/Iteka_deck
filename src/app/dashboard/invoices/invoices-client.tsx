@@ -1,5 +1,6 @@
 "use client";
 
+import { UiIcon } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { formatDate, formatMoney } from "@/lib/format";
 import { Badge, EmptyState, Field, inputClass, Modal, SearchInput, Spinner, useToast } from "@/components/ui";
@@ -91,40 +92,39 @@ export function InvoicesClient({ initial, ready: initialReady, canRefund }: { in
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4" data-reveal>
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Billing</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Invoices</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Invoices</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-500">
             Customers get their invoice when they confirm the order was delivered or the vehicle returned. You can also issue it yourself. A refund declines the invoice.
           </p>
         </div>
       </header>
 
-      <div className="stagger grid gap-3 sm:grid-cols-3">
+      <div className="stat-strip grid gap-3 sm:grid-cols-3">
         {[
           ["Invoiced (active)", money(totals.issued)],
           ["Refunded", money(totals.refunded)],
           ["Refund requests", String(totals.requests)],
         ].map(([label, value]) => (
-          <div key={label} className="glass rounded-2xl p-4">
-            <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">{label}</p>
-            <p className={`mt-1 text-2xl font-black ${label === "Refund requests" && totals.requests ? "text-amber-600" : "text-slate-900"}`}>{value}</p>
+          <div key={label} className="glass rounded-xl p-4">
+            <p className="text-xs font-medium text-slate-500">{label}</p>
+            <p className={`mt-1 text-2xl font-semibold ${label === "Refund requests" && totals.requests ? "text-amber-600" : "text-slate-900"}`}>{value}</p>
           </div>
         ))}
       </div>
 
       {ready.length ? (
-        <section className="glass rounded-2xl p-4 sm:p-5" data-reveal>
-          <h2 className="text-sm font-bold text-slate-900">Ready to invoice</h2>
+        <section className="glass rounded-xl p-4 sm:p-5" data-reveal>
+          <h2 className="text-sm font-semibold text-slate-900">Ready to invoice</h2>
           <p className="text-xs text-slate-500">Finished but not yet confirmed by the customer — guests can&apos;t confirm online, so issue these yourself.</p>
           <ul className="rows-enter mt-3 divide-y divide-white/60">
             {ready.map((r) => (
               <li key={`${r.type}:${r.id}`} className="flex flex-wrap items-center gap-3 py-2.5">
-                <span className="text-lg">{r.type === "sale" ? "📦" : "🚗"}</span>
+                <UiIcon name={r.type === "sale" ? "box" : "car"} className="size-4 text-slate-500" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-900">{r.name} · <span className="font-mono">{r.reference}</span></p>
+                  <p className="text-sm font-semibold text-slate-900">{r.name} · <span className="tabular-nums">{r.reference}</span></p>
                   <p className="text-xs text-slate-500">{r.detail} · {formatDate(r.at)}</p>
                 </div>
-                <span className="text-sm font-bold text-slate-900">{money(r.totalCents)}</span>
+                <span className="text-sm font-semibold text-slate-900">{money(r.totalCents)}</span>
                 <button type="button" className={btn.outline} disabled={issuing === `${r.type}:${r.id}`} onClick={() => issue(r)}>
                   {issuing === `${r.type}:${r.id}` ? <Spinner /> : null}
                   Issue invoice
@@ -150,9 +150,9 @@ export function InvoicesClient({ initial, ready: initialReady, canRefund }: { in
       {shown.length === 0 ? (
         <EmptyState title="No invoices here yet" description="Invoices appear when customers confirm their orders and hires, or when you issue one." />
       ) : (
-        <div className="glass overflow-hidden rounded-2xl">
+        <div className="glass overflow-hidden rounded-xl">
           <table className="w-full text-sm">
-            <thead className="bg-white/50 text-left text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            <thead className="bg-white/50 text-left text-xs font-medium text-slate-500">
               <tr>
                 <th className="px-4 py-3">Invoice</th>
                 <th className="hidden px-4 py-3 sm:table-cell">Customer</th>
@@ -165,7 +165,7 @@ export function InvoicesClient({ initial, ready: initialReady, canRefund }: { in
               {shown.map((r) => (
                 <tr key={r.id} className="cursor-pointer transition hover:bg-white/60" onClick={() => setViewing(r)}>
                   <td className="px-4 py-3">
-                    <p className="font-mono text-xs font-bold text-slate-900">{r.number}</p>
+                    <p className="tabular-nums text-xs font-semibold text-slate-900">{r.number}</p>
                     <p className="text-[11px] text-slate-500">{r.sourceType === "sale" ? "Order" : "Hire"} · {r.confirmedBy === "customer" ? "confirmed by customer" : "issued by staff"}</p>
                   </td>
                   <td className="hidden px-4 py-3 sm:table-cell">
@@ -174,7 +174,7 @@ export function InvoicesClient({ initial, ready: initialReady, canRefund }: { in
                   </td>
                   <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{formatDate(r.issuedAt)}</td>
                   <td className="px-4 py-3"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></td>
-                  <td className={`px-4 py-3 text-right font-bold ${r.status === "refunded" ? "text-slate-400 line-through" : "text-slate-900"}`}>{money(r.totalCents)}</td>
+                  <td className={`px-4 py-3 text-right font-semibold ${r.status === "refunded" ? "text-slate-400 line-through" : "text-slate-900"}`}>{money(r.totalCents)}</td>
                 </tr>
               ))}
             </tbody>
@@ -220,7 +220,7 @@ export function InvoicesClient({ initial, ready: initialReady, canRefund }: { in
                 ))}
                 {viewing.discountCents ? <tr><td className="py-2 text-slate-500">Discount</td><td className="py-2 text-right text-emerald-600">−{money(viewing.discountCents)}</td></tr> : null}
                 {viewing.taxCents ? <tr><td className="py-2 text-slate-500">Tax</td><td className="py-2 text-right">{money(viewing.taxCents)}</td></tr> : null}
-                <tr><td className="py-2 font-bold text-slate-900">Total</td><td className="py-2 text-right text-lg font-black text-slate-900">{money(viewing.totalCents)}</td></tr>
+                <tr><td className="py-2 font-semibold text-slate-900">Total</td><td className="py-2 text-right text-lg font-semibold text-slate-900">{money(viewing.totalCents)}</td></tr>
               </tbody>
             </table>
             <p className="text-xs text-slate-500">Issued {formatDate(viewing.issuedAt)}{viewing.customerEmail ? ` · emailed to ${viewing.customerEmail}` : ""}</p>

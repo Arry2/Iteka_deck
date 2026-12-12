@@ -190,15 +190,14 @@ export function PurchasesClient({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">Supply</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Purchase orders</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900 sm:text-[1.75rem]">Purchase orders</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             {list.items.length} orders · {formatMoney(summary.spend, currency)} spend in view
           </p>
         </div>
         <div className="flex items-center gap-2">
           <ExportButton type="purchases" />
-          <button type="button" className={btn.accent} onClick={startCreate}>
+          <button type="button" className={btn.primary} onClick={startCreate}>
             <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M10 4v12M4 10h12" strokeLinecap="round" />
             </svg>
@@ -207,15 +206,15 @@ export function PurchasesClient({
         </div>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stat-strip grid gap-4 sm:grid-cols-3">
         {[
           { label: "Spend in view", value: formatMoney(summary.spend, currency) },
           { label: "Units ordered", value: formatNumber(summary.units) },
           { label: "Awaiting delivery", value: String(summary.open) },
         ].map((stat) => (
           <Card key={stat.label}>
-            <p className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">{stat.label}</p>
-            <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">{stat.value}</p>
+            <p className="text-xs font-medium text-slate-400">{stat.label}</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{stat.value}</p>
           </Card>
         ))}
       </div>
@@ -255,7 +254,7 @@ export function PurchasesClient({
               title="No purchase orders"
               description="Record stock you buy from suppliers. Received orders post straight into inventory."
               action={
-                <button type="button" className={btn.accent} onClick={startCreate}>
+                <button type="button" className={btn.primary} onClick={startCreate}>
                   Raise a purchase order
                 </button>
               }
@@ -283,7 +282,7 @@ export function PurchasesClient({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[880px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                <tr className="border-b border-slate-100 bg-slate-50/60 text-xs font-medium text-slate-500">
                   <th className="px-5 py-3">Reference</th>
                   <th className="px-3 py-3">Supplier</th>
                   <th className="px-3 py-3">Date</th>
@@ -297,13 +296,13 @@ export function PurchasesClient({
                 {filtered.map((purchase) => (
                   <tr key={purchase.id} className={`transition hover:bg-slate-50/80 ${purchase.id < 0 ? "opacity-60" : ""}`}>
                     <td className="px-5 py-3.5">
-                      <p className="font-mono text-xs font-bold text-slate-700">{purchase.reference}</p>
+                      <p className="tabular-nums text-xs font-semibold text-slate-700">{purchase.reference}</p>
                       <p className="text-[11px] text-slate-400">{purchase.createdByName ?? "—"}</p>
                     </td>
                     <td className="px-3 py-3.5 font-semibold text-slate-800">{purchase.supplierName}</td>
                     <td className="px-3 py-3.5 text-xs text-slate-500">{formatDate(purchase.purchasedAt)}</td>
-                    <td className="px-3 py-3.5 text-right font-mono text-xs text-slate-600">{purchase.itemCount}</td>
-                    <td className="px-3 py-3.5 text-right font-bold text-slate-900">
+                    <td className="px-3 py-3.5 text-right tabular-nums text-xs text-slate-600">{purchase.itemCount}</td>
+                    <td className="px-3 py-3.5 text-right font-semibold text-slate-900">
                       {formatMoney(purchase.totalCents, currency)}
                     </td>
                     <td className="px-3 py-3.5">
@@ -349,7 +348,7 @@ export function PurchasesClient({
             <button type="button" className={btn.outline} onClick={() => setModalOpen(false)} disabled={saving}>
               Cancel
             </button>
-            <button type="button" className={btn.accent} onClick={() => void save()} disabled={saving}>
+            <button type="button" className={btn.primary} onClick={() => void save()} disabled={saving}>
               {saving ? <Spinner /> : null}
               {editing ? "Save changes" : "Create order"}
             </button>
@@ -397,7 +396,7 @@ export function PurchasesClient({
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-xs font-semibold tracking-wide text-slate-700 uppercase">Order lines</p>
+              <p className="text-xs font-semibold text-slate-700">Order lines</p>
               <button
                 type="button"
                 className={btn.tiny}
@@ -478,8 +477,8 @@ export function PurchasesClient({
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
-            <span className="text-sm font-bold text-slate-900">Order total</span>
-            <span className="text-lg font-black text-slate-900">{formatMoney(total, currency)}</span>
+            <span className="text-sm font-semibold text-slate-900">Order total</span>
+            <span className="text-lg font-semibold text-slate-900">{formatMoney(total, currency)}</span>
           </div>
 
           {error ? (

@@ -45,12 +45,12 @@ export function PageSkeleton({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-2">
           {eyebrow ? (
-            <p className="text-xs font-bold tracking-widest text-indigo-600 uppercase">
-              <Ghost className="px-1 text-xs font-bold tracking-widest uppercase">{eyebrow}</Ghost>
+            <p className="text-xs font-medium text-indigo-600">
+              <Ghost className="px-1 text-xs font-medium">{eyebrow}</Ghost>
             </p>
           ) : null}
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-            <Ghost className="px-1 text-2xl font-black tracking-tight sm:text-3xl">{title}</Ghost>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+            <Ghost className="px-1 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</Ghost>
           </h1>
           <p className="text-sm text-slate-400">
             <Ghost className="px-1 text-sm">{description}</Ghost>

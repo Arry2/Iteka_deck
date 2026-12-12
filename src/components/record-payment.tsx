@@ -90,7 +90,7 @@ export function RecordPaymentModal({
             Close
           </button>
           {balance > 0 ? (
-            <button type="button" className={btn.accent} onClick={() => void save()} disabled={busy}>
+            <button type="button" className={btn.primary} onClick={() => void save()} disabled={busy}>
               {busy ? <Spinner /> : null}
               Record payment
             </button>
@@ -105,8 +105,8 @@ export function RecordPaymentModal({
           ["Balance", money(balance), balance > 0 ? "text-amber-700" : "text-emerald-700"],
         ].map(([k, v, tone]) => (
           <div key={k} className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100">
-            <p className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">{k}</p>
-            <p className={`mt-1 font-mono text-sm font-bold ${tone}`}>{v}</p>
+            <p className="text-xs font-semibold text-slate-500">{k}</p>
+            <p className={`mt-1 tabular-nums text-sm font-semibold ${tone}`}>{v}</p>
           </div>
         ))}
       </div>
@@ -132,7 +132,7 @@ export function RecordPaymentModal({
         <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">Paid in full — nothing more to record.</p>
       )}
       <div className="mt-5">
-        <p className="text-xs font-bold tracking-wide text-slate-500 uppercase">Payments so far</p>
+        <p className="text-xs font-medium text-slate-500">Payments so far</p>
         {history === null ? (
           <div className="py-3"><Spinner /></div>
         ) : history.length === 0 ? (
@@ -146,7 +146,7 @@ export function RecordPaymentModal({
                   {p.reference ? ` · ${p.reference}` : ""}
                   {p.proofId ? " · from customer's proof" : ""}
                 </span>
-                <span className="font-mono font-semibold text-slate-900">{money(p.amountCents)}</span>
+                <span className="tabular-nums font-semibold text-slate-900">{money(p.amountCents)}</span>
               </li>
             ))}
           </ul>

@@ -82,6 +82,42 @@ Vercel's servers have no fixed IP address, so in Brevo → **Security →
 Authorised IPs**, turn IP blocking **off** (otherwise you get
 `525 Unauthorized IP address`). Then Admin → *Send test email*.
 
+## AI features (optional)
+
+The AI assistant, receipt checks, "Write with AI" and the website chat helper
+work with **Groq** (free plan) or **Claude** (paid). Only Pro and Business
+companies get them, with a monthly allowance (500 / 3,000 answers per company).
+
+### Groq (free)
+
+1. Go to **console.groq.com**, sign up (no card needed), open **API Keys →
+   Create API Key**, and copy it.
+2. Vercel → Settings → Environment Variables → add `GROQ_API_KEY` with the key
+   (Production). Redeploy.
+3. Open **Platform admin**: the **AI features** card shows **On · Groq**.
+
+The free plan has limits for the whole platform (all companies together), shown
+under **Limits** in the Groq console: roughly 30 requests a minute, 1,000 a
+day and 8,000 tokens a minute for the default model. One question can take
+2–4 requests. When a limit is reached, people see "The AI has reached its
+limit for now" and can try again later. When you have more customers, upgrade
+in the Groq console (pay as you go) or switch to Claude.
+
+### Claude (paid)
+
+1. **console.anthropic.com** → Billing (add a payment method) → API keys →
+   Create key.
+2. Add `ANTHROPIC_API_KEY` in Vercel and redeploy. If both keys are set,
+   Claude is used unless you also set `AI_PROVIDER=groq`.
+3. Set a monthly spend limit in the Anthropic console (Billing → Limits).
+
+The default Claude model costs about $0.10 per million tokens read and $0.50
+per million written: roughly $1–3 per 1,000 answers.
+
+Never set `AI_FAKE` on the live site (it's for tests and is ignored there).
+Companies can switch the website chat helper off in **Settings → AI features**.
+Keep keys secret like passwords: never share them in screenshots or chat.
+
 ## 5. Your own domain (optional)
 
 Vercel → Project → **Settings → Domains** → add `app.yourshop.com` and create

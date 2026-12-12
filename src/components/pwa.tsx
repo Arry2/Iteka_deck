@@ -111,6 +111,12 @@ export function InstallAppButton({ className = "", onDone }: { className?: strin
 /** Removes every saved page and answer from this device (on sign-out or a new sign-in). */
 export async function clearOfflineCopies() {
   try {
+    // The AI assistant chat holds company figures too.
+    sessionStorage.removeItem("itk-assistant-chat");
+  } catch {
+    /* private mode */
+  }
+  try {
     for (const key of await caches.keys()) if (key.startsWith("itk-pages") || key.startsWith("itk-api")) await caches.delete(key);
   } catch {
     /* no Cache API */
@@ -264,7 +270,7 @@ export function OfflineManager({ owner, warmUrls }: { owner: string; warmUrls: s
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`fixed bottom-4 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-xs font-bold whitespace-nowrap shadow-lg shadow-slate-900/20 ${tone}`}
+        className={`fixed bottom-4 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap shadow-lg shadow-slate-900/20 ${tone}`}
         aria-live="polite"
       >
         <span className={`size-2 rounded-full ${online ? "bg-white" : "bg-white/70"} ${syncing ? "animate-pulse" : ""}`} aria-hidden />
