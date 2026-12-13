@@ -181,7 +181,6 @@ Each company chooses which products it uses when it signs up — **Sales**, **Lo
 | Dispatcher | Bookings, pick-ups, returns and customers — sees the fleet but can't change it (Logistics) |
 | Shop manager | Products, photos, sale prices, discount codes and shop settings — no billing, team or branding (Shop / Logistics) |
 
-See [SECURITY.md](SECURITY.md) for every protection and the go-live checklist, [DEPLOY-FREE.md](DEPLOY-FREE.md) to host it free with HTTPS, [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md) for Vercel + Supabase, and [DEPLOYMENT.md](DEPLOYMENT.md) for general deployment notes.
 
 ## Resetting passwords
 
