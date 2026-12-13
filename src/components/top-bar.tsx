@@ -10,6 +10,7 @@ import { SupportLinks, telHref, type Support } from "@/components/support";
 import { useToast } from "@/components/ui";
 import { InstallAppButton, prepareSignOut } from "@/components/pwa";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { LanguageSwitch } from "@/components/language-switch";
 import { placeUnder } from "@/lib/popover";
 
 function greeting(hour: number) {
@@ -145,6 +146,8 @@ export function TopBar({
                 <div className="border-t border-slate-100 px-3 py-2.5">
                   <p className="mb-1.5 px-1 text-xs text-slate-500">Appearance</p>
                   <ThemeSwitch compact />
+                  <p className="mt-2.5 mb-1.5 px-1 text-xs text-slate-500">Language</p>
+                  <LanguageSwitch compact />
                 </div>
                 <InstallAppButton
                   onDone={() => setOpen(false)}

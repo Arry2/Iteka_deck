@@ -1242,3 +1242,10 @@ html .reveal-in { animation: scroll-reveal 0.75s var(--ease-out-expo) backwards;
   animation: none;
 }
 :root:has(.app-shell) .stat-strip > * > .absolute.inset-x-0.top-0 { display: none; }
+
+/* Kinyarwanda: hide the English first paint until <Translator/> has run (never longer than 2.5s). */
+html.tr-wait body { visibility: hidden; animation: tr-show 0s linear 2.5s forwards; }
+@keyframes tr-show { to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) {
+  html.tr-wait body { animation-delay: 2.5s !important; animation-duration: 0s !important; }
+}

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.17.0 — 2026-12-13
+
+### Added — Kinyarwanda
+
+- **English / Kinyarwanda switch** in the settings (gear) menu, Settings → Appearance, the sign-in and sign-up pages, the home page and the header of every company website. The choice is saved on the device for a year (`itk-lang` cookie).
+- The whole dashboard and the public websites (shop, hire page, order tracking, customer accounts, home and "Why Itekadeck" pages) show in Kinyarwanda, including buttons, forms, messages, errors from the server, dates (Ku cyumweru, 13 Ukuboza 2026) and the page title.
+- How it works: the screens stay written in English; `src/components/translator.tsx` swaps each piece of interface text for its Kinyarwanda version from `src/lib/i18n/rw.ts` (about 2,300 entries) once React has drawn it. Names, products, amounts, anything a person typed, and a company's own headline, tagline, about text and product descriptions are never changed. Mark an element `translate="no"` to keep it as written.
+- To correct a word, edit the right-hand side in `src/lib/i18n/rw.ts`.
+
+### Not translated yet
+
+- Emails, printed/PDF invoices and Excel/PDF downloads are still in English, as are the platform-owner admin screens' technical notes and the Terms and Privacy pages.
+
 ## 2.16.0 — 2026-12-12
 
 ### Changed — a calmer, more professional dashboard

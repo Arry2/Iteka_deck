@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LiquidBackground } from "@/components/liquid";
+import { LanguageSwitch } from "@/components/language-switch";
 import { btn } from "@/components/styles";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
@@ -90,6 +91,9 @@ export default async function LandingPage() {
             ) : null}
           </nav>
           <div className="flex items-center gap-2">
+            <div className="hidden sm:block">
+              <LanguageSwitch compact short />
+            </div>
             <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
               Sign in
             </Link>
@@ -353,6 +357,9 @@ export default async function LandingPage() {
           <div className="text-center sm:text-left">
             <p>© {new Date().getFullYear()} Itekadeck{demo ? " · demo data enabled" : ""}</p>
             <SupportLinks support={platform.support} className="mt-1 block text-xs" />
+          </div>
+          <div className="w-28">
+            <LanguageSwitch compact short />
           </div>
           <p className="flex flex-wrap items-center justify-center gap-4">
             <Link href="/why" className="transition hover:text-slate-900">Why Itekadeck</Link>

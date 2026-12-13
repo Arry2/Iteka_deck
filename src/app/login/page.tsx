@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
+import { LanguageSwitch } from "@/components/language-switch";
 import { ClearOfflineCopies } from "@/components/pwa";
 import { getSession } from "@/lib/auth";
 import { availableDemoAccounts, DEMO_PASSWORD, demoDataEnabled, ensureSeeded } from "@/lib/seed";
@@ -21,6 +22,9 @@ export default async function LoginPage() {
   return (
     <>
       <ClearOfflineCopies />
+      <div className="fixed top-3 right-3 z-50 w-48">
+        <LanguageSwitch compact />
+      </div>
       <AuthForm mode="login" demoAccounts={accounts} demoPassword={demo && accounts.length ? DEMO_PASSWORD : undefined} />
     </>
   );

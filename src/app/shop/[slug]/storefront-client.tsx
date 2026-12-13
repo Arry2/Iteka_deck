@@ -410,7 +410,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
               <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
               <span className="brand-text">{shop.shopEnabled ? `Open for orders${shop.rentalsEnabled ? " & bookings" : ""}` : "Taking bookings"}</span>
             </span>
-            <h1 className="mt-5 text-4xl leading-[1.05] font-black tracking-tight text-slate-900 sm:text-5xl">
+            <h1 translate={shop.headline ? "no" : undefined} className="mt-5 text-4xl leading-[1.05] font-black tracking-tight text-slate-900 sm:text-5xl">
               {headline[1] ? (
                 <>
                   {headline[0]}
@@ -421,7 +421,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                 <span className="brand-gradient-text">{headline[0]}</span>
               )}
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-600">{shop.tagline ?? `Order online from ${shop.org.name}. We confirm every order by phone.`}</p>
+            <p translate={shop.tagline ? "no" : undefined} className="mt-4 max-w-lg text-base leading-relaxed text-slate-600">{shop.tagline ?? `Order online from ${shop.org.name}. We confirm every order by phone.`}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               {shop.shopEnabled ? <a href="#equipment" onClick={(e) => { e.preventDefault(); openTab("shop"); }} className="brand-btn px-5 py-3 text-base">Shop now</a> : null}
               {shop.rentalsEnabled ? (
@@ -445,7 +445,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                 ) : (
                   <VehicleArt type={heroVehicle.type} color={heroVehicle.color} className="h-40 w-full" />
                 )}
-                <p className="mt-2 font-bold text-slate-900">{heroVehicle.name}</p>
+                <p translate="no" className="mt-2 font-bold text-slate-900">{heroVehicle.name}</p>
                 <p className="text-sm text-slate-500">from {money(heroVehicle.dailyRateCents)} / day</p>
               </div>
             ) : null}
@@ -461,7 +461,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                       <ProductArt product={p} className="!text-2xl" />
                     </span>
                     <span>
-                      <span className="block max-w-40 truncate text-sm font-bold text-slate-900">{p.name}</span>
+                      <span translate="no" className="block max-w-40 truncate text-sm font-bold text-slate-900">{p.name}</span>
                       <span className="brand-text block text-xs font-semibold">{money(p.priceCents)}</span>
                     </span>
                   </button>
@@ -507,7 +507,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
             <span className="shrink-0 rounded-xl bg-rose-500 px-3 py-2 text-xs font-black tracking-wide text-white uppercase shadow">Deals</span>
             {onSale.map((p) => (
               <button key={p.id} type="button" onClick={() => setViewing(p)} className="press flex shrink-0 items-center gap-2 rounded-xl bg-white/70 px-3 py-1.5 text-left ring-1 ring-white">
-                <span className="text-sm font-semibold text-slate-800">{p.name}</span>
+                <span translate="no" className="text-sm font-semibold text-slate-800">{p.name}</span>
                 <span className="rounded-md bg-rose-100 px-1.5 py-0.5 text-[11px] font-black text-rose-600">-{percentOff(p.regularPriceCents, p.priceCents)}%</span>
               </button>
             ))}
@@ -554,8 +554,8 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                       {p.photos.length > 1 ? <span className="absolute right-3 bottom-3 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-bold text-white">📷 {p.photos.length}</span> : null}
                     </button>
                     <div className="flex flex-1 flex-col p-4">
-                      <h3 className="font-bold text-slate-900">{p.name}</h3>
-                      {p.description ? <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">{p.description}</p> : null}
+                      <h3 translate="no" className="font-bold text-slate-900">{p.name}</h3>
+                      {p.description ? <p translate="no" className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">{p.description}</p> : null}
                       <div className="mt-auto flex items-end justify-between gap-2 pt-4">
                         <div>
                           <Price now={p.priceCents} regular={p.regularPriceCents} money={money} />
@@ -610,7 +610,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                       ) : null}
                     </button>
                     <div className="flex flex-1 flex-col p-5">
-                      <h3 className="text-lg font-bold text-slate-900">{v.name}</h3>
+                      <h3 translate="no" className="text-lg font-bold text-slate-900">{v.name}</h3>
                       <p className={`mt-1 text-xs font-semibold ${allOut ? "text-rose-600" : "text-emerald-600"}`}>
                         {allOut
                           ? `All ${g.units.length > 1 ? g.units.length + " " : ""}hired${g.nextFreeAt ? ` · next free ${formatDateTime(g.nextFreeAt)}` : ""}`
@@ -621,7 +621,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                           <span key={String(t)} className="rounded-md bg-white/70 px-2 py-0.5 ring-1 ring-slate-200">{t}</span>
                         ))}
                       </div>
-                      {v.description ? <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-500">{v.description}</p> : null}
+                      {v.description ? <p translate="no" className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-500">{v.description}</p> : null}
                       <div className="mt-auto flex items-end justify-between gap-2 pt-5">
                         <div>
                           <Price now={v.dailyRateCents} regular={v.regularDailyRateCents} money={money} />
@@ -643,7 +643,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
         <section id="about" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-6 sm:px-6">
           <div data-reveal className="glass rounded-3xl p-6 sm:p-8">
             <p className="brand-text text-xs font-bold tracking-widest uppercase">About us</p>
-            <p className="mt-3 max-w-3xl text-base leading-relaxed whitespace-pre-line text-slate-700">{shop.about}</p>
+            <p translate="no" className="mt-3 max-w-3xl text-base leading-relaxed whitespace-pre-line text-slate-700">{shop.about}</p>
           </div>
         </section>
       ) : null}
@@ -679,7 +679,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
               <Price now={viewing.priceCents} regular={viewing.regularPriceCents} money={money} big />
               {viewing.priceCents < viewing.regularPriceCents && viewing.saleEndsAt ? <p className="mt-1 text-xs font-semibold text-rose-600">Sale ends {formatDate(viewing.saleEndsAt)}</p> : null}
               <p className={`mt-2 text-xs font-semibold ${viewing.inStock ? "text-emerald-600" : "text-slate-500"}`}>{viewing.inStock ? (viewing.left ? `Only ${viewing.left} left` : `${formatNumber(viewing.stock)} in stock`) : "Sold out"}</p>
-              {viewing.description ? <p className="mt-4 text-sm leading-relaxed whitespace-pre-line text-slate-600">{viewing.description}</p> : null}
+              {viewing.description ? <p translate="no" className="mt-4 text-sm leading-relaxed whitespace-pre-line text-slate-600">{viewing.description}</p> : null}
               <button
                 type="button"
                 disabled={!viewing.inStock}
@@ -739,7 +739,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                     <li key={l.id} className="flex items-center gap-3 rounded-2xl bg-white/70 p-3 ring-1 ring-white">
                       <span className="size-12 shrink-0 overflow-hidden rounded-xl"><ProductArt product={l.product} className="!text-xl" /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-900">{l.product.name}</p>
+                        <p translate="no" className="truncate text-sm font-semibold text-slate-900">{l.product.name}</p>
                         <Price now={l.product.priceCents} regular={l.product.regularPriceCents} money={(c) => formatMoney(c, currency)} />
                       </div>
                       <div className="flex items-center rounded-full bg-slate-900/5">

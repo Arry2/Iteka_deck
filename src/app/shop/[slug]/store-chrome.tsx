@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { Storefront } from "@/lib/shop";
+import { LanguageSwitch } from "@/components/language-switch";
 
 export type Shopper = { id: number; name: string; email: string; phone: string | null; address: string | null; emailVerified?: boolean; unread?: number };
 
@@ -56,10 +57,11 @@ export function StoreHeader({ shop, shopper, nav, right }: { shop: Storefront; s
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link href={`/shop/${shop.org.slug}`} className="flex min-w-0 items-center gap-2.5">
           <StoreLogo shop={shop} />
-          <span className="truncate text-[16px] font-bold tracking-tight text-slate-900">{shop.org.name}</span>
+          <span translate="no" className="truncate text-[16px] font-bold tracking-tight text-slate-900">{shop.org.name}</span>
         </Link>
         {nav ? <nav className="hidden items-center gap-1 text-sm font-medium text-slate-600 md:flex">{nav}</nav> : null}
         <div className="flex items-center gap-2">
+          <LanguageSwitch compact short />
           <Link
             href={`/shop/${shop.org.slug}/account${shopper?.unread ? "?tab=notifications" : ""}`}
             className="press flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white/70"
