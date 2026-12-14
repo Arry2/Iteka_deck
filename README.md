@@ -1,5 +1,5 @@
 # Itekadeck
-<img src="Itekadeck.jpeg" alt="" width="450" />
+<img src="Itekadeck.jpeg" alt="" width="500" />
 
 ## **Itekadeck is a multi-tenant web app for small businesses to manage products, customers, sales, purchases, stock and their team. Each business (an **organisation**) works in its own isolated space, and a single **platform owner** runs the whole SaaS: plans, suspensions, payouts and backups.**
 
