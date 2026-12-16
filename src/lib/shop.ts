@@ -43,6 +43,9 @@ export async function loadStorefront(slugRaw: string) {
     email: config.email,
     address: config.address,
     taxRate: config.taxRate,
+    /** Company WhatsApp (international digits) for the chat button; ordering only when switched on. */
+    whatsapp: config.whatsappNumber || null,
+    whatsappOrdering: Boolean(config.whatsappOrdering && config.whatsappNumber),
     /** The AI chat helper is shown (plan includes AI, the company left it on, AI is set up). */
     aiHelper: Boolean(config.aiStorefrontHelper) && PLANS[asPlanId(org.plan)].modules.ai && aiEnabled(),
   };
@@ -66,6 +69,7 @@ export async function publicProducts(orgId: number) {
       salePriceCents: products.salePriceCents,
       saleEndsAt: products.saleEndsAt,
       stockQty: products.stockQty,
+      taxType: products.taxType,
     })
     .from(products)
     .where(and(eq(products.organizationId, orgId), eq(products.shopPublished, true), eq(products.status, "active")))

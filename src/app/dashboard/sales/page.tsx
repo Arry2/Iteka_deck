@@ -2,6 +2,7 @@ import { getPageSessionFor } from "@/lib/page-session";
 import { getCustomers, getMonthlySeries, getProducts, getSaleItems, getSales } from "@/lib/queries";
 import { getWorkspaceSettings } from "@/lib/queries";
 import { SalesClient } from "./sales-client";
+import { listRates } from "@/lib/fx";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export default async function SalesPage({
   searchParams: Promise<{ new?: string }>;
 }) {
   const [session, params] = await Promise.all([getPageSessionFor({ products: ["sales", "shop"], permissions: ["sales.write"] }), searchParams]);
+  const rates = await listRates(session!.org.id);
   const [sales, customers, products, series, settings] = await Promise.all([
     getSales(session!.org.id),
     getCustomers(session!.org.id),
@@ -34,7 +36,9 @@ export default async function SalesPage({
         priceCents: p.priceCents,
         stockQty: p.stockQty,
         unit: p.unit,
+        taxType: p.taxType ?? "B",
       }))}
+      rates={rates.map((r) => ({ currency: r.currency, rate: r.rate }))}
       series={series}
       taxRateBp={settings.taxRate}
       openNew={params?.new === "1"}

@@ -242,6 +242,39 @@ async function main() {
   const payMail = (await outbox()).find((m) => /payment received/i.test(m.subject ?? "") && m.text?.includes(tracked.reference));
   check("payment email to a guest carries the tracking link", payMail && payMail.text?.includes(`/shop/northwind/track?ref=${tracked.reference}`), payMail?.text);
 
+  console.log("\nGuest invoice on the tracking page");
+  {
+    const link = `?ref=${tracked.reference}&t=${tracked.proofToken}`;
+    let v = (await new Client().get(`/api/shop/northwind/track${link}`)).json?.view;
+    check("before delivery: no invoice and nothing to confirm", v && !v.invoiced && !v.canConfirm, v);
+    r = await new Client().post("/api/shop/northwind/track/confirm", { ref: tracked.reference, t: tracked.proofToken });
+    check("a guest can't confirm before the order is delivered and paid", r.status === 409, r.json);
+    await dana.post("/api/payments", { sourceType: "sale", sourceId: sale.id, amount: amt(tracked.totalCents - Math.floor(tracked.totalCents / 2)) });
+    v = (await new Client().get(`/api/shop/northwind/track${link}`)).json?.view;
+    if (!v?.canConfirm) await dana.patch(`/api/sales/${sale.id}`, { status: "paid" });
+    v = (await new Client().get(`/api/shop/northwind/track${link}`)).json?.view;
+    check("delivered and paid: the guest is offered the invoice", v?.canConfirm === true && !v.invoiced, v);
+    r = await new Client().post("/api/shop/northwind/track/confirm", { ref: tracked.reference, t: "x".repeat(32) });
+    check("confirming needs the private tracking token", r.status === 404, r.status);
+    r = await new Client().post("/api/shop/kigali-electronics/track/confirm", { ref: tracked.reference, t: tracked.proofToken });
+    check("another company's site can't confirm it", r.status === 404, r.status);
+    r = await new Client().post("/api/shop/northwind/track/confirm", { ref: tracked.reference, t: tracked.proofToken });
+    check("guest confirms from the tracking link and gets the invoice", r.status === 201 && r.json.invoice?.number && r.json.invoice.confirmedBy === "customer", r.json);
+    const number = r.json?.invoice?.number;
+    r = await new Client().post("/api/shop/northwind/track/confirm", { ref: tracked.reference, t: tracked.proofToken });
+    check("confirming twice returns the same invoice", r.status === 200 && r.json.invoice?.number === number, r.json);
+    v = (await new Client().get(`/api/shop/northwind/track${link}`)).json?.view;
+    check("tracking now shows the invoice", v?.invoiced === true && v.canConfirm === false, v);
+    r = await new Client().get(`/shop/northwind/track/invoice${link}`);
+    check("the guest invoice page opens with no account", r.status === 200 && r.text.includes(number) && r.text.includes("Back to tracking"), r.status);
+    r = await new Client().get(`/shop/northwind/track/invoice?ref=${tracked.reference}&t=${"x".repeat(32)}`);
+    check("the invoice page needs the right token", !r.text.includes(number) && !r.text.includes(">INVOICE<"), r.status);
+    r = await new Client().get(`/shop/kigali-electronics/track/invoice${link}`);
+    check("the invoice page won't open on another company's site", !r.text.includes(number) && !r.text.includes(">INVOICE<"), r.status);
+    const invMail = (await outbox()).find((m) => m.subject?.includes(number ?? "???"));
+    check("the guest's invoice email links to the invoice, not to an account", invMail && invMail.text?.includes(`/shop/northwind/track/invoice?ref=${tracked.reference}&t=${tracked.proofToken}`) && !invMail.text.includes("tab=invoices"), invMail?.text);
+  }
+
   console.log("\nOffline app");
   const ref = `t${Date.now().toString(36)}abc`;
   const salesBefore = (await dana.get("/api/sales")).json.sales.length;

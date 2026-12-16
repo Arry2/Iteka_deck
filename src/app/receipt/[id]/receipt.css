@@ -1,0 +1,29 @@
+.tr-page { min-height: 100vh; background: #e9ece8; padding: 24px 12px 48px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.tr-tools { width: 80mm; max-width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.tr-tools a { color: #1d4d3a; }
+.tax-receipt { position: relative; overflow: hidden; width: 80mm; max-width: 100%; background: #fff; color: #111; padding: 6mm 5mm 8mm; font: 12px/1.45 "Courier New", ui-monospace, monospace; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.08); }
+.tr-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1px; margin-bottom: 8px; }
+.tr-company { font-size: 15px; letter-spacing: .02em; }
+.tr-banner { text-align: center; font-weight: 700; border: 1.5px solid #111; padding: 4px; margin: 6px 0; }
+.tr-row { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.tr-row span:last-child { text-align: right; white-space: nowrap; }
+.tr-total { font-weight: 700; font-size: 14px; }
+.tr-items { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.tr-items td { padding: 2px 0; vertical-align: top; }
+.tr-item-name { display: block; }
+.tr-item-sub { display: block; color: #555; }
+.tr-num { text-align: right; white-space: nowrap; }
+.tr-rule { border-top: 1px dashed #333; margin: 6px 0; }
+.tr-sdc strong { display: block; text-align: center; margin-bottom: 2px; }
+.tr-mono { margin: 2px 0; word-break: break-all; }
+.tr-mono span { display: block; color: #555; }
+.tr-qr { display: block; margin: 8px auto; image-rendering: pixelated; }
+.tr-type, .tr-thanks { text-align: center; margin: 6px 0 0; }
+.tr-error { color: #a32020; margin: 6px 0 0; }
+.tr-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 44px/1 system-ui, sans-serif; letter-spacing: .1em; color: rgba(190, 30, 30, .12); transform: rotate(-35deg); pointer-events: none; }
+@media print {
+  @page { size: 80mm auto; margin: 0; }
+  .no-print { display: none !important; }
+  .tr-page { background: #fff; padding: 0; }
+  .tax-receipt { box-shadow: none; width: 80mm; }
+}

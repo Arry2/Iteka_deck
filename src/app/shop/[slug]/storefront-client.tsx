@@ -1,5 +1,6 @@
 "use client";
 
+import { waLink } from "@/lib/whatsapp";
 import { StoreChat } from "./store-chat";
 import { PayAheadBox } from "./payment-proof-form";
 import { PoweredBy, telHref } from "@/components/support";
@@ -182,11 +183,28 @@ function ServicesAd({ slides, label }: { slides: AdSlide[]; label: string }) {
   );
 }
 
-export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: Storefront; products: PublicProduct[]; vehicles: PublicVehicle[] }) {
+export function StorefrontClient({
+  shop: rawShop,
+  products,
+  vehicles,
+  rates = [],
+}: {
+  shop: Storefront;
+  products: PublicProduct[];
+  vehicles: PublicVehicle[];
+  /** Approximate prices in these currencies (1 foreign = rate company currency). */
+  rates?: Array<{ currency: string; rate: string }>;
+}) {
   // A section with nothing in it is hidden rather than shown empty.
   const shop = { ...rawShop, shopEnabled: rawShop.shopEnabled && products.length > 0, rentalsEnabled: rawShop.rentalsEnabled && (vehicles.length > 0 || !rawShop.shopEnabled) };
   const currency = shop.org.currency;
   const money = (cents: number) => formatMoney(cents, currency);
+  /** "≈ $12.40 · ≈ €11.30" — the price in the currencies the company chose. */
+  const approx = (cents: number) =>
+    rates
+      .filter((r) => Number(r.rate) > 0)
+      .map((r) => `≈ ${formatMoney(Math.round(cents / Number(r.rate)), r.currency)}`)
+      .join(" · ");
   const toast = useToast();
   const storageKey = `itekadeck-cart:${shop.org.slug}`;
   const [shopper] = useShopper(shop.org.slug);
@@ -199,7 +217,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
   const [step, setStep] = useState<"cart" | "checkout" | "done">("cart");
   const [placing, setPlacing] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [placed, setPlaced] = useState<{ reference: string; totalCents: number; proofToken?: string } | null>(null);
+  const [placed, setPlaced] = useState<{ reference: string; totalCents: number; proofToken?: string; trackUrl?: string; whatsappLink?: string } | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", email: "", fulfilment: "delivery", address: "", payment: "cash", note: "" });
   const [codeInput, setCodeInput] = useState("");
   const [discount, setDiscount] = useState<{ code: string; discountCents: number } | null>(null);
@@ -266,7 +284,9 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const subtotal = lines.reduce((s, l) => s + l.qty * l.product.priceCents, 0);
   const discountCents = discount ? Math.min(discount.discountCents, subtotal) : 0;
-  const tax = Math.round(((subtotal - discountCents) * shop.taxRate) / 10000);
+  // Only standard-rated (band B) items carry tax, the same rule as the order itself.
+  const taxable = lines.reduce((s, l) => s + ((l.product.taxType ?? "B") === "B" ? l.qty * l.product.priceCents : 0), 0);
+  const tax = Math.round(((subtotal > 0 ? taxable - (discountCents * taxable) / subtotal : 0) * shop.taxRate) / 10000);
 
   function add(p: PublicProduct, qty = 1) {
     setCart((c) => {
@@ -309,23 +329,48 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
     }
   }
 
-  async function placeOrder() {
+  /** The WhatsApp message for an order: number, items, total, delivery and the tracking link. */
+  function whatsappOrderText(order: { reference: string; totalCents: number; trackUrl?: string }) {
+    return [
+      `Hello ${shop.org.name}, I'd like to order:`,
+      ...lines.map((l) => `• ${l.qty} × ${l.product.name} (${money(l.qty * l.product.priceCents)})`),
+      discount ? `Discount code ${discount.code}: −${money(discountCents)}` : "",
+      `Total: ${money(order.totalCents)}`,
+      `Order number: ${order.reference}`,
+      form.fulfilment === "delivery" ? `Deliver to: ${form.address}` : "I'll pick it up.",
+      `Name: ${form.name}, ${form.phone}`,
+      order.trackUrl ? `Track: ${order.trackUrl}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  async function placeOrder(via?: "whatsapp") {
     setOrderError(null);
     setPlacing(true);
+    // Opened now, while the tap still counts as the person's own action, so the browser doesn't block it.
+    const chat = via === "whatsapp" && shop.whatsapp ? window.open("about:blank", "_blank") : null;
     try {
       const res = await fetch(`/api/shop/${shop.org.slug}/order`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...form, code: discount?.code, items: lines.map((l) => ({ productId: l.id, quantity: l.qty })) }),
+        body: JSON.stringify({ ...form, via, code: discount?.code, items: lines.map((l) => ({ productId: l.id, quantity: l.qty })) }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not place the order.");
+      if (via === "whatsapp" && shop.whatsapp) {
+        const link = waLink(shop.whatsapp, whatsappOrderText(data));
+        data.whatsappLink = link;
+        if (chat) chat.location.href = link;
+        else window.location.assign(link);
+      }
       setPlaced(data);
       setCart([]);
       setDiscount(null);
       setCodeInput("");
       setStep("done");
     } catch (e) {
+      chat?.close();
       setOrderError(e instanceof Error ? e.message : "Could not place the order.");
     } finally {
       setPlacing(false);
@@ -677,6 +722,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
             <Gallery photos={viewing.photos} alt={viewing.name} fallback={<div className="aspect-[4/3] overflow-hidden rounded-2xl"><ProductArt product={viewing} /></div>} />
             <div className="flex flex-col">
               <Price now={viewing.priceCents} regular={viewing.regularPriceCents} money={money} big />
+              {rates.length ? <p className="mt-0.5 text-xs text-slate-500">{approx(viewing.priceCents)}</p> : null}
               {viewing.priceCents < viewing.regularPriceCents && viewing.saleEndsAt ? <p className="mt-1 text-xs font-semibold text-rose-600">Sale ends {formatDate(viewing.saleEndsAt)}</p> : null}
               <p className={`mt-2 text-xs font-semibold ${viewing.inStock ? "text-emerald-600" : "text-slate-500"}`}>{viewing.inStock ? (viewing.left ? `Only ${viewing.left} left` : `${formatNumber(viewing.stock)} in stock`) : "Sold out"}</p>
               {viewing.description ? <p translate="no" className="mt-4 text-sm leading-relaxed whitespace-pre-line text-slate-600">{viewing.description}</p> : null}
@@ -712,6 +758,11 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                 <h3 className="mt-6 text-xl font-black tracking-tight text-slate-900">Thank you, {form.name.split(" ")[0]}!</h3>
                 <p className="mt-2 text-sm text-slate-600">Order <span className="font-mono font-bold">{placed.reference}</span> · {money(placed.totalCents)}</p>
                 <p className="mt-3 text-sm text-slate-500">{shop.org.name} will call you on <strong>{form.phone}</strong> to confirm {form.fulfilment === "delivery" ? "delivery" : "pick-up"}.</p>
+                {placed.whatsappLink ? (
+                  <a href={placed.whatsappLink} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-bold text-white shadow">
+                    <WhatsappGlyph /> Send the order on WhatsApp
+                  </a>
+                ) : null}
                 <PayAheadBox slug={shop.org.slug} kind="order" reference={placed.reference} token={placed.proofToken} balanceCents={placed.totalCents} money={money} instructions={shop.paymentInstructions} payerName={form.name} />
                 {placed.proofToken ? (
                   <Link href={`/shop/${shop.org.slug}/track?ref=${encodeURIComponent(placed.reference)}&t=${placed.proofToken}`} className="brand-text mt-4 text-sm font-semibold underline">
@@ -767,6 +818,7 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                   ) : null}
                   {tax ? <div className="flex justify-between text-slate-600"><span>Tax ({(shop.taxRate / 100).toFixed(shop.taxRate % 100 ? 2 : 0)}%)</span><span>{money(tax)}</span></div> : null}
                   <div className="flex justify-between pt-1 text-lg font-black text-slate-900"><span>Total</span><span>{money(subtotal - discountCents + tax)}</span></div>
+                  {rates.length ? <p className="text-right text-xs text-slate-500">{approx(subtotal - discountCents + tax)}</p> : null}
                   <button type="button" className="brand-btn mt-2 w-full py-3 text-base" onClick={() => setStep("checkout")}>Checkout</button>
                   {!shopper ? (
                     <p className="text-center text-xs text-slate-500">
@@ -782,10 +834,12 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
                 form={form}
                 setForm={setForm}
                 total={money(subtotal - discountCents + tax)}
+                totalApprox={rates.length ? approx(subtotal - discountCents + tax) : ""}
                 placing={placing}
                 error={orderError}
                 onBack={() => setStep("cart")}
-                onSubmit={placeOrder}
+                onSubmit={() => placeOrder()}
+                onWhatsapp={shop.whatsappOrdering ? () => placeOrder("whatsapp") : undefined}
               />
             )}
           </aside>
@@ -793,6 +847,17 @@ export function StorefrontClient({ shop: rawShop, products, vehicles }: { shop: 
       ) : null}
 
       {hire ? <HireModal shop={shop} group={hire} shopper={shopper ?? null} onClose={() => setHire(null)} /> : null}
+      {shop.whatsapp && !cartOpen && !hire && !viewing ? (
+        <a
+          href={waLink(shop.whatsapp, `Hello ${shop.org.name}, I have a question.`)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Chat with ${shop.org.name} on WhatsApp`}
+          className="press fixed bottom-5 left-5 z-30 flex size-13 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/20 print:hidden"
+        >
+          <WhatsappGlyph className="size-7" />
+        </a>
+      ) : null}
       {shop.aiHelper ? <StoreChat slug={shop.org.slug} companyName={shop.org.name} sells={shop.shopEnabled} hires={shop.rentalsEnabled} hidden={cartOpen || Boolean(hire) || Boolean(viewing)} /> : null}
     </div>
   );
@@ -806,10 +871,12 @@ function CheckoutForm({
   form,
   setForm,
   total,
+  totalApprox,
   placing,
   error,
   onBack,
   onSubmit,
+  onWhatsapp,
 }: {
   shop: Storefront;
   shopper: Shopper | null;
@@ -820,6 +887,8 @@ function CheckoutForm({
   error: string | null;
   onBack: () => void;
   onSubmit: () => void;
+  totalApprox?: string;
+  onWhatsapp?: () => void;
 }) {
   return (
     <form className="flex flex-1 flex-col overflow-hidden" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
@@ -870,6 +939,7 @@ function CheckoutForm({
       </div>
       <div className="border-t border-white/60 p-5">
         <div className="mb-3 flex justify-between text-lg font-black text-slate-900"><span>Total</span><span>{total}</span></div>
+        {totalApprox ? <p className="-mt-2 mb-3 text-right text-xs text-slate-500">{totalApprox}</p> : null}
         <div className="flex gap-2">
           <button type="button" className="press rounded-lg bg-white/70 px-4 font-semibold text-slate-700 ring-1 ring-white" onClick={onBack}>Back</button>
           <button type="submit" className="brand-btn flex-1 py-3 text-base" disabled={placing}>
@@ -877,6 +947,20 @@ function CheckoutForm({
             Place order
           </button>
         </div>
+        {onWhatsapp ? (
+          <button
+            type="button"
+            disabled={placing}
+            onClick={(e) => {
+              const f = e.currentTarget.form;
+              if (f && !f.reportValidity()) return;
+              onWhatsapp();
+            }}
+            className="press mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[#25D366] py-3 text-base font-bold text-white shadow disabled:opacity-60"
+          >
+            <WhatsappGlyph /> Order on WhatsApp
+          </button>
+        ) : null}
       </div>
     </form>
   );
@@ -1060,5 +1144,13 @@ function HireModal({ shop, group, shopper, onClose }: { shop: Storefront; group:
         </div>
       )}
     </Modal>
+  );
+}
+
+function WhatsappGlyph({ className = "size-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M12 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.1-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" />
+    </svg>
   );
 }

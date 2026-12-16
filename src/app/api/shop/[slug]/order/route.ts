@@ -38,6 +38,8 @@ type OrderBody = {
   payment?: string;
   note?: string;
   code?: string;
+  /** "whatsapp" when the visitor chose "Order on WhatsApp". */
+  via?: string;
   items?: Array<{ productId?: number | string; quantity?: number | string }>;
 };
 
@@ -94,6 +96,7 @@ export async function POST(request: Request, { params }: Params) {
         unitPriceCents: effectiveCents(p.priceCents, p.salePriceCents, p.saleEndsAt),
         unitCostCents: p.costCents,
         stockQty: p.stockQty,
+        taxType: p.taxType,
       }));
       for (const line of priced) {
         if (line.quantity > line.stockQty) {
@@ -145,7 +148,7 @@ export async function POST(request: Request, { params }: Params) {
           shopCustomerId: shopper?.id ?? null,
           discountCode: discount?.code ?? null,
           notes: [
-            `Online order · ${delivery ? "delivery" : "pickup"} · pay ${payment === "mobile_money" ? "with mobile money" : "on " + (delivery ? "delivery" : "pickup")}`,
+            `${body.via === "whatsapp" && shop.whatsappOrdering ? "WhatsApp order" : "Online order"} · ${delivery ? "delivery" : "pickup"} · pay ${payment === "mobile_money" ? "with mobile money" : "on " + (delivery ? "delivery" : "pickup")}`,
             `Contact: ${name}, ${phone}${email ? ", " + email : ""}`,
             optionalString(body.note, 500) ? `Note: ${optionalString(body.note, 500)}` : "",
           ]
@@ -195,7 +198,12 @@ export async function POST(request: Request, { params }: Params) {
       });
     });
     return NextResponse.json(
-      { reference: result.sale.reference, totalCents: result.sale.totalCents, proofToken: proofToken(shop.org.id, "sale", result.sale.id) },
+      {
+        reference: result.sale.reference,
+        totalCents: result.sale.totalCents,
+        proofToken: proofToken(shop.org.id, "sale", result.sale.id),
+        trackUrl: trackUrl(shop.org.slug, shop.org.id, "sale", result.sale.id, result.sale.reference),
+      },
       { status: 201 },
     );
   } catch (error) {

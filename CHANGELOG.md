@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.18.0 — 2026-12-16
+
+### Added — tax receipts, WhatsApp ordering, QR codes and exchange rates
+
+**Tax receipts (RRA EBM)** — Settings → Tax receipts
+- Three modes: **Off**, **Training** and **Live**. Training receipts carry a TRAINING mark and say "this is not a tax receipt", so you can try everything safely.
+- **Live** sends each paid sale to your RRA-certified VSDC and prints what it signs: SDC ID, receipt numbers, internal data, signature, MRC and a QR code. You need your business and device registered with RRA, and the VSDC address from your certified EBM provider. **Test connection** checks it.
+- Each product has a **tax band**: A exempt, B standard VAT, C zero-rated, D not subject to VAT. Only band B items are taxed now, on the POS, the website and when a sale is edited. Existing products are band B, so nothing changes until you set another band.
+- Receipts are issued automatically when a sale is paid (at the counter, when a payment completes it, or when it is marked paid). A **refund receipt** follows a refund. If the VSDC doesn't answer, the sale still goes through and the receipt shows "Not signed yet", with **Retry tax receipt** on the sale. Receipts are numbered in order per company, and issuing twice returns the same receipt.
+- Printable 80 mm receipt at `/receipt/{id}`, with a buyer's TIN when given.
+
+**WhatsApp** — Settings → WhatsApp, QR code and currencies
+- **Order on WhatsApp** on your website: the order is saved in Itekadeck first (stock, order number, tracking), then WhatsApp opens with the items, total, delivery details and tracking link ready to send. Staff see it marked "WhatsApp order".
+- A WhatsApp chat button on your website and tracking page, and **WhatsApp customer** on each sale (sends the receipt link).
+- Uses free WhatsApp chat links: no WhatsApp Business API account or per-message charges.
+
+**QR codes**
+- Your website QR code in Settings: download PNG or SVG, or print a poster.
+- Printed invoices and receipts carry a QR code that opens the online copy, where the customer can see it and pay a balance. Customer invoices on the website have one too.
+- Tax receipts carry the RRA verification QR code.
+
+**Exchange rates** — new page under Account
+- Today's rates for USD, EUR, GBP, KES, UGX and TZS (or your own list), updated every day from open.er-api.com, with a converter. Type in your bank's or BNR's rate and it is kept until you switch back.
+- **Paid in** another currency on the POS: enter what the customer handed over and see the change due. The sale keeps the currency, amount and rate, and the receipt shows them. Short payments are refused.
+- Approximate prices on your website in the currencies you choose (≈ RWF 29,754 · ≈ €18.65). Customers still pay in your currency.
+
+New: `GET/PATCH /api/settings/features`, `GET/POST /api/exchange-rates`, `POST /api/sales/{id}/tax-receipt`, tables `tax_receipts` and `exchange_rates` (schema version 14, added automatically), optional `FX_FEED_URL`. Tests: `npm run test:selling` with `scripts/mock-vsdc.mjs`. Kinyarwanda added for the new screens.
+
+## 2.17.1 — 2026-12-16
+
+### Fixed — customers without an account now get their invoice
+
+- **The tracking page shows the invoice.** Once an order is delivered and paid (or a hired vehicle is returned), a customer who ordered without an account can press **Confirm and get my invoice** on their private tracking link. When the invoice exists, **View invoice** opens it: printable and savable as a PDF, with paid and balance due. Before, the page only showed an "Invoice issued" step with nothing to open, and the invoice page worked only for signed-in accounts.
+- **Invoices that staff issue for guests** show on the same tracking page.
+- **The invoice email to a guest** now links straight to their invoice instead of "View in my account" (which needed an account they don't have).
+- Safety: the invoice opens only with the signed tracking token for that exact order or booking, on that company's own site. Confirming twice returns the same invoice; nothing can be confirmed before it is delivered and paid.
+- New: `POST /api/shop/{slug}/track/confirm`, page `/shop/{slug}/track/invoice?ref=…&t=…`, shared `InvoiceDocument` component (also used by the account invoice page). Kinyarwanda added for the new text.
+
 ## 2.17.0 — 2026-12-13
 
 ### Added — Kinyarwanda

@@ -22,7 +22,7 @@ import { MYSQL_DDL, POSTGRES_DDL } from "./ddl";
  */
 
 /** Bump whenever ddl.ts or UPGRADES changes. */
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 type BootstrapResult = {
   dialect: "mysql" | "postgres";
@@ -169,6 +169,18 @@ const PG_UPGRADES: string[] = [
   `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ai_storefront_helper" boolean DEFAULT true NOT NULL`,
   `ALTER TABLE "payment_proofs" ADD COLUMN IF NOT EXISTS "ai_check" text`,
   `ALTER TABLE "vehicles" ADD COLUMN IF NOT EXISTS "description" text`,
+  // v14 — RRA tax receipts, WhatsApp ordering, foreign currencies (new tables come from the main DDL)
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "tax_type" varchar(1) DEFAULT 'B' NOT NULL`,
+  `ALTER TABLE "sales" ADD COLUMN IF NOT EXISTS "fx_currency" varchar(8)`,
+  `ALTER TABLE "sales" ADD COLUMN IF NOT EXISTS "fx_amount_cents" integer`,
+  `ALTER TABLE "sales" ADD COLUMN IF NOT EXISTS "fx_rate" varchar(24)`,
+  `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ebm_mode" varchar(10) DEFAULT 'off' NOT NULL`,
+  `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ebm_vsdc_url" varchar(300)`,
+  `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ebm_branch_id" varchar(10) DEFAULT '00' NOT NULL`,
+  `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "ebm_device_no" varchar(60)`,
+  `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "whatsapp_number" varchar(30)`,
+  `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "whatsapp_ordering" boolean DEFAULT false NOT NULL`,
+  `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "shop_currencies" varchar(80)`,
 ];
 
 const MYSQL_UPGRADES: string[] = [
@@ -251,6 +263,18 @@ const MYSQL_UPGRADES: string[] = [
   "ALTER TABLE `settings` ADD COLUMN `ai_storefront_helper` boolean DEFAULT true NOT NULL",
   "ALTER TABLE `payment_proofs` ADD COLUMN `ai_check` text",
   "ALTER TABLE `vehicles` ADD COLUMN `description` text",
+  // v14 — RRA tax receipts, WhatsApp ordering, foreign currencies (new tables come from the main DDL)
+  "ALTER TABLE `products` ADD COLUMN `tax_type` varchar(1) NOT NULL DEFAULT 'B'",
+  "ALTER TABLE `sales` ADD COLUMN `fx_currency` varchar(8)",
+  "ALTER TABLE `sales` ADD COLUMN `fx_amount_cents` int",
+  "ALTER TABLE `sales` ADD COLUMN `fx_rate` varchar(24)",
+  "ALTER TABLE `settings` ADD COLUMN `ebm_mode` varchar(10) NOT NULL DEFAULT 'off'",
+  "ALTER TABLE `settings` ADD COLUMN `ebm_vsdc_url` varchar(300)",
+  "ALTER TABLE `settings` ADD COLUMN `ebm_branch_id` varchar(10) NOT NULL DEFAULT '00'",
+  "ALTER TABLE `settings` ADD COLUMN `ebm_device_no` varchar(60)",
+  "ALTER TABLE `settings` ADD COLUMN `whatsapp_number` varchar(30)",
+  "ALTER TABLE `settings` ADD COLUMN `whatsapp_ordering` boolean NOT NULL DEFAULT false",
+  "ALTER TABLE `settings` ADD COLUMN `shop_currencies` varchar(80)",
 ];
 
 /* ------------------------------------------------------------------ */

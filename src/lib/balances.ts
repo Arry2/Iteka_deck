@@ -183,6 +183,11 @@ export async function recordPayment(
     return { src, payment, paidCents, balanceCents: src.totalCents - paidCents, state };
   });
   if (opts.notify !== false) await tellCustomerPaid(result.src, amountCents, result.paidCents, result.balanceCents);
+  // A counter sale that is now paid in full gets its tax receipt (when the company issues them).
+  if (result.state === "paid" && result.src.type === "sale" && result.src.channel !== "online") {
+    const { ebmSettings, issueTaxReceipt } = await import("@/lib/tax-receipts");
+    if ((await ebmSettings(result.src.orgId)).mode !== "off") await issueTaxReceipt(result.src.orgId, result.src.id, "sale").catch(() => null);
+  }
   return result;
 }
 
@@ -249,6 +254,11 @@ export function proofToken(orgId: number, type: SourceType, id: number) {
  */
 export function trackUrl(slug: string, orgId: number, type: SourceType, id: number, reference: string) {
   return `${appBaseUrl()}/shop/${slug}/track?ref=${encodeURIComponent(reference)}&t=${proofToken(orgId, type, id)}`;
+}
+
+/** A guest's private link to their invoice: the same signed token as tracking, no account needed. */
+export function trackInvoiceUrl(slug: string, orgId: number, type: SourceType, id: number, reference: string) {
+  return `${appBaseUrl()}/shop/${slug}/track/invoice?ref=${encodeURIComponent(reference)}&t=${proofToken(orgId, type, id)}`;
 }
 
 /** The button a customer's email ends with: their account, or (guests) the tracking link. */

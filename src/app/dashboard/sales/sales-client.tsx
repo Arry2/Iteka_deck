@@ -31,7 +31,7 @@ import { ExportButton } from "@/components/export-button";
 type Line = { key: string; productId: number; quantity: number; unitPriceCents: number };
 
 type CustomerOption = { id: number; name: string; tier: string };
-type ProductOption = { id: number; name: string; sku: string; priceCents: number; stockQty: number; unit: string };
+type ProductOption = { id: number; name: string; sku: string; priceCents: number; stockQty: number; unit: string; taxType?: string };
 
 const STATUSES = ["paid", "pending", "refunded"];
 const METHODS = [
@@ -53,6 +53,7 @@ export function SalesClient({
   openNew,
   canUseReports,
   monthlyLimit,
+  rates = [],
 }: {
   initialSales: SaleRow[];
   initialItems: Record<string, SaleItem[]>;
@@ -63,6 +64,8 @@ export function SalesClient({
   openNew: boolean;
   canUseReports: boolean;
   monthlyLimit: number;
+  /** Exchange rates (1 foreign = rate company currency) for "Paid in". */
+  rates?: Array<{ currency: string; rate: string }>;
 }) {
   const currency = useCurrency();
   const { canManage, orgName } = useWorkspace();
@@ -86,6 +89,8 @@ export function SalesClient({
   const [soldAt, setSoldAt] = useState(() => toZonedInput(Date.now()).slice(0, 10));
   const [discount, setDiscount] = useState("0.00");
   const [notes, setNotes] = useState("");
+  const [paidIn, setPaidIn] = useState("");
+  const [fxReceived, setFxReceived] = useState("");
   const [lines, setLines] = useState<Line[]>([{ key: uid(), productId: products[0]?.id ?? 0, quantity: 1, unitPriceCents: products[0]?.priceCents ?? 0 }]);
 
   const [payingFor, setPayingFor] = useState<SaleRow | null>(null);
@@ -134,9 +139,18 @@ export function SalesClient({
   const totals = useMemo(() => {
     const subtotal = lines.reduce((sum, l) => sum + l.quantity * l.unitPriceCents, 0);
     const discountCents = Math.min(Math.round((Number.parseFloat(discount) || 0) * 100), subtotal);
-    const taxCents = Math.round(((subtotal - discountCents) * taxRateBp) / 10000);
+    // Same rule as the server: only standard-rated (band B) items carry the tax.
+    const taxable = lines.reduce((sum, l) => {
+      const band = products.find((p) => p.id === l.productId)?.taxType ?? "B";
+      return sum + (band === "B" ? l.quantity * l.unitPriceCents : 0);
+    }, 0);
+    const taxableAfter = subtotal > 0 ? taxable - (discountCents * taxable) / subtotal : 0;
+    const taxCents = Math.round((taxableAfter * taxRateBp) / 10000);
     return { subtotal, discountCents, taxCents, total: subtotal - discountCents + taxCents };
-  }, [lines, discount, taxRateBp]);
+  }, [lines, discount, taxRateBp, products]);
+  const fxRate = paidIn ? Number(rates.find((r) => r.currency === paidIn)?.rate ?? 0) : 0;
+  const fxReceivedCents = Math.round((Number.parseFloat(fxReceived.replace(/[\s,]/g, "")) || 0) * 100);
+  const fxInBase = fxRate ? Math.round(fxReceivedCents * fxRate) : 0;
 
   function startCreate() {
     setEditing(null);
@@ -146,6 +160,8 @@ export function SalesClient({
     setSoldAt(toZonedInput(Date.now()).slice(0, 10));
     setDiscount("0.00");
     setNotes("");
+    setPaidIn("");
+    setFxReceived("");
     const first = products[0];
     setLines([{ key: uid(), productId: first?.id ?? 0, quantity: 1, unitPriceCents: first?.priceCents ?? 0 }]);
     setError(null);
@@ -200,6 +216,7 @@ export function SalesClient({
       discountCents: totals.discountCents,
       taxRateBp,
       notes: notes || null,
+      ...(!editing && paidIn && status === "paid" ? { fxCurrency: paidIn, fxAmount: fxReceived } : {}),
       items: valid.map((l) => ({
         productId: l.productId,
         quantity: l.quantity,
@@ -641,6 +658,36 @@ export function SalesClient({
               </select>
             </Field>
           </div>
+
+          {!editing && status === "paid" && rates.length > 0 ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Paid in">
+                <select className={inputClass} value={paidIn} onChange={(e) => setPaidIn(e.target.value)}>
+                  <option value="">{currency}</option>
+                  {rates.map((r) => (
+                    <option key={r.currency} value={r.currency}>
+                      {r.currency}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {paidIn ? (
+                <Field label={`Amount received in ${paidIn}`} hint={`1 ${paidIn} = ${fxRate.toLocaleString("en-US", { maximumSignificantDigits: 6 })} ${currency}`}>
+                  <input className={inputClass} value={fxReceived} onChange={(e) => setFxReceived(e.target.value)} inputMode="decimal" placeholder={fxRate ? (totals.total / fxRate / 100).toFixed(2) : ""} />
+                </Field>
+              ) : null}
+              {paidIn && fxRate ? (
+                <p className="text-sm text-slate-600 sm:col-span-2" aria-live="polite">
+                  Total is {formatMoney(Math.ceil(totals.total / fxRate), paidIn)}.{" "}
+                  {fxReceivedCents > 0
+                    ? fxInBase >= totals.total
+                      ? <strong className="text-emerald-700">Change: {formatMoney(fxInBase - totals.total, currency)}</strong>
+                      : <strong className="text-rose-700">Short by {formatMoney(totals.total - fxInBase, currency)}</strong>
+                    : null}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div>
             <div className="mb-2 flex items-center justify-between">

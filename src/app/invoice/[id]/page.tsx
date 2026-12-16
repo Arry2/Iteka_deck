@@ -4,7 +4,13 @@ import { PoweredBy } from "@/components/support";
 import { notFound, redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { customers, saleItems, sales, users } from "@/db/schema";
+import { customers, saleItems, sales, taxReceipts, users } from "@/db/schema";
+import QRCode from "qrcode";
+import { companyBrand } from "@/lib/notify";
+import { trackUrl } from "@/lib/balances";
+import { ebmSettings } from "@/lib/tax-receipts";
+import { waDigits, waLink } from "@/lib/whatsapp";
+import { SaleExtras } from "./sale-extras";
 import { getPageSession } from "@/lib/page-session";
 import { getWorkspaceSettings } from "@/lib/queries";
 import { formatMoney, titleize } from "@/lib/format";
@@ -65,6 +71,23 @@ export default async function InvoicePage({
     sale.soldBy ? db.select({ name: users.name }).from(users).where(eq(users.id, sale.soldBy)).limit(1) : Promise.resolve([]),
   ]);
   const customer = customerRows[0] ?? null;
+  const [brand, cfg, receiptRows] = await Promise.all([
+    companyBrand(orgId),
+    ebmSettings(orgId),
+    db.select().from(taxReceipts).where(and(eq(taxReceipts.saleId, sale.id), eq(taxReceipts.organizationId, orgId))),
+  ]);
+  // The online copy (tracking page): the QR on the paper invoice opens it, and it goes in WhatsApp messages.
+  const onlineUrl = brand ? trackUrl(brand.slug, orgId, "sale", sale.id, sale.reference) : null;
+  const qr = onlineUrl ? await QRCode.toDataURL(onlineUrl, { margin: 1, width: 160, errorCorrectionLevel: "M" }) : null;
+  const customerWa = waDigits(customer?.phone);
+  const whatsappHref =
+    customerWa && onlineUrl
+      ? waLink(
+          customerWa,
+          `Hello ${customer?.name ?? ""}, here is your ${sale.status === "paid" ? "receipt" : "invoice"} ${sale.reference} from ${settings.companyName || session.org.name}: ${formatMoney(sale.totalCents, session.org.currency)}. See it online: ${onlineUrl}`,
+        )
+      : null;
+  const fxReceived = sale.fxCurrency && sale.fxAmountCents && sale.fxRate ? Math.round(sale.fxAmountCents * Number(sale.fxRate)) : null;
   const seller = sellerRows[0]?.name ?? null;
 
   const currency = session.org.currency;
@@ -94,6 +117,15 @@ export default async function InvoicePage({
     <div className="min-h-screen bg-slate-100 py-6 print:min-h-0 print:bg-white print:py-0">
       <style>{`${PAGE_CSS[size]} @media print { html, body { background: #fff !important; } }`}</style>
       <InvoiceToolbar docId={encodeId("sale", sale.id)} size={size} autoPrint={print === "1"} reference={sale.reference} />
+      <SaleExtras
+        saleId={encodeId("sale", sale.id)}
+        status={sale.status}
+        ebmMode={cfg.mode}
+        whatsappHref={whatsappHref}
+        receipts={receiptRows
+          .sort((x, y) => x.id - y.id)
+          .map((r) => ({ id: encodeId("receipt", r.id), number: r.number, type: r.receiptType, status: r.status, lastError: r.lastError }))}
+      />
 
       {receipt ? (
         /* ---------------- 80 mm thermal receipt ---------------- */
@@ -169,6 +201,24 @@ export default async function InvoicePage({
               <span className="font-bold uppercase">{sale.status}</span>
             </div>
           </div>
+          {fxReceived !== null ? (
+            <div className="mt-1">
+              <div className="flex justify-between">
+                <span>Paid in {sale.fxCurrency}</span>
+                <span>{formatMoney(sale.fxAmountCents ?? 0, sale.fxCurrency ?? currency)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Rate</span>
+                <span>1 {sale.fxCurrency} = {Number(sale.fxRate).toLocaleString("en-US", { maximumSignificantDigits: 6 })} {currency}</span>
+              </div>
+              {fxReceived > sale.totalCents ? (
+                <div className="flex justify-between font-bold">
+                  <span>Change due</span>
+                  <span>{money(fxReceived - sale.totalCents)}</span>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {sale.notes ? <p className="mt-2">{sale.notes}</p> : null}
           <hr className="my-2 border-dashed border-black" />
           {lines(settings.invoiceNote).map((l) => (
@@ -177,6 +227,13 @@ export default async function InvoicePage({
             </p>
           ))}
           <p className="mt-1 text-center">Thank you!</p>
+          {qr ? (
+            <div className="mt-2 flex flex-col items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt="Scan to see this receipt online" width={96} height={96} />
+              <p className="text-[10px]">Scan to see it online</p>
+            </div>
+          ) : null}
         </article>
       ) : (
         /* ---------------- A4 / A5 invoice ---------------- */
@@ -332,6 +389,20 @@ export default async function InvoicePage({
             {lines(settings.invoiceNote).map((l) => (
               <p key={l}>{l}</p>
             ))}
+            {qr ? (
+              <div className="mx-auto mt-3 flex w-fit items-center gap-3 text-left">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={qr} alt="Scan to see this invoice online" width={84} height={84} />
+                <p className="max-w-[16em] text-[0.8em] text-slate-500">
+                  Scan to see this {sale.status === "paid" ? "receipt" : "invoice"} online{balance > 0 ? " and pay the balance" : ""}.
+                </p>
+              </div>
+            ) : null}
+            {fxReceived !== null ? (
+              <p className="mt-2 text-[0.85em]">
+                Paid {formatMoney(sale.fxAmountCents ?? 0, sale.fxCurrency ?? currency)} at 1 {sale.fxCurrency} = {Number(sale.fxRate).toLocaleString("en-US", { maximumSignificantDigits: 6 })} {currency}
+              </p>
+            ) : null}
             <p className="mt-1 text-[0.85em] text-slate-400">
               {company} · {sale.reference}
             </p>

@@ -30,6 +30,8 @@ export type TrackView = {
   balanceCents: number;
   proof: { status: string; amountCents: number; reviewNote: string | null; at: string } | null;
   invoiced: boolean;
+  /** Finished (delivered and paid, or vehicle returned) but not invoiced yet: the customer can confirm. */
+  canConfirm: boolean;
   token: string;
   /** Hires only: pick-up and return, ISO. */
   startAt?: string;
@@ -135,6 +137,7 @@ export async function trackView(orgId: number, type: SourceType, id: number): Pr
       balanceCents: refunded ? 0 : Math.max(s.totalCents - paid, 0),
       proof: proofOut,
       invoiced: Boolean(invoice && invoice.status !== "refunded"),
+      canConfirm: !invoice && !refunded && s.status === "paid",
       token: proofToken(orgId, "sale", s.id),
     };
   }
@@ -173,6 +176,7 @@ export async function trackView(orgId: number, type: SourceType, id: number): Pr
     balanceCents: cancelled || b.paymentStatus === "refunded" ? 0 : Math.max(b.totalCents - paid, 0),
     proof: proofOut,
     invoiced: Boolean(invoice && invoice.status !== "refunded"),
+    canConfirm: !invoice && b.status === "completed",
     token: proofToken(orgId, "booking", b.id),
     startAt: b.startAt.toISOString(),
     endAt: b.endAt.toISOString(),

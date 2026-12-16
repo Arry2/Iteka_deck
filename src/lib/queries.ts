@@ -271,6 +271,7 @@ export async function getProducts(orgId: number) {
       salePriceCents: products.salePriceCents,
       saleEndsAt: products.saleEndsAt,
       clientRef: products.clientRef,
+      taxType: products.taxType,
       createdAt: products.createdAt,
       unitsSold: sql<number>`(select coalesce(sum(${saleItems.quantity}), 0) from ${saleItems} where ${saleItems.productId} = ${products.id})`,
     })

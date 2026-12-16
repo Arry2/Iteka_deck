@@ -1,5 +1,6 @@
 "use client";
 
+import { waLink } from "@/lib/whatsapp";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Storefront } from "@/lib/shop";
@@ -26,6 +27,7 @@ export function TrackClient({ shop, initialRef, initialToken }: { shop: Storefro
   const [form, setForm] = useState({ reference: initialRef ?? "", phone: "" });
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const load = useCallback(
     async (ref: string, token: string) => {
@@ -66,6 +68,26 @@ export function TrackClient({ shop, initialRef, initialToken }: { shop: Storefro
       setError(e instanceof Error ? e.message : "Couldn't find it.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function confirmReceived() {
+    if (!view) return;
+    setConfirming(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/shop/${shop.org.slug}/track/confirm`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ref: view.reference, t: view.token }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Couldn't confirm it.");
+      await load(view.reference, view.token);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't confirm it.");
+    } finally {
+      setConfirming(false);
     }
   }
 
@@ -188,6 +210,39 @@ export function TrackClient({ shop, initialRef, initialToken }: { shop: Storefro
               ) : null}
             </div>
 
+            {view.state !== "stopped" || view.invoiced ? (
+              <div className="glass rounded-3xl p-5 sm:p-6">
+                <h2 className="text-sm font-bold text-slate-900">Invoice</h2>
+                {view.invoiced ? (
+                  <>
+                    <p className="mt-1 text-sm text-slate-600">Your invoice is ready. You can open it, print it or save it as a PDF.</p>
+                    <a
+                      href={`/shop/${shop.org.slug}/track/invoice?ref=${encodeURIComponent(view.reference)}&t=${encodeURIComponent(view.token)}`}
+                      className="brand-btn mt-4 w-full justify-center py-3"
+                    >
+                      View invoice
+                    </a>
+                  </>
+                ) : view.canConfirm ? (
+                  <>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {view.kind === "order" ? "Received everything?" : "Returned the vehicle?"} Confirm to get your invoice.
+                    </p>
+                    <button type="button" className="brand-btn mt-4 w-full justify-center py-3" disabled={confirming} onClick={() => void confirmReceived()}>
+                      {confirming ? <Spinner /> : null}
+                      Confirm and get my invoice
+                    </button>
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-600">
+                    {view.kind === "order"
+                      ? "Your invoice will appear here once your order is delivered and paid."
+                      : "Your invoice will appear here once the vehicle is returned."}
+                  </p>
+                )}
+              </div>
+            ) : null}
+
             <p className="text-center text-xs text-slate-500">
               Questions? Call {shop.org.name}
               {shop.phone ? (
@@ -202,6 +257,16 @@ export function TrackClient({ shop, initialRef, initialToken }: { shop: Storefro
               </Link>{" "}
               to follow future orders in one place.
             </p>
+            {shop.whatsapp ? (
+              <a
+                href={waLink(shop.whatsapp, `Hello ${shop.org.name}, about my ${view.reference.startsWith("BK") ? "booking" : "order"} ${view.reference}: ${typeof window !== "undefined" ? window.location.href : ""}`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-bold text-white"
+              >
+                Message {shop.org.name} on WhatsApp
+              </a>
+            ) : null}
           </section>
         ) : (
           <form onSubmit={lookUp} className="glass mt-6 space-y-4 rounded-3xl p-5 sm:p-6">

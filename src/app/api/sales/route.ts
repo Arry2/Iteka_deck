@@ -17,7 +17,9 @@ import {
   type LineInput,
 } from "@/lib/documents";
 import { applyStockDeltas, loadOrgProducts } from "@/lib/inventory";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, parseMoneyToCents } from "@/lib/format";
+import { rateFor } from "@/lib/fx";
+import { ebmSettings, issueTaxReceipt } from "@/lib/tax-receipts";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +33,11 @@ type SaleInput = {
   soldAt?: string;
   items?: LineInput[];
   clientRef?: string;
+  /** Paid in a foreign currency: its code and the amount received in it ("50" = 50 USD). */
+  fxCurrency?: string | null;
+  fxAmount?: string | number | null;
+  /** Buyer's TIN for the tax receipt (businesses that claim VAT back). */
+  customerTin?: string | null;
 };
 
 /** A sale already saved under this offline id, answered as if just created. */
@@ -94,13 +101,27 @@ export async function POST(request: Request) {
           quantity: line.quantity,
           unitPriceCents: line.unitCents > 0 ? line.unitCents : product.priceCents,
           unitCostCents: product.costCents,
+          taxType: product.taxType,
         };
       });
 
       const customerId = await resolveCustomerId(tx, orgId, body.customerId);
+      // Paid in another currency: keep the amount received and the rate used.
+      let fx: { fxCurrency: string; fxAmountCents: number; fxRate: string } | null = null;
+      const fxCurrency = String(body.fxCurrency ?? "").toUpperCase();
+      if (fxCurrency && fxCurrency !== session.org.currency) {
+        const rate = await rateFor(orgId, fxCurrency);
+        if (!rate) throw new ApiError(`There's no exchange rate for ${fxCurrency}. Add it under Exchange rates.`, 422, "validation");
+        const fxAmountCents = parseMoneyToCents(body.fxAmount ?? "");
+        if (fxAmountCents <= 0) throw new ApiError(`Enter how much was received in ${fxCurrency}.`, 422, "validation");
+        fx = { fxCurrency, fxAmountCents, fxRate: rate };
+      }
       const taxRateBp =
         body.taxRateBp === undefined ? await orgTaxRate(tx, orgId) : clampTaxRate(body.taxRateBp, 0);
       const totals = computeSaleTotals(priced, boundedInt(body.discountCents), taxRateBp);
+      if (fx && status === "paid" && Math.round(fx.fxAmountCents * Number(fx.fxRate)) < totals.totalCents) {
+        throw new ApiError(`${fx.fxCurrency} received is less than the total. Enter the full amount, or record the sale as pending.`, 422, "validation");
+      }
 
       const sale = await insertReturning(
         sales,
@@ -117,6 +138,7 @@ export async function POST(request: Request) {
           soldBy: session.user.id,
           soldAt,
           clientRef,
+          ...(fx ?? {}),
         },
         tx,
       );
@@ -156,13 +178,24 @@ export async function POST(request: Request) {
       `Recorded sale ${created.reference} for ${formatMoney(created.totalCents, session.org.currency)}`,
     );
 
+    // Tax receipt (RRA EBM) for a paid sale, when the company has them on. A
+    // receipt that fails to sign never undoes the sale: it can be retried.
+    let taxReceipt: { id: string; number: number; type: string; status: string; lastError: string | null } | null = null;
+    if (created.status === "paid") {
+      const cfg = await ebmSettings(orgId);
+      if (cfg.mode !== "off") {
+        const r = await issueTaxReceipt(orgId, created.id, "sale", { customerTin: body.customerTin }).catch(() => null);
+        if (r) taxReceipt = { id: encodeId("receipt", r.id), number: r.number, type: r.receiptType, status: r.status, lastError: r.lastError };
+      }
+    }
+
     const items = await db.select().from(saleItems).where(eq(saleItems.saleId, created.id));
     const [full] = await db
       .select()
       .from(sales)
       .where(and(eq(sales.id, created.id), eq(sales.organizationId, orgId)))
       .limit(1);
-    return NextResponse.json({ sale: { ...full, docId: encodeId("sale", full.id) }, items }, { status: 201 });
+    return NextResponse.json({ sale: { ...full, docId: encodeId("sale", full.id) }, items, taxReceipt }, { status: 201 });
   } catch (error) {
     // Two copies of one offline sale raced each other: answer with the one that won.
     if (clientRef && orgIdForRetry && isUniqueViolation(error)) {

@@ -37,6 +37,7 @@ type Draft = {
   shopPublished: boolean;
   salePrice: string;
   saleEndsAt: string;
+  taxType: string;
 };
 
 const EMPTY: Draft = {
@@ -53,6 +54,7 @@ const EMPTY: Draft = {
   shopPublished: false,
   salePrice: "",
   saleEndsAt: "",
+  taxType: "B",
 };
 
 const CATEGORIES = [
@@ -163,6 +165,7 @@ export function ProductsClient({
       shopPublished: Boolean(product.shopPublished),
       salePrice: product.salePriceCents ? centsToInput(product.salePriceCents) : "",
       saleEndsAt: product.saleEndsAt ? toZonedInput(product.saleEndsAt).slice(0, 10) : "",
+      taxType: (product as { taxType?: string | null }).taxType ?? "B",
     });
     setError(null);
     setModalOpen(true);
@@ -519,6 +522,14 @@ export function ProductsClient({
                   {unit}
                 </option>
               ))}
+            </select>
+          </Field>
+          <Field label="Tax band" hint="For tax receipts">
+            <select className={inputClass} value={draft.taxType} onChange={(e) => setDraft({ ...draft, taxType: e.target.value })}>
+              <option value="B">B · Standard VAT</option>
+              <option value="A">A · Exempt</option>
+              <option value="C">C · Zero-rated (exports)</option>
+              <option value="D">D · Not subject to VAT</option>
             </select>
           </Field>
           <Field label="Status">

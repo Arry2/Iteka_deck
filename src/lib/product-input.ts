@@ -21,6 +21,8 @@ export type ProductBody = {
   shopPublished?: boolean;
   salePrice?: string | number | null;
   saleEndsAt?: string | null;
+  /** RRA tax band: A exempt · B standard VAT · C zero-rated · D not subject to VAT */
+  taxType?: string;
 };
 
 const MAX_CENTS = 100_000_000;
@@ -51,6 +53,7 @@ export function parseProductInput(body: ProductBody) {
     stockQty: boundedInt(body.stockQty, { max: 100_000_000 }),
     reorderLevel: boundedInt(body.reorderLevel, { max: 100_000_000, fallback: 5 }),
     status: body.status === "archived" ? "archived" : "active",
+    taxType: ["A", "B", "C", "D"].includes(String(body.taxType ?? "").toUpperCase()) ? String(body.taxType).toUpperCase() : "B",
     // Only touched when the form sends it, so other edits never unlist a product.
     ...(body.shopPublished !== undefined ? { shopPublished: Boolean(body.shopPublished) } : {}),
     ...parseSaleFields(body, priceCents, "online"),

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { encodeId } from "@/lib/opaque-id";
+import { ebmSettings, issueTaxReceipt } from "@/lib/tax-receipts";
 import { companyBrand, notifyCustomer } from "@/lib/notify";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -70,13 +71,19 @@ export async function PATCH(request: Request, { params }: Params) {
       const nextStatus = pickStatus(body.status, SALE_STATUSES, existing.status as (typeof SALE_STATUSES)[number]);
       previous = { status: existing.status, shopCustomerId: existing.shopCustomerId };
 
-      let lines = existingItems.map((item) => ({
+      // Tax bands of the products on the sale: only band B carries the tax rate.
+      const bands = await loadOrgProducts(tx, orgId, existingItems.map((i) => i.productId ?? 0));
+      let lines: Array<{ productId: number; productName: string; quantity: number; unitPriceCents: number; unitCostCents: number; taxType?: string | null }> = existingItems.map((item) => ({
         productId: item.productId ?? 0,
         productName: item.productName,
         quantity: item.quantity,
         unitPriceCents: item.unitPriceCents,
         unitCostCents: item.unitCostCents,
+        taxType: bands.get(item.productId ?? 0)?.taxType ?? "B",
       }));
+      // The rate the sale was taxed at, measured on its taxable (band B) part.
+      const oldTaxable = lines.reduce((sum, l) => sum + (l.taxType === "B" ? l.quantity * l.unitPriceCents : 0), 0);
+      const oldTaxBase = existing.subtotalCents > 0 ? oldTaxable - (existing.discountCents * oldTaxable) / existing.subtotalCents : 0;
 
       if (newLines) {
         const catalogue = await loadOrgProducts(tx, orgId, newLines.map((l) => l.productId));
@@ -92,13 +99,13 @@ export async function PATCH(request: Request, { params }: Params) {
             unitPriceCents: line.unitCents > 0 ? line.unitCents : product.priceCents,
             // Keep the historical cost for lines that were already on the sale.
             unitCostCents: before ? before.unitCostCents : product.costCents,
+            taxType: product.taxType,
           };
         });
       }
 
       // Keep the sale's existing tax rate unless a new one is supplied.
-      const taxBase = existing.subtotalCents - existing.discountCents;
-      const existingRate = taxBase > 0 ? Math.round((existing.taxCents / taxBase) * 10000) : 0;
+      const existingRate = oldTaxBase > 0 ? Math.round((existing.taxCents / oldTaxBase) * 10000) : 0;
       const taxRateBp = body.taxRateBp === undefined ? existingRate : clampTaxRate(body.taxRateBp, existingRate);
       const discountCents =
         body.discountCents === undefined ? existing.discountCents : boundedInt(body.discountCents);
@@ -176,6 +183,15 @@ export async function PATCH(request: Request, { params }: Params) {
           link: brand ? `/shop/${brand.slug}/account?tab=orders` : null,
         });
       }
+    }
+    // A refunded sale that had a tax receipt gets a refund receipt (RRA requires one).
+    if (updated.status === "paid" && previous.status !== "paid") {
+      const cfg = await ebmSettings(orgId);
+      if (cfg.mode !== "off") await issueTaxReceipt(orgId, saleId, "sale").catch(() => null);
+    }
+    if (updated.status === "refunded" && previous.status !== "refunded") {
+      const cfg = await ebmSettings(orgId);
+      if (cfg.mode !== "off") await issueTaxReceipt(orgId, saleId, "refund").catch(() => null);
     }
     const items = await db.select().from(saleItems).where(eq(saleItems.saleId, saleId));
     return NextResponse.json({ sale: { ...updated, docId: encodeId("sale", updated.id) }, items });

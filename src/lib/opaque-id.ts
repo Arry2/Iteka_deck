@@ -11,9 +11,9 @@ import "server-only";
  */
 import { createCipheriv, createDecipheriv, createHash } from "node:crypto";
 
-export type IdKind = "sale" | "invoice";
-const TAG: Record<IdKind, number> = { sale: 0x53, invoice: 0x49 };
-const PREFIX: Record<IdKind, string> = { sale: "s_", invoice: "i_" };
+export type IdKind = "sale" | "invoice" | "receipt";
+const TAG: Record<IdKind, number> = { sale: 0x53, invoice: 0x49, receipt: 0x52 };
+const PREFIX: Record<IdKind, string> = { sale: "s_", invoice: "i_", receipt: "r_" };
 const MAGIC = 0x1d;
 
 function key() {

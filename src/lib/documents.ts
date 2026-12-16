@@ -63,14 +63,18 @@ export function normaliseLines(raw: LineInput[] | undefined, priceKey: "unitPric
 }
 
 export function computeSaleTotals(
-  lines: Array<{ quantity: number; unitPriceCents: number; unitCostCents: number }>,
+  lines: Array<{ quantity: number; unitPriceCents: number; unitCostCents: number; taxType?: string | null }>,
   discountCents: number,
   taxRateBp: number,
 ) {
   const subtotalCents = lines.reduce((sum, l) => sum + l.quantity * l.unitPriceCents, 0);
   const costCents = lines.reduce((sum, l) => sum + l.quantity * l.unitCostCents, 0);
   const safeDiscount = Math.min(Math.max(0, discountCents), subtotalCents);
-  const taxCents = Math.round(((subtotalCents - safeDiscount) * taxRateBp) / 10000);
+  // Only standard-rated items (RRA band B, the default) carry the tax rate;
+  // exempt (A), zero-rated (C) and non-VAT (D) items don't. The discount is shared out pro rata.
+  const taxableCents = lines.reduce((sum, l) => sum + (!l.taxType || l.taxType === "B" ? l.quantity * l.unitPriceCents : 0), 0);
+  const taxableAfterDiscount = subtotalCents > 0 ? taxableCents - (safeDiscount * taxableCents) / subtotalCents : 0;
+  const taxCents = Math.round((taxableAfterDiscount * taxRateBp) / 10000);
   const totalCents = subtotalCents - safeDiscount + taxCents;
   if (totalCents > 2_000_000_000 || costCents > 2_000_000_000) {
     throw new ApiError("This document is too large. Split it into smaller ones.", 422, "validation");

@@ -10,6 +10,7 @@ import { applyStockDeltas } from "@/lib/inventory";
 import { formatDate, formatMoney } from "@/lib/format";
 import { emailParts, sendCompanyEmail } from "@/lib/notifications";
 import { companyBrand, notifyCustomer, notifyStaff } from "@/lib/notify";
+import { trackInvoiceUrl } from "@/lib/balances";
 
 export type InvoiceLine = { name: string; quantity: number; unitCents: number; totalCents: number };
 export type InvoiceSource = { type: "sale" | "booking"; id: number };
@@ -56,7 +57,15 @@ export function readyToInvoice(source: InvoiceSource, status: string) {
  * twice (even at the same moment): the second call returns the first invoice.
  * `shopCustomerId`, when given, must own the order/booking.
  */
-export async function issueInvoice(orgId: number, source: InvoiceSource, by: { kind: "customer"; shopCustomerId: number } | { kind: "staff" }) {
+/**
+ * `by.kind === "guest"`: a customer without an account, holding the private tracking
+ * link for this order/booking (the caller has already checked its signed token).
+ */
+export async function issueInvoice(
+  orgId: number,
+  source: InvoiceSource,
+  by: { kind: "customer"; shopCustomerId: number } | { kind: "guest" } | { kind: "staff" },
+) {
   const [existing] = await db
     .select()
     .from(invoices)
@@ -137,7 +146,7 @@ export async function issueInvoice(orgId: number, source: InvoiceSource, by: { k
       if (!now || !readyToInvoice(source, now.status)) {
         throw new ApiError(source.type === "sale" ? "This order is no longer ready to invoice." : "This hire was re-opened, so it can't be invoiced yet.", 409, "not_ready");
       }
-      return insertReturning(invoices, { ...draft, organizationId: orgId, number: `IV-${draft.reference.replace(/^INV-/, "")}`, confirmedBy: by.kind }, tx);
+      return insertReturning(invoices, { ...draft, organizationId: orgId, number: `IV-${draft.reference.replace(/^INV-/, "")}`, confirmedBy: by.kind === "staff" ? "staff" : "customer" }, tx);
     });
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
@@ -182,6 +191,8 @@ async function announceInvoice(orgId: number, invoice: Invoice) {
   });
   if (invoice.customerEmail) {
     const lines = publicInvoice(invoice).lines;
+    // Guests have no account: their email links straight to the invoice on the tracking page.
+    const guestLink = trackInvoiceUrl(brand.slug, orgId, invoice.sourceType as InvoiceSource["type"], invoice.sourceId, invoice.reference);
     await sendCompanyEmail({
       organizationId: orgId,
       companyName: brand.name,
@@ -200,8 +211,10 @@ async function announceInvoice(orgId: number, invoice: Invoice) {
           ["Total", money(invoice.totalCents)],
           ["Issued", formatDate(invoice.issuedAt)],
         ]) +
-        emailParts.button("View in my account", `${brand.accountUrl}?tab=invoices`, brand.color ?? undefined),
-      text: `Invoice ${invoice.number} for ${what} ${invoice.reference}. Total ${money(invoice.totalCents)}. ${brand.accountUrl}?tab=invoices`,
+        (invoice.shopCustomerId
+          ? emailParts.button("View in my account", `${brand.accountUrl}?tab=invoices`, brand.color ?? undefined)
+          : emailParts.button("View your invoice", guestLink, brand.color ?? undefined)),
+      text: `Invoice ${invoice.number} for ${what} ${invoice.reference}. Total ${money(invoice.totalCents)}. ${invoice.shopCustomerId ? `${brand.accountUrl}?tab=invoices` : guestLink}`,
     });
   }
 }

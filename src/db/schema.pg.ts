@@ -302,6 +302,11 @@ export const products = pgTable(
     saleEndsAt: timestamp("sale_ends_at", { withTimezone: true }),
     /** Set by the offline app: the same product sent twice (after a lost reply) is created once. */
     clientRef: varchar("client_ref", { length: 64 }),
+    /**
+     * RRA EBM tax band: A = exempt (0%), B = standard VAT (the company tax rate, 18% in Rwanda),
+     * C = zero-rated / export (0%), D = not subject to VAT (0%).
+     */
+    taxType: varchar("tax_type", { length: 1 }).notNull().default("B"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -342,6 +347,10 @@ export const sales = pgTable(
     soldAt: timestamp("sold_at", { withTimezone: true }).notNull().defaultNow(),
     /** Set by the offline app: a sale synced twice (after a lost reply) is recorded once. */
     clientRef: varchar("client_ref", { length: 64 }),
+    /** Paid in a foreign currency: which one, how much of it (cents), and the rate used (1 unit = rate × company currency). */
+    fxCurrency: varchar("fx_currency", { length: 8 }),
+    fxAmountCents: integer("fx_amount_cents"),
+    fxRate: varchar("fx_rate", { length: 24 }),
     createdAt: createdAt(),
   },
   (table) => [
@@ -477,6 +486,20 @@ export const settings = pgTable(
     shopPaymentInstructions: text("shop_payment_instructions"),
     /** The AI chat helper on the company's website (Pro/Business plans). */
     aiStorefrontHelper: boolean("ai_storefront_helper").notNull().default(true),
+    /** RRA tax receipts (EBM): off | training (practice receipts, not sent to RRA) | live (signed by the company's VSDC). */
+    ebmMode: varchar("ebm_mode", { length: 10 }).notNull().default("off"),
+    /** Address of the company's RRA-certified VSDC (Virtual Sales Data Controller). */
+    ebmVsdcUrl: varchar("ebm_vsdc_url", { length: 300 }),
+    /** Branch id registered with RRA ("00" = head office). */
+    ebmBranchId: varchar("ebm_branch_id", { length: 10 }).notNull().default("00"),
+    /** Device number issued with the VSDC certificate. */
+    ebmDeviceNo: varchar("ebm_device_no", { length: 60 }),
+    /** WhatsApp number customers order on (international format, e.g. +250788123456). */
+    whatsappNumber: varchar("whatsapp_number", { length: 30 }),
+    /** Show "Order on WhatsApp" on the company's website. */
+    whatsappOrdering: boolean("whatsapp_ordering").notNull().default(false),
+    /** Currencies shown on the website next to prices, comma-separated (e.g. "USD,EUR"). */
+    shopCurrencies: varchar("shop_currencies", { length: 80 }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("settings_org_uq").on(table.organizationId)],
@@ -935,3 +958,66 @@ export const aiUsage = pgTable(
   },
   (table) => [index("ai_usage_org_created_idx").on(table.organizationId, table.createdAt)],
 );
+
+/* ------------------------------------------------------------------ */
+/* Tax receipts (RRA EBM) and exchange rates                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One tax receipt per sale (and one for its refund). Numbered per company.
+ * In "training" mode it is a practice receipt; in "live" mode the VSDC signs it
+ * and the signature, internal data and SDC details are stored here.
+ */
+export const taxReceipts = pgTable(
+  "tax_receipts",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: orgId(),
+    saleId: integer("sale_id").notNull(),
+    /** NS normal sale · NR normal refund · TS training sale · TR training refund */
+    receiptType: varchar("receipt_type", { length: 2 }).notNull(),
+    /** Sequential per company. */
+    number: integer("number").notNull(),
+    /** pending | signed | failed | training */
+    status: varchar("status", { length: 12 }).notNull().default("pending"),
+    customerTin: varchar("customer_tin", { length: 20 }),
+    customerName: varchar("customer_name", { length: 160 }),
+    /** JSON: tax bands A–D with taxable amount and tax, and the lines as printed. */
+    breakdown: text("breakdown").notNull(),
+    totalCents: integer("total_cents").notNull(),
+    taxCents: integer("tax_cents").notNull(),
+    sdcId: varchar("sdc_id", { length: 40 }),
+    sdcReceiptNo: varchar("sdc_receipt_no", { length: 40 }),
+    sdcTotalReceiptNo: varchar("sdc_total_receipt_no", { length: 40 }),
+    internalData: varchar("internal_data", { length: 120 }),
+    signature: varchar("signature", { length: 120 }),
+    mrc: varchar("mrc", { length: 60 }),
+    sdcAt: timestamp("sdc_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    attempts: integer("attempts").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("tax_receipts_org_number_uq").on(table.organizationId, table.number),
+    uniqueIndex("tax_receipts_org_sale_type_uq").on(table.organizationId, table.saleId, table.receiptType),
+  ],
+);
+
+/** How much one unit of a foreign currency is worth in the company's currency. */
+export const exchangeRates = pgTable(
+  "exchange_rates",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: orgId(),
+    currency: varchar("currency", { length: 8 }).notNull(),
+    /** Decimal text, e.g. "1452.37": 1 USD = 1452.37 RWF. */
+    rate: varchar("rate", { length: 24 }).notNull(),
+    /** market (updated automatically) | manual (set by the company, never overwritten) */
+    source: varchar("source", { length: 10 }).notNull().default("market"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("exchange_rates_org_currency_uq").on(table.organizationId, table.currency)],
+);
+
+export type TaxReceipt = typeof taxReceipts.$inferSelect;
+export type ExchangeRate = typeof exchangeRates.$inferSelect;

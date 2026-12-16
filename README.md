@@ -1,9 +1,12 @@
-# Itekadeck
-<img src="Itekadeck.jpeg" alt="" width="450" />
+<p align="center">
+  <img src="docs/itekadeck-banner.png" alt="Itekadeck logo: three fanned cards forming the letter i, with the name itekadeck" width="100%">
+</p>
 
-## **Itekadeck is a multi-tenant web app for small businesses to manage products, customers, sales, purchases, stock and their team. Each business (an **organisation**) works in its own isolated space, and a single **platform owner** runs the whole SaaS: plans, suspensions, payouts and backups.**
+# Itekadeck — Sales and Product Management System
 
-**Version 2.2.0** everything that changed in this release.
+Itekadeck is a multi-tenant web app for small businesses to manage products, customers, sales, purchases, stock and their team. Each business (an **organisation**) works in its own isolated space, and a single **platform owner** runs the whole SaaS: plans, suspensions, payouts and backups.
+
+**Version 2.18.0** — see [CHANGELOG.md](CHANGELOG.md) for everything that changed in this release.
 
 ## Features
 
@@ -48,7 +51,7 @@ cp .env.example .env          # then set DATABASE_URL (and APP_BASE_URL)
 npm run dev                   # http://localhost:3000 (or your computer's network address)
 ```
 
-There is no migration command. On first start the app creates the database (if the user is allowed to), all tables and indexes, and — in development — three demo companies. Databases created by earlier versions are upgraded automatically.
+There is no migration command. On first start the app creates the database (if the user is allowed to), all tables and indexes, and — in development — three demo companies. Databases created by earlier versions are upgraded automatically (see [DATABASE.md](DATABASE.md)).
 
 ### Demo accounts (development only)
 
@@ -88,7 +91,7 @@ All settings are environment variables — the full list with comments is in [`.
 | `ALLOW_SANDBOX_PAYMENTS` | no | Fake cards / simulated MoMo. Default: on in dev, off in production |
 | `STRIPE_SECRET_KEY` | no | `sk_test_…` only — live card payments need Stripe Checkout (not included) |
 | `MTN_MOMO_*`, `MTN_DISBURSEMENT_*` | no | Live MTN Mobile Money collection and payouts. One country per deployment (`MTN_MOMO_TARGET_ENV`, e.g. `mtnrwanda`) |
-| `MTN_MOMO_USD_RATE` | **yes for live MoMo** (non-USD) | Local currency per 1 USD, used to convert plan prices (e.g. `3700` for RWF) |
+| `MTN_MOMO_USD_RATE` | **yes for live MoMo** (non-USD) | Local currency per 1 USD, used to convert plan prices (e.g. `3700` for UGX) |
 
 ## Scripts
 
@@ -182,6 +185,7 @@ Each company chooses which products it uses when it signs up — **Sales**, **Lo
 | Dispatcher | Bookings, pick-ups, returns and customers — sees the fleet but can't change it (Logistics) |
 | Shop manager | Products, photos, sale prices, discount codes and shop settings — no billing, team or branding (Shop / Logistics) |
 
+See [SECURITY.md](SECURITY.md) for every protection and the go-live checklist, [DEPLOY-FREE.md](DEPLOY-FREE.md) to host it free with HTTPS, [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md) for Vercel + Supabase, and [DEPLOYMENT.md](DEPLOYMENT.md) for general deployment notes.
 
 ## Resetting passwords
 

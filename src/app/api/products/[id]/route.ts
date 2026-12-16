@@ -32,6 +32,7 @@ export async function PATCH(request: Request, { params }: Params) {
         ["description", "description"],
         ["unit", "unit"],
         ["status", "status"],
+        ["taxType", "taxType"],
       ];
       for (const [field, column] of keep) {
         if (body[field] === undefined) (input as Record<string, unknown>)[column] = current[column];

@@ -109,6 +109,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               { href: "/dashboard/subscription", label: "Plan & billing", icon: "subscription", section: "Account" },
             ]
           : []),
+        ...(seesSales || seesHire || seesWebsite
+          ? [{ href: "/dashboard/exchange-rates", label: "Exchange rates", icon: "invoices", section: "Account" }]
+          : []),
         { href: "/dashboard/settings", label: "Settings", icon: "settings", section: "Account" },
       ]
     : [{ href: "/dashboard/settings", label: "Settings", icon: "settings", section: "Account" }];
