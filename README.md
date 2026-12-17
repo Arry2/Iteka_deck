@@ -6,7 +6,7 @@
 
 Itekadeck is a multi-tenant web app for small businesses to manage products, customers, sales, purchases, stock and their team. Each business (an **organisation**) works in its own isolated space, and a single **platform owner** runs the whole SaaS: plans, suspensions, payouts and backups.
 
-**Version 2.18.0** — see [CHANGELOG.md](CHANGELOG.md) for everything that changed in this release.
+**Version 2.18.1** — see [CHANGELOG.md](CHANGELOG.md) for everything that changed in this release.
 
 ## Features
 

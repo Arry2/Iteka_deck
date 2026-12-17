@@ -2348,4 +2348,10 @@ export const RW: Record<string, string> = {
   "Thank you for your purchase": "Murakoze kugura",
   "Training receipt. Not valid for tax.": "Inyemezabwishyu y'imyitozo. Ntigira agaciro ku musoro.",
   "Change due": "Amafaranga yo gusubiza",
+  "Choose customer…": "Hitamo umukiriya…",
+  "Walk-in customer (no name)": "Umukiriya uje ubwe (nta zina)",
+  "Choose status…": "Hitamo uko bimeze…",
+  "Choose payment method…": "Hitamo uburyo bwo kwishyura…",
+  "Choose product…": "Hitamo igicuruzwa…",
+  "Pick “Walk-in” if there's no name": "Hitamo “Uje ubwe” niba nta zina",
 };

@@ -84,14 +84,16 @@ export function SalesClient({
 
   // form state
   const [customerId, setCustomerId] = useState<string>("");
-  const [status, setStatus] = useState("paid");
-  const [paymentMethod, setPaymentMethod] = useState("card");
+  const [status, setStatus] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("");
+  /** Fields left unchosen when "Record sale" was pressed; outlined in red. */
+  const [missing, setMissing] = useState<string[]>([]);
   const [soldAt, setSoldAt] = useState(() => toZonedInput(Date.now()).slice(0, 10));
   const [discount, setDiscount] = useState("0.00");
   const [notes, setNotes] = useState("");
   const [paidIn, setPaidIn] = useState("");
   const [fxReceived, setFxReceived] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ key: uid(), productId: products[0]?.id ?? 0, quantity: 1, unitPriceCents: products[0]?.priceCents ?? 0 }]);
+  const [lines, setLines] = useState<Line[]>([{ key: uid(), productId: 0, quantity: 1, unitPriceCents: 0 }]);
 
   const [payingFor, setPayingFor] = useState<SaleRow | null>(null);
   const list = useApiList<SaleRow>({
@@ -154,16 +156,17 @@ export function SalesClient({
 
   function startCreate() {
     setEditing(null);
+    // Nothing is pre-chosen: every sale is recorded on purpose.
     setCustomerId("");
-    setStatus("paid");
-    setPaymentMethod("card");
+    setStatus("");
+    setPaymentMethod("");
+    setMissing([]);
     setSoldAt(toZonedInput(Date.now()).slice(0, 10));
     setDiscount("0.00");
     setNotes("");
     setPaidIn("");
     setFxReceived("");
-    const first = products[0];
-    setLines([{ key: uid(), productId: first?.id ?? 0, quantity: 1, unitPriceCents: first?.priceCents ?? 0 }]);
+    setLines([{ key: uid(), productId: 0, quantity: 1, unitPriceCents: 0 }]);
     setError(null);
     setModalOpen(true);
   }
@@ -171,7 +174,8 @@ export function SalesClient({
   function startEdit(sale: SaleRow) {
     const existing = itemsBySale[String(sale.id)] ?? [];
     setEditing(sale);
-    setCustomerId(sale.customerId ? String(sale.customerId) : "");
+    setMissing([]);
+    setCustomerId(sale.customerId ? String(sale.customerId) : "walkin");
     setStatus(sale.status);
     setPaymentMethod(sale.paymentMethod);
     setSoldAt(toZonedInput(sale.soldAt).slice(0, 10));
@@ -193,23 +197,36 @@ export function SalesClient({
 
   
 
+  // Once every missing choice is made, the warning and red outlines go away.
+  const choicesComplete = Boolean(customerId && status && paymentMethod) && lines.length > 0 && lines.every((l) => l.productId && l.quantity > 0);
+  const shownError = missing.length && choicesComplete ? null : error;
+
   function addLine() {
-    const used = new Set(lines.map((l) => l.productId));
-    const next = products.find((p) => !used.has(p.id)) ?? products[0];
-    if (!next) return;
-    setLines((prev) => [...prev, { key: uid(), productId: next.id, quantity: 1, unitPriceCents: next.priceCents }]);
+    setLines((prev) => [...prev, { key: uid(), productId: 0, quantity: 1, unitPriceCents: 0 }]);
   }
 
   async function save() {
-    const valid = lines.filter((l) => l.productId > 0 && l.quantity > 0);
-    if (valid.length === 0) {
-      setError("Add at least one product line.");
+    // Every choice must be made on purpose before a sale is recorded.
+    const gaps: string[] = [];
+    if (!customerId) gaps.push("customer");
+    if (lines.length === 0 || lines.some((l) => !l.productId)) gaps.push("product");
+    if (lines.some((l) => !(l.quantity > 0))) gaps.push("quantity");
+    if (!status) gaps.push("status");
+    if (!paymentMethod) gaps.push("payment method");
+    setMissing(gaps);
+    if (gaps.length) {
+      setError(
+        gaps.includes("product") && lines.length > 1
+          ? `Choose the ${gaps.join(", ")}. Choose a product on every line, or remove the empty line.`
+          : `Choose the ${gaps.join(", ")} before recording this sale.`,
+      );
       return;
     }
+    const valid = lines.filter((l) => l.productId > 0 && l.quantity > 0);
     setSaving(true);
     setError(null);
     const payload = {
-      customerId: customerId || null,
+      customerId: customerId && customerId !== "walkin" ? customerId : null,
       status,
       paymentMethod,
       soldAt: new Date(`${soldAt}T12:00:00Z`).toISOString(),
@@ -608,16 +625,24 @@ export function SalesClient({
             </button>
             <button type="button" className={btn.primary} onClick={() => void save()} disabled={saving}>
               {saving ? <Spinner /> : null}
-              {editing ? "Save changes" : "Record sale"}
+              {editing ? "Save changes" : totals.total > 0 ? `Record sale · ${formatMoney(totals.total, currency)}` : "Record sale"}
             </button>
           </>
         }
       >
         <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Customer" hint="Optional">
-              <select className={inputClass} value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-                <option value="">Walk-in customer</option>
+            <Field label="Customer" hint="Pick “Walk-in” if there's no name">
+              <select
+                className={`${inputClass} ${missing.includes("customer") && !customerId ? "ring-2 ring-rose-400" : ""}`}
+                value={customerId}
+                onChange={(e) => setCustomerId(e.target.value)}
+                aria-invalid={missing.includes("customer") && !customerId}
+              >
+                <option value="" disabled>
+                  Choose customer…
+                </option>
+                <option value="walkin">Walk-in customer (no name)</option>
                 {customers.map((customer) => (
                   <option key={customer.id} value={customer.id}>
                     {customer.name}
@@ -636,7 +661,15 @@ export function SalesClient({
               />
             </Field>
             <Field label="Status">
-              <select className={inputClass} value={status} onChange={(e) => setStatus(e.target.value)}>
+              <select
+                className={`${inputClass} ${missing.includes("status") && !status ? "ring-2 ring-rose-400" : ""}`}
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                aria-invalid={missing.includes("status") && !status}
+              >
+                <option value="" disabled>
+                  Choose status…
+                </option>
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {titleize(s)}
@@ -646,10 +679,14 @@ export function SalesClient({
             </Field>
             <Field label="Payment method">
               <select
-                className={inputClass}
+                className={`${inputClass} ${missing.includes("payment method") && !paymentMethod ? "ring-2 ring-rose-400" : ""}`}
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
+                aria-invalid={missing.includes("payment method") && !paymentMethod}
               >
+                <option value="" disabled>
+                  Choose payment method…
+                </option>
                 {METHODS.map((m) => (
                   <option key={m.value} value={m.value}>
                     {m.label}
@@ -702,8 +739,9 @@ export function SalesClient({
                 return (
                   <div key={line.key} className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
                     <select
-                      className={`${inputClass} col-span-12 py-1.5 text-sm sm:col-span-5`}
+                      className={`${inputClass} col-span-12 py-1.5 text-sm sm:col-span-5 ${missing.includes("product") && !line.productId ? "ring-2 ring-rose-400" : ""}`}
                       value={line.productId}
+                      aria-invalid={missing.includes("product") && !line.productId}
                       onChange={(e) => {
                         const id = Number(e.target.value);
                         const next = products.find((p) => p.id === id);
@@ -716,6 +754,9 @@ export function SalesClient({
                         );
                       }}
                     >
+                      <option value={0} disabled>
+                        Choose product…
+                      </option>
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name} · {p.stockQty} in stock
@@ -820,9 +861,9 @@ export function SalesClient({
             </p>
           </div>
 
-          {error ? (
+          {shownError ? (
             <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
-              {error}
+              {shownError}
             </p>
           ) : null}
         </div>
