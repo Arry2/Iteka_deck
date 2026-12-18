@@ -1047,6 +1047,7 @@ export const RW: Record<string, string> = {
   "Open purchases": "Ibyaguzwe bifunguye",
   "Open this page in": "Fungura iyi paji muri",
   "Optional": "Si ngombwa",
+  "Set automatically": "Bishyirwaho byikora",
   "Optional when approving": "Si ngombwa mu kwemeza",
   "Optional — they can change it when they join.": "Si ngombwa — bazarihindura nibinjira.",
   "Orange": "Icunga",

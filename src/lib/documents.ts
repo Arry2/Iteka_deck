@@ -1,6 +1,6 @@
 import "server-only";
 
-import { endOfZonedToday } from "@/lib/format";
+import { endOfZonedToday, startOfZonedDay } from "@/lib/format";
 import { and, eq } from "drizzle-orm";
 import { customers, settings } from "@/db/schema";
 import type { Executor } from "@/db/crud";
@@ -99,6 +99,32 @@ export function parseDate(value: unknown, fallback: Date, label: string, { notFu
     throw new ApiError(`The ${label} can't be in the future.`, 422, "validation");
   }
   return date;
+}
+
+/**
+ * Sales and purchases are always dated the moment they're recorded, so dates can't get
+ * mixed up or be moved into an earlier day. A date sent by the browser is only accepted
+ * if it is today (company time); the stored time is always the server's own clock.
+ */
+export function recordedNow(value: unknown, label: string) {
+  if (value !== undefined && value !== null && value !== "") {
+    const date = new Date(String(value));
+    if (Number.isNaN(date.getTime()) || startOfZonedDay(date.getTime()) !== startOfZonedDay(Date.now())) {
+      throw new ApiError(`The ${label} is always today. It's set automatically when you record it.`, 422, "date_locked");
+    }
+  }
+  return new Date();
+}
+
+/** On edit the original date stays. Sending a different day is refused rather than ignored. */
+export function keepRecordedDate(value: unknown, existing: Date, label: string) {
+  if (value !== undefined && value !== null && value !== "") {
+    const date = new Date(String(value));
+    if (Number.isNaN(date.getTime()) || startOfZonedDay(date.getTime()) !== startOfZonedDay(existing.getTime())) {
+      throw new ApiError(`The ${label} can't be changed. It's the day the record was made.`, 422, "date_locked");
+    }
+  }
+  return existing;
 }
 
 /** Ensures a customer id (if given) belongs to the organisation. */

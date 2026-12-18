@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Purchase, PurchaseItem } from "@/db/schema";
 import type { PurchaseRow } from "@/lib/queries";
-import { centsToInput, formatDate, formatMoney, formatNumber, statusTone, titleize, toZonedInput, zonedDateFromToday } from "@/lib/format";
+import { centsToInput, formatDate, formatMoney, formatNumber, statusTone, titleize } from "@/lib/format";
 import { api } from "@/lib/client";
 import { useApiList } from "@/components/use-api-list";
 import {
@@ -50,7 +50,6 @@ export function PurchasesClient({
 
   const [supplierName, setSupplierName] = useState("");
   const [status, setStatus] = useState("received");
-  const [purchasedAt, setPurchasedAt] = useState(() => toZonedInput(Date.now()).slice(0, 10));
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<Line[]>([
     { key: uid(), productId: products[0]?.id ?? 0, quantity: 20, unitCostCents: products[0]?.costCents ?? 0 },
@@ -98,7 +97,6 @@ export function PurchasesClient({
     setEditing(null);
     setSupplierName("");
     setStatus("received");
-    setPurchasedAt(toZonedInput(Date.now()).slice(0, 10));
     setNotes("");
     const first = products[0];
     setLines([{ key: uid(), productId: first?.id ?? 0, quantity: 20, unitCostCents: first?.costCents ?? 0 }]);
@@ -111,7 +109,6 @@ export function PurchasesClient({
     setEditing(purchase);
     setSupplierName(purchase.supplierName);
     setStatus(purchase.status);
-    setPurchasedAt(toZonedInput(purchase.purchasedAt).slice(0, 10));
     setNotes(purchase.notes ?? "");
     setLines(
       existing.length
@@ -142,7 +139,6 @@ export function PurchasesClient({
     const payload = {
       supplierName,
       status,
-      purchasedAt: new Date(`${purchasedAt}T12:00:00Z`).toISOString(),
       notes: notes || null,
       items: valid.map((l) => ({
         productId: l.productId,
@@ -366,14 +362,10 @@ export function PurchasesClient({
                 autoFocus
               />
             </Field>
-            <Field label="Order date">
-              <input
-                type="date"
-                className={inputClass}
-                value={purchasedAt}
-                max={zonedDateFromToday()}
-                onChange={(e) => setPurchasedAt(e.target.value)}
-              />
+            <Field label="Order date" hint="Set automatically">
+              <p className={`${inputClass} bg-slate-50 text-slate-600`} aria-readonly="true">
+                {editing ? formatDate(editing.purchasedAt) : `Today, ${formatDate(new Date())}`}
+              </p>
             </Field>
             <Field label="Status" className="sm:col-span-1">
               <select className={inputClass} value={status} onChange={(e) => setStatus(e.target.value)}>

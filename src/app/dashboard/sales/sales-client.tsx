@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import type { SaleItem, Sale } from "@/db/schema";
 import type { SaleRow } from "@/lib/queries";
 import { CustomerTrust } from "@/components/customer-trust";
-import { centsToInput, formatDate, formatMoney, monthLabel, statusTone, titleize, toZonedInput, zonedDateFromToday } from "@/lib/format";
+import { centsToInput, formatDate, formatMoney, monthLabel, statusTone, titleize } from "@/lib/format";
 import { api, OfflineQueuedError } from "@/lib/client";
 import { printOfflineReceipt, type OfflineReceipt } from "@/components/offline-receipt";
 import { useApiList } from "@/components/use-api-list";
@@ -91,7 +91,6 @@ export function SalesClient({
   const [paymentMethod, setPaymentMethod] = useState("");
   /** Fields left unchosen when "Record sale" was pressed; outlined in red. */
   const [missing, setMissing] = useState<string[]>([]);
-  const [soldAt, setSoldAt] = useState(() => toZonedInput(Date.now()).slice(0, 10));
   const [discount, setDiscount] = useState("0.00");
   const [notes, setNotes] = useState("");
   const [paidIn, setPaidIn] = useState("");
@@ -165,7 +164,6 @@ export function SalesClient({
     setStatus("");
     setPaymentMethod("");
     setMissing([]);
-    setSoldAt(toZonedInput(Date.now()).slice(0, 10));
     setDiscount("0.00");
     setNotes("");
     setPaidIn("");
@@ -183,7 +181,6 @@ export function SalesClient({
     setCustomerId(sale.customerId ? String(sale.customerId) : "walkin");
     setStatus(sale.status);
     setPaymentMethod(sale.paymentMethod);
-    setSoldAt(toZonedInput(sale.soldAt).slice(0, 10));
     setDiscount(centsToInput(sale.discountCents));
     setNotes(sale.notes ?? "");
     setLines(
@@ -239,7 +236,6 @@ export function SalesClient({
       customerId: customerId && customerId !== "walkin" ? customerId : null,
       status,
       paymentMethod,
-      soldAt: new Date(`${soldAt}T12:00:00Z`).toISOString(),
       discountCents: totals.discountCents,
       taxRateBp,
       notes: notes || null,
@@ -305,7 +301,7 @@ export function SalesClient({
               taxCents: totals.taxCents,
               costCents: 0,
               paidCents: status === "paid" ? totals.total : 0,
-              soldAt: new Date(payload.soldAt),
+              soldAt: new Date(),
               customerName,
               soldByName: "Waiting to sync",
               channel: "pos",
@@ -667,14 +663,10 @@ export function SalesClient({
                 ))}
               </select>
             </Field>
-            <Field label="Sale date">
-              <input
-                type="date"
-                className={inputClass}
-                value={soldAt}
-                max={zonedDateFromToday()}
-                onChange={(e) => setSoldAt(e.target.value)}
-              />
+            <Field label="Sale date" hint="Set automatically">
+              <p className={`${inputClass} bg-slate-50 text-slate-600`} aria-readonly="true">
+                {editing ? formatDate(editing.soldAt) : `Today, ${formatDate(new Date())}`}
+              </p>
             </Field>
             <Field label="Status">
               <select

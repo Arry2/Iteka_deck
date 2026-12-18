@@ -10,7 +10,7 @@ import {
   computeSaleTotals,
   normaliseLines,
   orgTaxRate,
-  parseDate,
+  recordedNow,
   pickStatus,
   resolveCustomerId,
   SALE_STATUSES,
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     }
     const lines = normaliseLines(body.items, "unitPriceCents");
     const status = pickStatus(body.status, SALE_STATUSES, "paid");
-    const soldAt = parseDate(body.soldAt, new Date(), "sale date", { notFuture: true });
+    const soldAt = recordedNow(body.soldAt, "sale date");
 
     const created = await withTransaction(async (tx) => {
       if (status === "paid") await assertWithinLimit(session, "salesPerMonth", tx);

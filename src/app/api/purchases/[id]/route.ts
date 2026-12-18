@@ -7,7 +7,7 @@ import { ApiError, assertModule, auth, jsonError, logActivity, optionalString, p
 import {
   clampTaxRate,
   normaliseLines,
-  parseDate,
+  keepRecordedDate,
   pickStatus,
   PURCHASE_STATUSES,
   type LineInput,
@@ -103,7 +103,7 @@ export async function PATCH(request: Request, { params }: Params) {
           taxCents,
           totalCents: subtotalCents + taxCents,
           notes: body.notes === undefined ? existing.notes : optionalString(body.notes, 1000),
-          purchasedAt: parseDate(body.purchasedAt, existing.purchasedAt, "purchase date", { notFuture: true }),
+          purchasedAt: keepRecordedDate(body.purchasedAt, existing.purchasedAt, "purchase date"),
         },
         { where: eq(purchases.organizationId, orgId), exec: tx },
       );

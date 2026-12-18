@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.19.1 — 2026-12-18
+
+### Changed — sales and purchases are always dated today
+- **No more picking a date.** The Sale date and Order date boxes are gone. A new sale or purchase is stamped with the moment it's recorded, using the server's clock, so dates can't get mixed up or be moved to an earlier day.
+- **Editing keeps the original date.** You can still fix a sale's or purchase's lines, status or notes, but its date stays the day it was made.
+- **Enforced on the server.** A request that sends any other day is refused ("The sale date is always today…"), so changing it in the browser doesn't help.
+- Online shop orders were already dated automatically; nothing changes there.
+
 ## 2.19.0 — 2026-12-18
 
 ### Added — the buyer's TIN and phone on tax receipts
