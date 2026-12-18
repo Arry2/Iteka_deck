@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.19.0 — 2026-12-18
+
+### Added — the buyer's TIN and phone on tax receipts
+- **Customers have a TIN.** Add a customer's 9-digit Rwanda TIN once on their profile (Customers → edit). Spaces and dashes are ignored; anything that isn't 9 digits is refused.
+- **Buyer TIN on New sale.** When tax receipts are on, the till shows a **Buyer TIN** box. Choosing a customer fills in their saved TIN; for a walk-in, type it. The receipt is issued with it straight away.
+- **TIN at online checkout.** Business buyers can type their TIN (optional) when they order on your website. It stays on the order and goes on its tax receipt.
+- **What goes to the VSDC:** the buyer's TIN, name and mobile number (from the customer, or the details typed at the till/checkout).
+- The printed receipt shows **Client TIN**, **Client** and **Client phone**.
+
+### Added — correcting a signed receipt
+- New **Correct buyer details** on the sale page. A signed receipt can't be edited, so Itekadeck does it the way RRA requires: the signed receipt is cancelled with a refund receipt, then a new receipt is issued with the right TIN/phone. The page tells you which receipt to give the customer.
+- Refund receipts now tell the VSDC which receipt they cancel (`orgInvcNo`), and print "Cancels receipt N"; a corrected receipt prints "Replaces receipt N".
+- A receipt the VSDC hasn't accepted yet is simply updated and sent again.
+
+### Fixed
+- **Issue tax receipt** and **Retry** on the sale page failed with "Invalid sale id" (the page sends the sale's public id). Both work now.
+
+Schema version 15 (added automatically): `customers.tin`, `sales.buyer_tin`, and on `tax_receipts` `revision`, `customer_phone`, `original_number`. Tests: 82 checks in `npm run test:selling`.
+
+## 2.18.1 — 2026-12-17
+
+### Fixed — no more accidental sales
+- **New sale** no longer arrives pre-filled. Customer, product, status and payment method all start as "Choose…", so a sale can't be recorded with one stray click.
+- "Walk-in customer (no name)" is now a choice you make on purpose.
+- Pressing **Record sale** with anything missing saves nothing: the empty fields are outlined in red with one message saying what to choose. The warning clears as soon as everything is chosen.
+- New lines added with **+ Add line** start empty too, instead of picking the next product for you.
+- The button shows the amount ("Record sale · RWF 63,160"), so you see what you're recording before you press it.
+- Kinyarwanda added for the new labels.
+
 ## 2.18.0 — 2026-12-16
 
 ### Added — tax receipts, WhatsApp ordering, QR codes and exchange rates

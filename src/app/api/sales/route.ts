@@ -19,6 +19,7 @@ import {
 import { applyStockDeltas, loadOrgProducts } from "@/lib/inventory";
 import { formatMoney, parseMoneyToCents } from "@/lib/format";
 import { rateFor } from "@/lib/fx";
+import { normaliseTin, TIN_HINT } from "@/lib/tin";
 import { ebmSettings, issueTaxReceipt } from "@/lib/tax-receipts";
 
 export const dynamic = "force-dynamic";
@@ -107,6 +108,8 @@ export async function POST(request: Request) {
 
       const customerId = await resolveCustomerId(tx, orgId, body.customerId);
       // Paid in another currency: keep the amount received and the rate used.
+      const buyerTin = normaliseTin(body.customerTin);
+      if (buyerTin === false) throw new ApiError(`Check the buyer's TIN. ${TIN_HINT}`, 422, "validation");
       let fx: { fxCurrency: string; fxAmountCents: number; fxRate: string } | null = null;
       const fxCurrency = String(body.fxCurrency ?? "").toUpperCase();
       if (fxCurrency && fxCurrency !== session.org.currency) {
@@ -139,6 +142,7 @@ export async function POST(request: Request) {
           soldAt,
           clientRef,
           ...(fx ?? {}),
+          buyerTin,
         },
         tx,
       );

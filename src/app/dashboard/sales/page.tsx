@@ -3,6 +3,7 @@ import { getCustomers, getMonthlySeries, getProducts, getSaleItems, getSales } f
 import { getWorkspaceSettings } from "@/lib/queries";
 import { SalesClient } from "./sales-client";
 import { listRates } from "@/lib/fx";
+import { ebmSettings } from "@/lib/tax-receipts";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export default async function SalesPage({
   searchParams: Promise<{ new?: string }>;
 }) {
   const [session, params] = await Promise.all([getPageSessionFor({ products: ["sales", "shop"], permissions: ["sales.write"] }), searchParams]);
-  const rates = await listRates(session!.org.id);
+  const [rates, ebm] = await Promise.all([listRates(session!.org.id), ebmSettings(session!.org.id)]);
   const [sales, customers, products, series, settings] = await Promise.all([
     getSales(session!.org.id),
     getCustomers(session!.org.id),
@@ -28,7 +29,8 @@ export default async function SalesPage({
     <SalesClient
       initialSales={sales}
       initialItems={Object.fromEntries(itemsMap)}
-      customers={customers.map((c) => ({ id: c.id, name: c.name, tier: c.tier }))}
+      customers={customers.map((c) => ({ id: c.id, name: c.name, tier: c.tier, tin: c.tin ?? null }))}
+      ebmMode={ebm.mode}
       products={products.map((p) => ({
         id: p.id,
         name: p.name,

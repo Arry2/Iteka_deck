@@ -30,7 +30,7 @@ import { ExportButton } from "@/components/export-button";
 
 type Line = { key: string; productId: number; quantity: number; unitPriceCents: number };
 
-type CustomerOption = { id: number; name: string; tier: string };
+type CustomerOption = { id: number; name: string; tier: string; tin?: string | null };
 type ProductOption = { id: number; name: string; sku: string; priceCents: number; stockQty: number; unit: string; taxType?: string };
 
 const STATUSES = ["paid", "pending", "refunded"];
@@ -54,6 +54,7 @@ export function SalesClient({
   canUseReports,
   monthlyLimit,
   rates = [],
+  ebmMode = "off",
 }: {
   initialSales: SaleRow[];
   initialItems: Record<string, SaleItem[]>;
@@ -66,6 +67,8 @@ export function SalesClient({
   monthlyLimit: number;
   /** Exchange rates (1 foreign = rate company currency) for "Paid in". */
   rates?: Array<{ currency: string; rate: string }>;
+  /** Tax receipts (EBM): off | training | live. The buyer TIN box shows when they're on. */
+  ebmMode?: string;
 }) {
   const currency = useCurrency();
   const { canManage, orgName } = useWorkspace();
@@ -92,6 +95,7 @@ export function SalesClient({
   const [discount, setDiscount] = useState("0.00");
   const [notes, setNotes] = useState("");
   const [paidIn, setPaidIn] = useState("");
+  const [buyerTin, setBuyerTin] = useState("");
   const [fxReceived, setFxReceived] = useState("");
   const [lines, setLines] = useState<Line[]>([{ key: uid(), productId: 0, quantity: 1, unitPriceCents: 0 }]);
 
@@ -166,6 +170,7 @@ export function SalesClient({
     setNotes("");
     setPaidIn("");
     setFxReceived("");
+    setBuyerTin("");
     setLines([{ key: uid(), productId: 0, quantity: 1, unitPriceCents: 0 }]);
     setError(null);
     setModalOpen(true);
@@ -198,7 +203,11 @@ export function SalesClient({
   
 
   // Once every missing choice is made, the warning and red outlines go away.
-  const choicesComplete = Boolean(customerId && status && paymentMethod) && lines.length > 0 && lines.every((l) => l.productId && l.quantity > 0);
+  const choicesComplete =
+    Boolean(customerId && status && paymentMethod) &&
+    lines.length > 0 &&
+    lines.every((l) => l.productId && l.quantity > 0) &&
+    (!buyerTin || /^\d{9}$/.test(buyerTin.replace(/[\s-]/g, "")));
   const shownError = missing.length && choicesComplete ? null : error;
 
   function addLine() {
@@ -213,6 +222,7 @@ export function SalesClient({
     if (lines.some((l) => !(l.quantity > 0))) gaps.push("quantity");
     if (!status) gaps.push("status");
     if (!paymentMethod) gaps.push("payment method");
+    if (buyerTin && !/^\d{9}$/.test(buyerTin.replace(/[\s-]/g, ""))) gaps.push("buyer TIN (9 digits)");
     setMissing(gaps);
     if (gaps.length) {
       setError(
@@ -234,6 +244,7 @@ export function SalesClient({
       taxRateBp,
       notes: notes || null,
       ...(!editing && paidIn && status === "paid" ? { fxCurrency: paidIn, fxAmount: fxReceived } : {}),
+      ...(!editing && buyerTin ? { customerTin: buyerTin } : {}),
       items: valid.map((l) => ({
         productId: l.productId,
         quantity: l.quantity,
@@ -636,7 +647,12 @@ export function SalesClient({
               <select
                 className={`${inputClass} ${missing.includes("customer") && !customerId ? "ring-2 ring-rose-400" : ""}`}
                 value={customerId}
-                onChange={(e) => setCustomerId(e.target.value)}
+                onChange={(e) => {
+                  setCustomerId(e.target.value);
+                  // A customer with a saved TIN brings it along; it can still be changed.
+                  const saved = customers.find((c) => String(c.id) === e.target.value)?.tin;
+                  setBuyerTin(saved ?? "");
+                }}
                 aria-invalid={missing.includes("customer") && !customerId}
               >
                 <option value="" disabled>
@@ -695,6 +711,19 @@ export function SalesClient({
               </select>
             </Field>
           </div>
+
+          {!editing && ebmMode !== "off" ? (
+            <Field label="Buyer TIN" hint="Optional · for a VAT tax receipt">
+              <input
+                className={`${inputClass} ${missing.includes("buyer TIN (9 digits)") ? "ring-2 ring-rose-400" : ""}`}
+                value={buyerTin}
+                onChange={(e) => setBuyerTin(e.target.value.replace(/[^\d\s-]/g, "").slice(0, 11))}
+                inputMode="numeric"
+                placeholder="9 digits"
+                aria-label="Buyer TIN"
+              />
+            </Field>
+          ) : null}
 
           {!editing && status === "paid" && rates.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2">

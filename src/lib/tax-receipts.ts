@@ -97,7 +97,7 @@ export function buildBreakdown(
 
 async function loadSale(orgId: number, saleId: number) {
   const [row] = await db
-    .select({ sale: sales, customerName: customers.name })
+    .select({ sale: sales, customerName: customers.name, customerTin: customers.tin, customerPhone: customers.phone })
     .from(sales)
     .leftJoin(customers, eq(customers.id, sales.customerId))
     .where(and(eq(sales.id, saleId), eq(sales.organizationId, orgId)))
@@ -111,6 +111,8 @@ async function loadSale(orgId: number, saleId: number) {
   return {
     sale: row.sale,
     customerName: row.customerName,
+    customerTin: row.customerTin,
+    customerPhone: row.customerPhone,
     items: items.map((r) => ({
       productName: r.item.productName,
       quantity: r.item.quantity,
@@ -122,74 +124,154 @@ async function loadSale(orgId: number, saleId: number) {
   };
 }
 
-/**
- * Issues the tax receipt for a sale (kind "sale") or for its refund (kind "refund").
- * Safe to call twice: the second call returns the first receipt, retrying the
- * VSDC if signing failed last time.
- */
-export async function issueTaxReceipt(orgId: number, saleId: number, kind: "sale" | "refund", opts: { customerTin?: string | null } = {}) {
+type BuyerOpts = { customerTin?: string | null; customerPhone?: string | null };
+
+const cleanPhone = (p: string | null | undefined) => (p ? p.replace(/[^\d+]/g, "").slice(0, 20) || null : null);
+const cleanTin = (t: string | null | undefined) => (t ? t.replace(/\D/g, "").slice(0, 20) || null : null);
+
+/** All receipts of one sale, newest revision first. */
+async function receiptsOf(orgId: number, saleId: number) {
+  const rows = await db.select().from(taxReceipts).where(and(eq(taxReceipts.organizationId, orgId), eq(taxReceipts.saleId, saleId)));
+  return rows.sort((a, b) => b.revision - a.revision || b.id - a.id);
+}
+
+async function insertReceipt(orgId: number, saleId: number, values: Omit<typeof taxReceipts.$inferInsert, "organizationId" | "saleId" | "number">) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await withTransaction(async (tx) => {
+        const [top] = await tx.select({ n: max(taxReceipts.number) }).from(taxReceipts).where(eq(taxReceipts.organizationId, orgId));
+        return insertReturning(taxReceipts, { organizationId: orgId, saleId, number: Number(top?.n ?? 0) + 1, ...values }, tx);
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      // Two receipts raced for the same number, or for the same sale: look again.
+      const [again] = (await receiptsOf(orgId, saleId)).filter((r) => r.receiptType === values.receiptType && r.revision === (values.revision ?? 0));
+      if (again) return again;
+    }
+  }
+  throw new ApiError("Couldn't number the receipt. Try again.", 409, "conflict");
+}
+
+async function readyConfig(orgId: number) {
   const cfg = await ebmSettings(orgId);
   if (cfg.mode === "off") throw new ApiError("Tax receipts are turned off. Turn them on in Settings → Tax receipts.", 409, "ebm_off");
   if (cfg.mode === "live" && (!cfg.tin || !cfg.vsdcUrl || !cfg.deviceNo)) {
     throw new ApiError("Add your TIN, VSDC address and device number in Settings → Tax receipts first.", 409, "ebm_setup");
   }
-  const { sale, customerName, items } = await loadSale(orgId, saleId);
+  return cfg;
+}
+
+/**
+ * Issues the tax receipt for a sale (kind "sale") or for its refund (kind "refund").
+ * Safe to call twice: the second call returns the first receipt, retrying the
+ * VSDC if signing failed last time. The buyer's TIN comes from `opts`, else the
+ * TIN saved on the sale, else the customer's; the phone from `opts` or the customer.
+ */
+export async function issueTaxReceipt(orgId: number, saleId: number, kind: "sale" | "refund", opts: BuyerOpts = {}) {
+  const cfg = await readyConfig(orgId);
+  const { sale, customerName, customerTin: savedTin, customerPhone: savedPhone, items } = await loadSale(orgId, saleId);
   if (kind === "sale" && sale.status !== "paid") throw new ApiError("A tax receipt is issued once the sale is paid in full.", 409, "not_ready");
   if (kind === "refund" && sale.status !== "refunded") throw new ApiError("Only a refunded sale gets a refund receipt.", 409, "not_ready");
-  const type = `${cfg.mode === "live" ? "N" : "T"}${kind === "sale" ? "S" : "R"}`;
+  const prefix = cfg.mode === "live" ? "N" : "T";
+  const all = await receiptsOf(orgId, saleId);
+  const latestSale = all.find((r) => r.receiptType === `${prefix}S`);
 
-  const [existing] = await db
-    .select()
-    .from(taxReceipts)
-    .where(and(eq(taxReceipts.organizationId, orgId), eq(taxReceipts.saleId, saleId), eq(taxReceipts.receiptType, type)))
-    .limit(1);
-  if (existing) return existing.status === "failed" || existing.status === "pending" ? sign(orgId, existing, cfg) : existing;
-  if (kind === "refund") {
-    const [original] = await db
-      .select({ id: taxReceipts.id })
-      .from(taxReceipts)
-      .where(and(eq(taxReceipts.organizationId, orgId), eq(taxReceipts.saleId, saleId), eq(taxReceipts.receiptType, `${type[0]}S`)))
-      .limit(1);
-    if (!original) throw new ApiError("This sale never had a tax receipt, so no refund receipt is needed.", 409, "not_ready");
+  if (kind === "sale") {
+    if (latestSale) {
+      if (latestSale.status === "failed" || latestSale.status === "pending") {
+        // Not accepted by the VSDC yet: a TIN typed now can still go on it.
+        const tin = cleanTin(opts.customerTin);
+        const fresh = tin && tin !== latestSale.customerTin ? await updateReturning(taxReceipts, latestSale.id, { customerTin: tin }) : latestSale;
+        return sign(orgId, fresh ?? latestSale, cfg);
+      }
+      return latestSale;
+    }
+  } else {
+    if (!latestSale) throw new ApiError("This sale never had a tax receipt, so no refund receipt is needed.", 409, "not_ready");
+    const done = all.find((r) => r.receiptType === `${prefix}R` && r.revision === latestSale.revision);
+    if (done) return done.status === "failed" || done.status === "pending" ? sign(orgId, done, cfg) : done;
   }
 
   const breakdown = buildBreakdown(sale, items, cfg.taxRateBp);
-  const customerTin = opts.customerTin?.replace(/\D/g, "").slice(0, 20) || null;
-  let row: TaxReceipt | null = null;
-  for (let attempt = 0; attempt < 4 && !row; attempt++) {
-    try {
-      row = await withTransaction(async (tx) => {
-        const [top] = await tx.select({ n: max(taxReceipts.number) }).from(taxReceipts).where(eq(taxReceipts.organizationId, orgId));
-        return insertReturning(
-          taxReceipts,
-          {
-            organizationId: orgId,
-            saleId,
-            receiptType: type,
-            number: Number(top?.n ?? 0) + 1,
-            status: cfg.mode === "live" ? "pending" : "training",
-            customerTin,
-            customerName: customerName ?? null,
-            breakdown: JSON.stringify(breakdown),
-            totalCents: kind === "refund" ? -sale.totalCents : sale.totalCents,
-            taxCents: kind === "refund" ? -sale.taxCents : sale.taxCents,
-          },
-          tx,
-        );
-      });
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      // Two receipts raced for the same number, or for the same sale: look again.
-      const [again] = await db
-        .select()
-        .from(taxReceipts)
-        .where(and(eq(taxReceipts.organizationId, orgId), eq(taxReceipts.saleId, saleId), eq(taxReceipts.receiptType, type)))
-        .limit(1);
-      if (again) return again;
-    }
+  const row = await insertReceipt(orgId, saleId, {
+    receiptType: `${prefix}${kind === "sale" ? "S" : "R"}`,
+    revision: kind === "sale" ? 0 : latestSale!.revision,
+    originalNumber: kind === "refund" ? latestSale!.number : null,
+    status: cfg.mode === "live" ? "pending" : "training",
+    // A refund carries the same buyer as the receipt it cancels.
+    customerTin: kind === "refund" ? latestSale!.customerTin : cleanTin(opts.customerTin) ?? cleanTin(sale.buyerTin) ?? cleanTin(savedTin),
+    customerName: kind === "refund" ? latestSale!.customerName : customerName ?? null,
+    customerPhone: kind === "refund" ? latestSale!.customerPhone : cleanPhone(opts.customerPhone) ?? cleanPhone(savedPhone),
+    breakdown: JSON.stringify(breakdown),
+    totalCents: kind === "refund" ? -sale.totalCents : sale.totalCents,
+    taxCents: kind === "refund" ? -sale.taxCents : sale.taxCents,
+  });
+  return cfg.mode === "live" && (row.status === "pending" || row.status === "failed") ? sign(orgId, row, cfg) : row;
+}
+
+/**
+ * Corrects the buyer on a sale whose tax receipt is already signed, the way
+ * RRA requires: the signed receipt is cancelled with a refund receipt, then
+ * a new sale receipt is issued with the right TIN/phone. A receipt the VSDC
+ * hasn't accepted yet is simply updated and sent again.
+ */
+export async function correctBuyerDetails(orgId: number, saleId: number, opts: BuyerOpts) {
+  const cfg = await readyConfig(orgId);
+  const tin = cleanTin(opts.customerTin);
+  const phone = cleanPhone(opts.customerPhone);
+  const { sale, customerName, items } = await loadSale(orgId, saleId);
+  if (sale.status !== "paid") throw new ApiError("Only a paid sale's receipt can be corrected.", 409, "not_ready");
+  const prefix = cfg.mode === "live" ? "N" : "T";
+  const all = await receiptsOf(orgId, saleId);
+  const current = all.find((r) => r.receiptType === `${prefix}S`);
+  if (!current) throw new ApiError("This sale has no tax receipt yet. Issue it with the right TIN instead.", 409, "not_ready");
+  if (current.customerTin === tin && (current.customerPhone ?? null) === phone) {
+    throw new ApiError("Those are already the buyer details on the receipt.", 409, "unchanged");
   }
-  if (!row) throw new ApiError("Couldn't number the receipt. Try again.", 409, "conflict");
-  return cfg.mode === "live" ? sign(orgId, row, cfg) : row;
+  // Keep the sale in step, so receipts issued later carry the same TIN.
+  await db.update(sales).set({ buyerTin: tin }).where(and(eq(sales.id, saleId), eq(sales.organizationId, orgId)));
+
+  if (current.status === "failed" || current.status === "pending") {
+    const fresh = await updateReturning(taxReceipts, current.id, { customerTin: tin, customerPhone: phone });
+    return { cancelled: null, receipt: await sign(orgId, fresh ?? current, cfg) };
+  }
+
+  // 1. Cancel the signed receipt with a refund receipt (same buyer, same amounts).
+  let refund = all.find((r) => r.receiptType === `${prefix}R` && r.revision === current.revision);
+  if (!refund) {
+    refund = await insertReceipt(orgId, saleId, {
+      receiptType: `${prefix}R`,
+      revision: current.revision,
+      originalNumber: current.number,
+      status: cfg.mode === "live" ? "pending" : "training",
+      customerTin: current.customerTin,
+      customerName: current.customerName,
+      customerPhone: current.customerPhone,
+      breakdown: current.breakdown,
+      totalCents: -Math.abs(current.totalCents),
+      taxCents: -Math.abs(current.taxCents),
+    });
+  }
+  if (refund.status === "pending" || refund.status === "failed") refund = await sign(orgId, refund, cfg);
+  if (refund.status === "failed") {
+    throw new ApiError(`The VSDC didn't accept the cancelling receipt: ${refund.lastError ?? "no answer"}. Try again.`, 502, "vsdc_failed");
+  }
+
+  // 2. The new sale receipt with the right buyer.
+  const replacement = await insertReceipt(orgId, saleId, {
+    receiptType: `${prefix}S`,
+    revision: current.revision + 1,
+    originalNumber: current.number,
+    status: cfg.mode === "live" ? "pending" : "training",
+    customerTin: tin,
+    customerName: customerName ?? current.customerName,
+    customerPhone: phone,
+    breakdown: JSON.stringify(buildBreakdown(sale, items, cfg.taxRateBp)),
+    totalCents: sale.totalCents,
+    taxCents: sale.taxCents,
+  });
+  const receipt = cfg.mode === "live" && (replacement.status === "pending" || replacement.status === "failed") ? await sign(orgId, replacement, cfg) : replacement;
+  return { cancelled: refund, receipt };
 }
 
 /* ------------------------------------------------------------------ */
@@ -213,7 +295,7 @@ export function vsdcSalePayload(cfg: EbmSettings, receipt: TaxReceipt, sale: { r
     tin: cfg.tin,
     bhfId: cfg.branchId,
     invcNo: receipt.number,
-    orgInvcNo: 0,
+    orgInvcNo: refund ? (receipt.originalNumber ?? 0) : 0,
     custTin: receipt.customerTin,
     custNm: receipt.customerName,
     salesTyCd: "N",
@@ -237,7 +319,7 @@ export function vsdcSalePayload(cfg: EbmSettings, receipt: TaxReceipt, sale: { r
     regrNm: "Itekadeck",
     modrId: "itekadeck",
     modrNm: "Itekadeck",
-    receipt: { custTin: receipt.customerTin, rptNo: receipt.number, trdeNm: cfg.companyName, adrs: cfg.address, topMsg: cfg.companyName, btmMsg: "Thank you", prchrAcptcYn: "N" },
+    receipt: { custTin: receipt.customerTin, custMblNo: receipt.customerPhone, rptNo: receipt.number, trdeNm: cfg.companyName, adrs: cfg.address, topMsg: cfg.companyName, btmMsg: "Thank you", prchrAcptcYn: "N" },
     itemList: b.lines.map((l, i) => ({
       itemSeq: i + 1,
       itemCd: l.code,

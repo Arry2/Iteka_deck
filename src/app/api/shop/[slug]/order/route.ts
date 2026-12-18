@@ -1,4 +1,5 @@
 import { notifyStaff } from "@/lib/notify";
+import { normaliseTin, TIN_HINT } from "@/lib/tin";
 import { proofToken, trackUrl } from "@/lib/balances";
 import { after, NextResponse } from "next/server";
 import { and, eq, inArray, or } from "drizzle-orm";
@@ -40,6 +41,8 @@ type OrderBody = {
   code?: string;
   /** "whatsapp" when the visitor chose "Order on WhatsApp". */
   via?: string;
+  /** Business buyers: TIN for a VAT tax receipt (optional). */
+  tin?: string;
   items?: Array<{ productId?: number | string; quantity?: number | string }>;
 };
 
@@ -58,6 +61,8 @@ export async function POST(request: Request, { params }: Params) {
     const name = requireString(body.name, "Your name", 160);
     const phone = requireString(body.phone, "Phone number", 40);
     if (!/^[+0-9 ()-]{7,20}$/.test(phone)) throw new ApiError("Enter a valid phone number.", 422, "validation");
+    const buyerTin = normaliseTin(body.tin);
+    if (buyerTin === false) throw new ApiError(`Check the TIN. ${TIN_HINT}`, 422, "validation");
     const email = optionalString(body.email, 200)?.toLowerCase() ?? null;
     if (email && !EMAIL_RE.test(email)) throw new ApiError("Enter a valid email address.", 422, "validation");
     const delivery = body.fulfilment !== "pickup";
@@ -147,6 +152,7 @@ export async function POST(request: Request, { params }: Params) {
           deliveryAddress: address,
           shopCustomerId: shopper?.id ?? null,
           discountCode: discount?.code ?? null,
+          buyerTin,
           notes: [
             `${body.via === "whatsapp" && shop.whatsappOrdering ? "WhatsApp order" : "Online order"} · ${delivery ? "delivery" : "pickup"} · pay ${payment === "mobile_money" ? "with mobile money" : "on " + (delivery ? "delivery" : "pickup")}`,
             `Contact: ${name}, ${phone}${email ? ", " + email : ""}`,

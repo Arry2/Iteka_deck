@@ -22,7 +22,7 @@ import { MYSQL_DDL, POSTGRES_DDL } from "./ddl";
  */
 
 /** Bump whenever ddl.ts or UPGRADES changes. */
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 
 type BootstrapResult = {
   dialect: "mysql" | "postgres";
@@ -181,6 +181,13 @@ const PG_UPGRADES: string[] = [
   `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "whatsapp_number" varchar(30)`,
   `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "whatsapp_ordering" boolean DEFAULT false NOT NULL`,
   `ALTER TABLE "settings" ADD COLUMN IF NOT EXISTS "shop_currencies" varchar(80)`,
+  // v15 — buyer TIN and phone on tax receipts, corrections
+  `ALTER TABLE "customers" ADD COLUMN IF NOT EXISTS "tin" varchar(20)`,
+  `ALTER TABLE "sales" ADD COLUMN IF NOT EXISTS "buyer_tin" varchar(20)`,
+  `ALTER TABLE "tax_receipts" ADD COLUMN IF NOT EXISTS "customer_phone" varchar(40)`,
+  `ALTER TABLE "tax_receipts" ADD COLUMN IF NOT EXISTS "revision" integer DEFAULT 0 NOT NULL`,
+  `ALTER TABLE "tax_receipts" ADD COLUMN IF NOT EXISTS "original_number" integer`,
+  `DROP INDEX IF EXISTS "tax_receipts_org_sale_type_uq"`,
 ];
 
 const MYSQL_UPGRADES: string[] = [
@@ -275,6 +282,13 @@ const MYSQL_UPGRADES: string[] = [
   "ALTER TABLE `settings` ADD COLUMN `whatsapp_number` varchar(30)",
   "ALTER TABLE `settings` ADD COLUMN `whatsapp_ordering` boolean NOT NULL DEFAULT false",
   "ALTER TABLE `settings` ADD COLUMN `shop_currencies` varchar(80)",
+  // v15 — buyer TIN and phone on tax receipts, corrections
+  "ALTER TABLE `customers` ADD COLUMN `tin` varchar(20)",
+  "ALTER TABLE `sales` ADD COLUMN `buyer_tin` varchar(20)",
+  "ALTER TABLE `tax_receipts` ADD COLUMN `customer_phone` varchar(40)",
+  "ALTER TABLE `tax_receipts` ADD COLUMN `revision` int NOT NULL DEFAULT 0",
+  "ALTER TABLE `tax_receipts` ADD COLUMN `original_number` int",
+  "DROP INDEX `tax_receipts_org_sale_type_uq` ON `tax_receipts`",
 ];
 
 /* ------------------------------------------------------------------ */

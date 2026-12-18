@@ -265,6 +265,8 @@ export const customers = pgTable(
     name: varchar("name", { length: 160 }).notNull(),
     email: varchar("email", { length: 200 }),
     phone: varchar("phone", { length: 40 }),
+    /** Rwanda TIN (9 digits), printed on the customer's tax receipts. */
+    tin: varchar("tin", { length: 20 }),
     company: varchar("company", { length: 160 }),
     address: text("address"),
     // lead | regular | vip
@@ -351,6 +353,8 @@ export const sales = pgTable(
     fxCurrency: varchar("fx_currency", { length: 8 }),
     fxAmountCents: integer("fx_amount_cents"),
     fxRate: varchar("fx_rate", { length: 24 }),
+    /** Buyer's TIN for this sale's tax receipt (typed at the till or checkout; else the customer's). */
+    buyerTin: varchar("buyer_tin", { length: 20 }),
     createdAt: createdAt(),
   },
   (table) => [
@@ -982,6 +986,11 @@ export const taxReceipts = pgTable(
     status: varchar("status", { length: 12 }).notNull().default("pending"),
     customerTin: varchar("customer_tin", { length: 20 }),
     customerName: varchar("customer_name", { length: 160 }),
+    customerPhone: varchar("customer_phone", { length: 40 }),
+    /** 0 for the first receipt of a sale; +1 each time buyer details are corrected (refund + new receipt). */
+    revision: integer("revision").notNull().default(0),
+    /** Refund: the number of the sale receipt it cancels. Corrected sale receipt: the number it replaces. */
+    originalNumber: integer("original_number"),
     /** JSON: tax bands A–D with taxable amount and tax, and the lines as printed. */
     breakdown: text("breakdown").notNull(),
     totalCents: integer("total_cents").notNull(),
@@ -999,7 +1008,7 @@ export const taxReceipts = pgTable(
   },
   (table) => [
     uniqueIndex("tax_receipts_org_number_uq").on(table.organizationId, table.number),
-    uniqueIndex("tax_receipts_org_sale_type_uq").on(table.organizationId, table.saleId, table.receiptType),
+    uniqueIndex("tax_receipts_org_sale_type_rev_uq").on(table.organizationId, table.saleId, table.receiptType, table.revision),
   ],
 );
 

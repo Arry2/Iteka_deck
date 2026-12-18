@@ -218,7 +218,7 @@ export function StorefrontClient({
   const [placing, setPlacing] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<{ reference: string; totalCents: number; proofToken?: string; trackUrl?: string; whatsappLink?: string } | null>(null);
-  const [form, setForm] = useState({ name: "", phone: "", email: "", fulfilment: "delivery", address: "", payment: "cash", note: "" });
+  const [form, setForm] = useState({ name: "", phone: "", email: "", tin: "", fulfilment: "delivery", address: "", payment: "cash", note: "" });
   const [codeInput, setCodeInput] = useState("");
   const [discount, setDiscount] = useState<{ code: string; discountCents: number } | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -863,7 +863,7 @@ export function StorefrontClient({
   );
 }
 
-type FormState = { name: string; phone: string; email: string; fulfilment: string; address: string; payment: string; note: string };
+type FormState = { name: string; phone: string; email: string; tin: string; fulfilment: string; address: string; payment: string; note: string };
 
 function CheckoutForm({
   shop,
@@ -905,6 +905,17 @@ function CheckoutForm({
             <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} autoComplete="email" />
           </Field>
         </div>
+        <Field label="TIN" hint="optional · for a VAT receipt">
+          <input
+            className={inputClass}
+            value={form.tin}
+            onChange={(e) => setForm((f) => ({ ...f, tin: e.target.value.replace(/[^\d\s-]/g, "").slice(0, 11) }))}
+            inputMode="numeric"
+            pattern="[0-9 -]{9,11}"
+            title="A Rwanda TIN has 9 digits."
+            placeholder="9 digits"
+          />
+        </Field>
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-900/5 p-1">
           {[["delivery", "🚚 Delivery"], ["pickup", "🏬 Pick up"]].map(([key, label]) => (
             <button key={key} type="button" onClick={() => setForm((f) => ({ ...f, fulfilment: key }))} className={`press rounded-lg py-2 text-sm font-semibold transition ${form.fulfilment === key ? "bg-white text-slate-900 shadow" : "text-slate-500"}`}>

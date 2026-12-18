@@ -124,7 +124,19 @@ export default async function InvoicePage({
         whatsappHref={whatsappHref}
         receipts={receiptRows
           .sort((x, y) => x.id - y.id)
-          .map((r) => ({ id: encodeId("receipt", r.id), number: r.number, type: r.receiptType, status: r.status, lastError: r.lastError }))}
+          .map((r) => ({
+            id: encodeId("receipt", r.id),
+            number: r.number,
+            type: r.receiptType,
+            status: r.status,
+            lastError: r.lastError,
+            revision: r.revision,
+            customerTin: r.customerTin,
+            customerPhone: r.customerPhone,
+            originalNumber: r.originalNumber,
+          }))}
+        defaultTin={sale.buyerTin ?? customer?.tin ?? ""}
+        defaultPhone={customer?.phone ?? ""}
       />
 
       {receipt ? (

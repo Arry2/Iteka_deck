@@ -25,13 +25,14 @@ type Draft = {
   name: string;
   email: string;
   phone: string;
+  tin: string;
   company: string;
   address: string;
   tier: string;
   notes: string;
 };
 
-const EMPTY: Draft = { name: "", email: "", phone: "", company: "", address: "", tier: "regular", notes: "" };
+const EMPTY: Draft = { name: "", email: "", phone: "", tin: "", company: "", address: "", tier: "regular", notes: "" };
 
 const TIERS = [
   { value: "lead", label: "Lead" },
@@ -109,6 +110,7 @@ export function CustomersClient({
       name: customer.name,
       email: customer.email ?? "",
       phone: customer.phone ?? "",
+      tin: customer.tin ?? "",
       company: customer.company ?? "",
       address: customer.address ?? "",
       tier: customer.tier,
@@ -376,7 +378,16 @@ export function CustomersClient({
               className={inputClass}
               value={draft.phone}
               onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
-              placeholder="+1 415 555 0100"
+              placeholder="+250 788 123 456"
+            />
+          </Field>
+          <Field label="TIN" hint="Optional · goes on their tax receipts">
+            <input
+              className={inputClass}
+              value={draft.tin}
+              onChange={(e) => setDraft({ ...draft, tin: e.target.value.replace(/[^\d\s-]/g, "").slice(0, 11) })}
+              inputMode="numeric"
+              placeholder="9 digits"
             />
           </Field>
           <Field label="Company">

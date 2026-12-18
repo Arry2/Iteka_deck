@@ -65,6 +65,7 @@ export async function TaxReceiptDocument({
 
       {receipt.customerTin && <p className="tr-row"><span>Client TIN</span><span>{receipt.customerTin}</span></p>}
       {receipt.customerName && <p className="tr-row"><span>Client</span><span>{receipt.customerName}</span></p>}
+      {receipt.customerPhone && <p className="tr-row"><span>Client phone</span><span>{receipt.customerPhone}</span></p>}
 
       <table className="tr-items">
         <tbody>
@@ -127,6 +128,9 @@ export async function TaxReceiptDocument({
       {cashier && <p className="tr-row"><span>Served by</span><span>{cashier}</span></p>}
       {receipt.mrc && <p className="tr-row"><span>MRC</span><span>{receipt.mrc}</span></p>}
       <p className="tr-type">{TYPE_LABEL[receipt.receiptType] ?? receipt.receiptType}</p>
+      {receipt.originalNumber ? (
+        <p className="tr-type">{refund ? `Cancels receipt ${receipt.originalNumber}` : `Replaces receipt ${receipt.originalNumber} (buyer details corrected)`}</p>
+      ) : null}
       {receipt.status === "failed" && <p className="tr-error">Not signed yet: {receipt.lastError ?? "the VSDC did not answer"}. Retry from the sale.</p>}
       <p className="tr-thanks">{training ? "Training receipt. Not valid for tax." : "Thank you for your purchase"}</p>
     </article>

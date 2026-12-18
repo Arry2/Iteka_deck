@@ -238,6 +238,7 @@ export async function getCustomers(orgId: number) {
       name: customers.name,
       email: customers.email,
       phone: customers.phone,
+      tin: customers.tin,
       company: customers.company,
       address: customers.address,
       tier: customers.tier,
