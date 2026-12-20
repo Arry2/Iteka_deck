@@ -1,0 +1,8 @@
+*
+!index.html
+!robots.txt
+!sitemap.xml
+!img
+!video
+!intro
+!deploy/nginx.conf
