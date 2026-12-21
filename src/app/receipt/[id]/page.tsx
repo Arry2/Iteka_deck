@@ -9,12 +9,20 @@ import { getPageSession } from "@/lib/page-session";
 import { ebmSettings } from "@/lib/tax-receipts";
 import { TaxReceiptDocument } from "@/components/tax-receipt-document";
 import { PrintButton } from "@/app/shop/[slug]/account/invoice/[id]/print-button";
+import { ThermalPageSize } from "@/components/thermal-page-size";
 import "./receipt.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tax receipt", robots: { index: false } };
 
-export default async function TaxReceiptPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TaxReceiptPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ w?: string }>;
+}) {
+  const narrow = (await searchParams).w === "58";
   const session = await getPageSession();
   const orgId = session.org.id;
   if (!orgId) notFound();
@@ -35,9 +43,19 @@ export default async function TaxReceiptPage({ params }: { params: Promise<{ id:
   ]);
 
   return (
-    <main className="tr-page">
+    <main className={`tr-page${narrow ? " tr-58" : ""}`}>
+      <style>{`@page { size: ${narrow ? 58 : 80}mm 297mm; margin: 0; }`}</style>
+      <ThermalPageSize selector=".tax-receipt" widthMm={narrow ? 58 : 80} marginMm={0} />
       <nav className="tr-tools no-print" style={{ ["--brand" as string]: "#1d4d3a" }}>
         <Link href={`/invoice/${encodeId("sale", sale.id)}`}>Back to the sale</Link>
+        <span className="tr-widths">
+          <Link href={`/receipt/${encodeId("receipt", receipt.id)}`} replace aria-current={narrow ? undefined : "page"}>
+            80 mm
+          </Link>
+          <Link href={`/receipt/${encodeId("receipt", receipt.id)}?w=58`} replace aria-current={narrow ? "page" : undefined}>
+            58 mm
+          </Link>
+        </span>
         <PrintButton />
       </nav>
       <TaxReceiptDocument

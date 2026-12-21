@@ -19,14 +19,20 @@ import { InvoiceToolbar } from "./invoice-toolbar";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Invoice · Itekadeck", robots: { index: false } };
 
-type Size = "a4" | "a5" | "receipt";
+type Size = "a4" | "a5" | "receipt" | "receipt58";
 
 const PAGE_CSS: Record<Size, string> = {
   a4: "@page { size: A4; margin: 14mm; }",
   a5: "@page { size: A5; margin: 9mm; }",
   // Height is set by the toolbar once the receipt is measured (see invoice-toolbar).
   receipt: "@page { size: 80mm 200mm; margin: 3mm; }",
+  receipt58: "@page { size: 58mm 200mm; margin: 2mm; }",
 };
+
+// Keep blocks whole when an invoice runs onto a second page: a row, the totals,
+// the notes and the footer never split across pages, and the totals stay with the last rows.
+const PRINT_FLOW =
+  "@media print { tr, .keep-whole { break-inside: avoid; page-break-inside: avoid; } .keep-with-prev { break-before: avoid; page-break-before: avoid; } .keep-whole table, .keep-whole tr { break-inside: avoid; } thead { display: table-header-group; } }";
 
 function lines(text: string | null | undefined) {
   return (text ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -45,7 +51,7 @@ export default async function InvoicePage({
 
   const { id } = await params;
   const { size: rawSize, print } = await searchParams;
-  const size: Size = rawSize === "a5" || rawSize === "receipt" ? rawSize : "a4";
+  const size: Size = rawSize === "a5" || rawSize === "receipt" || rawSize === "receipt58" ? rawSize : "a4";
   // Links carry an unguessable code (s_…); plain numbers from old bookmarks still work for signed-in staff.
   const saleId = decodeId("sale", id) ?? (/^\d{1,10}$/.test(id) ? Number(id) : 0);
   if (!saleId) notFound();
@@ -96,7 +102,8 @@ export default async function InvoicePage({
   const taxPercent = taxBase > 0 ? Math.round((sale.taxCents / taxBase) * 10000) / 100 : 0;
   const date = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(sale.soldAt);
   const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(sale.soldAt);
-  const receipt = size === "receipt";
+  const receipt = size === "receipt" || size === "receipt58";
+  const narrow = size === "receipt58";
   const paid = Math.min(sale.paidCents ?? 0, sale.totalCents);
   const balance = sale.status === "refunded" ? 0 : Math.max(sale.totalCents - paid, 0);
   const title = sale.status === "paid" ? (receipt ? "Receipt" : "Invoice") : sale.status === "refunded" ? "Refund note" : "Invoice";
@@ -115,7 +122,7 @@ export default async function InvoicePage({
 
   return (
     <div className="min-h-screen bg-slate-100 py-6 print:min-h-0 print:bg-white print:py-0">
-      <style>{`${PAGE_CSS[size]} @media print { html, body { background: #fff !important; } }`}</style>
+      <style>{`${PAGE_CSS[size]} ${PRINT_FLOW} @media print { html, body { background: #fff !important; } }`}</style>
       <InvoiceToolbar docId={encodeId("sale", sale.id)} size={size} autoPrint={print === "1"} reference={sale.reference} />
       <SaleExtras
         saleId={encodeId("sale", sale.id)}
@@ -140,8 +147,13 @@ export default async function InvoicePage({
       />
 
       {receipt ? (
-        /* ---------------- 80 mm thermal receipt ---------------- */
-        <article id="receipt" className="mx-auto w-[80mm] bg-white p-4 font-mono text-[11px] leading-snug text-black shadow print:w-full print:p-0 print:shadow-none">
+        /* ---------------- 80 mm / 58 mm thermal receipt ---------------- */
+        <article
+          id="receipt"
+          className={`mx-auto bg-white font-mono leading-snug text-black shadow [overflow-wrap:anywhere] print:p-0 print:shadow-none ${
+            narrow ? "w-[58mm] p-2 text-[9.5px] print:w-[54mm]" : "w-[80mm] p-4 text-[11px] print:w-[74mm]"
+          }`}
+        >
           <header className="text-center">
             <p className="text-[14px] font-bold">{company}</p>
             {business.map((l) => (
@@ -242,7 +254,7 @@ export default async function InvoicePage({
           {qr ? (
             <div className="mt-2 flex flex-col items-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qr} alt="Scan to see this receipt online" width={96} height={96} />
+              <img src={qr} alt="Scan to see this receipt online" width={narrow ? 80 : 96} height={narrow ? 80 : 96} />
               <p className="text-[10px]">Scan to see it online</p>
             </div>
           ) : null}
@@ -336,18 +348,18 @@ export default async function InvoicePage({
             <tbody>
               {items.map((item, i) => (
                 <tr key={item.id} className="border-b border-slate-200 align-top">
-                  <td className="py-2 pr-2 text-slate-500">{i + 1}</td>
-                  <td className="py-2 pr-2 font-medium">{item.productName}</td>
-                  <td className="py-2 pr-2 text-right tabular-nums">{item.quantity}</td>
-                  <td className="py-2 pr-2 text-right tabular-nums">{money(item.unitPriceCents)}</td>
-                  <td className="py-2 text-right font-semibold tabular-nums">{money(item.lineTotalCents)}</td>
+                  <td className="py-2 print:py-[5px] pr-2 text-slate-500">{i + 1}</td>
+                  <td className="py-2 print:py-[5px] pr-2 font-medium">{item.productName}</td>
+                  <td className="py-2 print:py-[5px] pr-2 text-right tabular-nums">{item.quantity}</td>
+                  <td className="py-2 print:py-[5px] pr-2 text-right tabular-nums">{money(item.unitPriceCents)}</td>
+                  <td className="py-2 print:py-[5px] text-right font-semibold tabular-nums">{money(item.lineTotalCents)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-          <section className="mt-4 flex justify-end">
-            <table className="w-[55%] text-right tabular-nums">
+          <section className="keep-whole keep-with-prev mt-4 ml-auto w-[55%]">
+            <table className="w-full text-right tabular-nums">
               <tbody>
                 <tr>
                   <td className="py-1 pr-4 text-slate-500">Subtotal</td>
@@ -391,20 +403,20 @@ export default async function InvoicePage({
           </section>
 
           {sale.notes ? (
-            <section className="mt-6">
+            <section className="keep-whole mt-6">
               <p className="text-[0.8em] font-bold tracking-widest text-slate-400 uppercase">Notes</p>
               <p className="mt-1 whitespace-pre-line text-slate-700">{sale.notes}</p>
             </section>
           ) : null}
 
-          <footer className="mt-10 border-t border-slate-200 pt-4 text-center text-slate-500">
+          <footer className="keep-whole mt-10 border-t border-slate-200 pt-4 text-center text-slate-500 print:mt-5 print:pt-2">
             {lines(settings.invoiceNote).map((l) => (
               <p key={l}>{l}</p>
             ))}
             {qr ? (
-              <div className="mx-auto mt-3 flex w-fit items-center gap-3 text-left">
+              <div className="mx-auto mt-3 flex w-fit items-center gap-3 text-left print:mt-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={qr} alt="Scan to see this invoice online" width={84} height={84} />
+                <img src={qr} alt="Scan to see this invoice online" width={84} height={84} className="print:size-[64px]" />
                 <p className="max-w-[16em] text-[0.8em] text-slate-500">
                   Scan to see this {sale.status === "paid" ? "receipt" : "invoice"} online{balance > 0 ? " and pay the balance" : ""}.
                 </p>

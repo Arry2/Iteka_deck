@@ -21,9 +21,21 @@
 .tr-type, .tr-thanks { text-align: center; margin: 6px 0 0; }
 .tr-error { color: #a32020; margin: 6px 0 0; }
 .tr-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 44px/1 system-ui, sans-serif; letter-spacing: .1em; color: rgba(190, 30, 30, .12); transform: rotate(-35deg); pointer-events: none; }
+.tr-widths { display: flex; gap: 4px; font-size: 13px; }
+.tr-widths a { padding: 2px 8px; border-radius: 6px; text-decoration: none; }
+.tr-widths a[aria-current="page"] { background: #1d4d3a; color: #fff; }
+/* 58 mm thermal paper: narrower strip, smaller type, long values wrap */
+.tr-58 .tr-tools { width: 80mm; }
+.tr-58 .tax-receipt { width: 58mm; padding: 4mm 2.5mm 6mm; font-size: 10px; overflow-wrap: anywhere; }
+.tr-58 .tr-company { font-size: 12.5px; }
+.tr-58 .tr-total { font-size: 12px; }
+.tr-58 .tr-row span:last-child { white-space: normal; }
+.tr-58 .tr-num { white-space: nowrap; }
+.tr-58 .tr-qr { width: 30mm; height: 30mm; }
+.tr-58 .tr-watermark { font-size: 30px; }
 @media print {
-  @page { size: 80mm auto; margin: 0; }
   .no-print { display: none !important; }
   .tr-page { background: #fff; padding: 0; }
   .tax-receipt { box-shadow: none; width: 80mm; }
+  .tr-58 .tax-receipt { width: 58mm; }
 }
