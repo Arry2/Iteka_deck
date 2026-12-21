@@ -252,7 +252,7 @@ export async function refundInvoice(orgId: number, invoiceId: number, actor: { i
     if (inv.sourceType === "sale") {
       const [sale] = await tx.select().from(sales).where(and(eq(sales.id, inv.sourceId), eq(sales.organizationId, orgId))).limit(1).for("update");
       if (sale && sale.status !== "refunded") {
-        await tx.update(sales).set({ status: "refunded" }).where(eq(sales.id, sale.id));
+        await tx.update(sales).set({ status: "refunded", refundedAt: new Date() }).where(eq(sales.id, sale.id));
         // A full refund returns the goods to stock, just like refunding the sale.
         if (amount === inv.totalCents) {
           const items = await tx.select().from(saleItems).where(eq(saleItems.saleId, sale.id));

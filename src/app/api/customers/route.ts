@@ -3,8 +3,9 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { customers } from "@/db/schema";
 import { insertReturning } from "@/db/crud";
-import { assertWithinLimit, auth, jsonError, logActivity, readJson, requireOrg, requirePermission } from "@/lib/api-helpers";
+import { ApiError, assertWithinLimit, auth, jsonError, logActivity, readJson, requireOrg, requirePermission } from "@/lib/api-helpers";
 import { parseCustomerInput, type CustomerBody } from "@/lib/customer-input";
+import { openDebts } from "@/lib/credit";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,10 @@ export async function GET() {
       .from(customers)
       .where(eq(customers.organizationId, orgId))
       .orderBy(desc(customers.createdAt));
-    return NextResponse.json({ customers: rows });
+    // What each customer still owes on unpaid counter sales and vehicle hire (ideni).
+    const owed = new Map<number, number>();
+    for (const d of await openDebts(orgId)) if (d.customerId) owed.set(d.customerId, (owed.get(d.customerId) ?? 0) + d.dueCents);
+    return NextResponse.json({ customers: rows.map((c) => ({ ...c, owedCents: owed.get(c.id) ?? 0 })) });
   } catch (error) {
     return jsonError(error);
   }
@@ -26,8 +30,9 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const session = await auth();
-    const { orgId } = requirePermission(session, "customers.write");
+    const { orgId, canManage } = requirePermission(session, "customers.write");
     const input = parseCustomerInput(await readJson<CustomerBody>(request));
+    if ("creditLimitCents" in input && !canManage) throw new ApiError("Only owners and admins can set a credit limit.", 403, "forbidden");
 
     await assertWithinLimit(session, "customers");
 

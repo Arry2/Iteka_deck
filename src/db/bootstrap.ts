@@ -22,7 +22,7 @@ import { MYSQL_DDL, POSTGRES_DDL } from "./ddl";
  */
 
 /** Bump whenever ddl.ts or UPGRADES changes. */
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 19;
 
 type BootstrapResult = {
   dialect: "mysql" | "postgres";
@@ -78,6 +78,8 @@ function describe(error: unknown): string {
 /** Tenant tables whose organization_id used to silently default to 1. */
 const TENANT_TABLES = [
   "activity_log",
+  "day_closings",
+  "expenses",
   "customers",
   "payments",
   "products",
@@ -188,6 +190,21 @@ const PG_UPGRADES: string[] = [
   `ALTER TABLE "tax_receipts" ADD COLUMN IF NOT EXISTS "revision" integer DEFAULT 0 NOT NULL`,
   `ALTER TABLE "tax_receipts" ADD COLUMN IF NOT EXISTS "original_number" integer`,
   `DROP INDEX IF EXISTS "tax_receipts_org_sale_type_uq"`,
+  // v16 — day closing (Z reports), refund dates, pay plans by MoMo USSD
+  `ALTER TABLE "sales" ADD COLUMN IF NOT EXISTS "refunded_at" timestamp with time zone`,
+  `ALTER TABLE "payments" ADD COLUMN IF NOT EXISTS "local_amount" varchar(40)`,
+  `ALTER TABLE "payments" ADD COLUMN IF NOT EXISTS "review_note" varchar(240)`,
+  `ALTER TABLE "payments" ADD COLUMN IF NOT EXISTS "reviewed_at" timestamp with time zone`,
+  `ALTER TABLE "platform_settings" ADD COLUMN IF NOT EXISTS "momo_pay_code" varchar(20)`,
+  `ALTER TABLE "platform_settings" ADD COLUMN IF NOT EXISTS "momo_phone" varchar(20)`,
+  `ALTER TABLE "platform_settings" ADD COLUMN IF NOT EXISTS "momo_name" varchar(80)`,
+  `ALTER TABLE "platform_settings" ADD COLUMN IF NOT EXISTS "momo_usd_rate" integer`,
+  `ALTER TABLE "platform_settings" ADD COLUMN IF NOT EXISTS "momo_pay_ussd" varchar(60)`,
+  `ALTER TABLE "platform_settings" ADD COLUMN IF NOT EXISTS "momo_phone_ussd" varchar(60)`,
+  // v18 — customer credit limits (ideni)
+  `ALTER TABLE "customers" ADD COLUMN IF NOT EXISTS "credit_limit_cents" integer`,
+  // v19 — product barcodes
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "barcode" varchar(64)`,
 ];
 
 const MYSQL_UPGRADES: string[] = [
@@ -289,6 +306,22 @@ const MYSQL_UPGRADES: string[] = [
   "ALTER TABLE `tax_receipts` ADD COLUMN `revision` int NOT NULL DEFAULT 0",
   "ALTER TABLE `tax_receipts` ADD COLUMN `original_number` int",
   "DROP INDEX `tax_receipts_org_sale_type_uq` ON `tax_receipts`",
+  // v16 — day closing (Z reports), refund dates, pay plans by MoMo USSD
+  "ALTER TABLE `sales` ADD COLUMN `refunded_at` timestamp NULL",
+  "ALTER TABLE `payments` ADD COLUMN `local_amount` varchar(40)",
+  "ALTER TABLE `payments` ADD COLUMN `review_note` varchar(240)",
+  "ALTER TABLE `payments` ADD COLUMN `reviewed_at` timestamp NULL",
+  "ALTER TABLE `platform_settings` ADD COLUMN `momo_pay_code` varchar(20)",
+  "ALTER TABLE `platform_settings` ADD COLUMN `momo_phone` varchar(20)",
+  "ALTER TABLE `platform_settings` ADD COLUMN `momo_name` varchar(80)",
+  "ALTER TABLE `platform_settings` ADD COLUMN `momo_usd_rate` int",
+  "ALTER TABLE `platform_settings` ADD COLUMN `momo_pay_ussd` varchar(60)",
+  "ALTER TABLE `platform_settings` ADD COLUMN `momo_phone_ussd` varchar(60)",
+  // v18 — customer credit limits (ideni)
+  "ALTER TABLE `customers` ADD COLUMN `credit_limit_cents` int",
+  // v19 — product barcodes
+  "ALTER TABLE `products` ADD COLUMN `barcode` varchar(64)",
+  "CREATE UNIQUE INDEX `products_org_barcode_uq` ON `products` (`organization_id`,`barcode`)",
 ];
 
 /* ------------------------------------------------------------------ */

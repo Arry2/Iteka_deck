@@ -31,10 +31,17 @@ export default async function SalesPage({
       initialItems={Object.fromEntries(itemsMap)}
       customers={customers.map((c) => ({ id: c.id, name: c.name, tier: c.tier, tin: c.tin ?? null }))}
       ebmMode={ebm.mode}
+      company={{
+        address: (settings as { address?: string | null }).address ?? null,
+        phone: (settings as { phone?: string | null }).phone ?? null,
+        tin: (settings as { taxId?: string | null }).taxId ?? null,
+        invoiceNote: (settings as { invoiceNote?: string | null }).invoiceNote ?? null,
+      }}
       products={products.map((p) => ({
         id: p.id,
         name: p.name,
         sku: p.sku,
+        barcode: p.barcode ?? null,
         priceCents: p.priceCents,
         stockQty: p.stockQty,
         unit: p.unit,

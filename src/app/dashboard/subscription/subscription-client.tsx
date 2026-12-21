@@ -15,7 +15,7 @@ import {
   Spinner,
   useToast,
 } from "@/components/ui";
-import { CheckoutModal } from "@/components/checkout-modal";
+import { CheckoutModal, type UssdPay } from "@/components/checkout-modal";
 import type { MomoOptions } from "@/lib/momo-markets";
 
 type PaymentRow = {
@@ -38,6 +38,7 @@ export function SubscriptionClient({
   isOwner,
   canManageBilling,
   momo,
+  ussd = null,
   billingCycle,
   usage,
   history,
@@ -53,6 +54,7 @@ export function SubscriptionClient({
   canManageBilling: boolean;
   /** Mobile-money countries, currency and rate for the checkout. */
   momo: MomoOptions;
+  ussd?: UssdPay | null;
   billingCycle: string;
   usage: { products: number; customers: number; salesPerMonth: number };
   history: PaymentRow[];
@@ -301,7 +303,7 @@ export function SubscriptionClient({
                       <span className="ml-2 text-[11px] text-slate-400">{payment.billingCycle}</span>
                     </td>
                     <td className="px-3 py-3.5 text-xs text-slate-600">
-                      {titleize(payment.method)}
+                      {payment.method === "momo_ussd" ? "MoMo code" : payment.method === "mtn_momo" ? "MTN MoMo" : titleize(payment.method)}
                       {payment.cardLast4 ? ` •••• ${payment.cardLast4}` : ""}
                     </td>
                     <td className="px-3 py-3.5 text-right font-semibold text-slate-900">
@@ -311,7 +313,7 @@ export function SubscriptionClient({
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${statusTone(payment.status)}`}
                       >
-                        {titleize(payment.status)}
+                        {payment.status === "pending_review" ? "Waiting for approval" : titleize(payment.status)}
                       </span>
                     </td>
                   </tr>
@@ -327,6 +329,7 @@ export function SubscriptionClient({
         plan={checkout}
         cycle={cycle}
         momo={momo}
+        ussd={ussd}
         onClose={() => setCheckout(null)}
         onDone={handleCheckoutDone}
       />

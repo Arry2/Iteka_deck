@@ -30,9 +30,11 @@ type Draft = {
   address: string;
   tier: string;
   notes: string;
+  /** "" = no limit. */
+  creditLimit: string;
 };
 
-const EMPTY: Draft = { name: "", email: "", phone: "", tin: "", company: "", address: "", tier: "regular", notes: "" };
+const EMPTY: Draft = { name: "", email: "", phone: "", tin: "", company: "", address: "", tier: "regular", notes: "", creditLimit: "" };
 
 const TIERS = [
   { value: "lead", label: "Lead" },
@@ -115,6 +117,7 @@ export function CustomersClient({
       address: customer.address ?? "",
       tier: customer.tier,
       notes: customer.notes ?? "",
+      creditLimit: customer.creditLimitCents === null || customer.creditLimitCents === undefined ? "" : String(customer.creditLimitCents / 100),
     });
     setFormError(null);
     setModalOpen(true);
@@ -127,7 +130,9 @@ export function CustomersClient({
     }
     setSaving(true);
     setFormError(null);
-    const payload = { ...draft, email: draft.email.trim() || null };
+    const { creditLimit, ...rest } = draft;
+    // Only owners and admins send the credit limit (the server refuses it from staff).
+    const payload = { ...rest, email: draft.email.trim() || null, ...(canManage ? { creditLimit } : {}) };
     const result = editing
       ? await list.update(editing.id, payload)
       : await list.create(payload);
@@ -311,6 +316,11 @@ export function CustomersClient({
                     </td>
                     <td className="px-3 py-3.5 text-right font-semibold text-slate-900">
                       {formatMoney(Number(customer.lifetimeValue), currency)}
+                      {Number(customer.owedCents ?? 0) > 0 ? (
+                        <span className={`block text-[11px] font-medium ${customer.creditLimitCents !== null && customer.creditLimitCents !== undefined && Number(customer.owedCents) > customer.creditLimitCents ? "text-rose-700" : "text-amber-700"}`}>
+                          owes {formatMoney(Number(customer.owedCents), currency)}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-3 py-3.5 text-xs text-slate-500">
                       {customer.lastOrderAt ? formatDate(customer.lastOrderAt) : "Never"}
@@ -381,6 +391,17 @@ export function CustomersClient({
               placeholder="+250 788 123 456"
             />
           </Field>
+          {canManage ? (
+            <Field label="Credit limit (ideni)" hint="empty = no limit · 0 = no credit">
+              <input
+                className={`${inputClass} tabular-nums`}
+                inputMode="decimal"
+                value={draft.creditLimit}
+                onChange={(e) => setDraft({ ...draft, creditLimit: e.target.value.replace(/[^\d.,]/g, "") })}
+                placeholder="No limit"
+              />
+            </Field>
+          ) : null}
           <Field label="TIN" hint="Optional · goes on their tax receipts">
             <input
               className={inputClass}

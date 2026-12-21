@@ -21,6 +21,7 @@ import { formatMoney, parseMoneyToCents } from "@/lib/format";
 import { rateFor } from "@/lib/fx";
 import { normaliseTin, TIN_HINT } from "@/lib/tin";
 import { ebmSettings, issueTaxReceipt } from "@/lib/tax-receipts";
+import { assertCreditAllowed } from "@/lib/credit";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,10 @@ type SaleInput = {
   fxAmount?: string | number | null;
   /** Buyer's TIN for the tax receipt (businesses that claim VAT back). */
   customerTin?: string | null;
+  /** Owners/admins: allow this sale on credit even over the customer's limit. */
+  overrideCredit?: boolean;
+  /** Card approval code or MoMo transaction ID for a sale paid now. */
+  paymentReference?: string;
 };
 
 /** A sale already saved under this offline id, answered as if just created. */
@@ -74,8 +79,11 @@ export async function POST(request: Request) {
   let clientRef: string | null = null;
   try {
     const session = await auth();
-    const { orgId } = requirePermission(session, "sales.write");
+    const { orgId, canManage } = requirePermission(session, "sales.write");
     const body = await readJson<SaleInput>(request);
+    if (typeof body.paymentReference === "string" && body.paymentReference.trim().length > 80) {
+      throw new ApiError("The approval code / MoMo transaction ID is at most 80 characters.", 422, "validation");
+    }
     clientRef = clientRefOf(body.clientRef);
     orgIdForRetry = orgId;
     if (clientRef) {
@@ -126,6 +134,11 @@ export async function POST(request: Request) {
         throw new ApiError(`${fx.fxCurrency} received is less than the total. Enter the full amount, or record the sale as pending.`, 422, "validation");
       }
 
+      // On credit (not paid now): keep within the customer's credit limit.
+      if (status === "pending") {
+        await assertCreditAllowed(tx, orgId, customerId, totals.totalCents, { override: Boolean(body.overrideCredit) && canManage, currency: session.org.currency });
+      }
+
       const sale = await insertReturning(
         sales,
         {
@@ -147,7 +160,7 @@ export async function POST(request: Request) {
         tx,
       );
       if (sale.paidCents > 0) {
-        await tx.insert(orderPayments).values({ organizationId: orgId, sourceType: "sale", sourceId: sale.id, amountCents: sale.paidCents, method: (sale.paymentMethod || "cash").slice(0, 30), note: "Paid at sale", recordedBy: session.user.id });
+        await tx.insert(orderPayments).values({ organizationId: orgId, sourceType: "sale", sourceId: sale.id, amountCents: sale.paidCents, method: (sale.paymentMethod || "cash").slice(0, 30), reference: optionalString(body.paymentReference, 80), note: "Paid at sale", recordedBy: session.user.id });
       }
 
       await tx.insert(saleItems).values(

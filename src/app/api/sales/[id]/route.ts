@@ -4,7 +4,9 @@ import { ebmSettings, issueTaxReceipt } from "@/lib/tax-receipts";
 import { companyBrand, notifyCustomer } from "@/lib/notify";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { saleItems, sales } from "@/db/schema";
+import { orderPayments, saleItems, sales } from "@/db/schema";
+import { lockedUntil, zLabel } from "@/lib/day-close";
+import { assertCreditAllowed } from "@/lib/credit";
 import { updateReturning, withTransaction } from "@/db/crud";
 import { ApiError, auth, boundedInt, jsonError, logActivity, optionalString, parseId, readJson, requireManager, requireOrg, requirePermission } from "@/lib/api-helpers";
 import {
@@ -56,13 +58,14 @@ export async function GET(_request: Request, { params }: Params) {
 export async function PATCH(request: Request, { params }: Params) {
   try {
     const session = await auth();
-    const { orgId } = requirePermission(session, "sales.write");
+    const { orgId, canManage } = requirePermission(session, "sales.write");
     const saleId = parseId((await params).id, "sale id");
     const body = await readJson<SaleInput>(request);
     const replacingItems = Array.isArray(body.items) && body.items.length > 0;
     const newLines = replacingItems ? normaliseLines(body.items, "unitPriceCents") : null;
 
     let previous: { status: string; shopCustomerId: number | null } = { status: "", shopCustomerId: null };
+    const lock = await lockedUntil(orgId);
     const updated = await withTransaction(async (tx) => {
       const scope = and(eq(sales.id, saleId), eq(sales.organizationId, orgId));
       const [existing] = await tx.select().from(sales).where(scope).limit(1);
@@ -113,6 +116,39 @@ export async function PATCH(request: Request, { params }: Params) {
 
       const customerId =
         body.customerId === undefined ? existing.customerId : await resolveCustomerId(tx, orgId, body.customerId);
+      const paymentMethod = optionalString(body.paymentMethod, 30) ?? existing.paymentMethod;
+
+      // A sale inside a closed day (Z report) can't change: only a refund, receiving the
+      // balance, or a note. Refunds and payments count on the day they happen.
+      if (lock && existing.soldAt.getTime() <= lock.at.getTime()) {
+        const sameLines =
+          lines.length === existingItems.length &&
+          lines.every((l) => existingItems.some((i) => (i.productId ?? 0) === l.productId && i.quantity === l.quantity && i.unitPriceCents === l.unitPriceCents));
+        const changed =
+          !sameLines ||
+          totals.totalCents !== existing.totalCents ||
+          totals.discountCents !== existing.discountCents ||
+          customerId !== existing.customerId ||
+          paymentMethod !== existing.paymentMethod;
+        const unRefund = existing.status === "refunded" && nextStatus !== "refunded" && (!existing.refundedAt || existing.refundedAt.getTime() <= lock.at.getTime());
+        if (changed || unRefund) {
+          throw new ApiError(
+            `This sale is in a closed day (${zLabel(lock.number)}), so it can't be changed. Refund it instead, or record a new sale.`,
+            409,
+            "day_closed",
+          );
+        }
+      }
+
+      // More owed on credit than before: keep within the customer's credit limit.
+      if (nextStatus === "pending") {
+        const newDue = totals.totalCents - Math.min(existing.paidCents, totals.totalCents);
+        const already = existing.status === "pending" && existing.customerId === customerId ? existing.totalCents - existing.paidCents : 0;
+        await assertCreditAllowed(tx, orgId, customerId, newDue - already, {
+          override: Boolean((body as { overrideCredit?: boolean }).overrideCredit) && canManage,
+          currency: session.org.currency,
+        });
+      }
 
       const row = await updateReturning(
         sales,
@@ -120,7 +156,8 @@ export async function PATCH(request: Request, { params }: Params) {
         {
           customerId,
           status: nextStatus,
-          paymentMethod: optionalString(body.paymentMethod, 30) ?? existing.paymentMethod,
+          paymentMethod,
+          refundedAt: nextStatus === "refunded" ? (existing.status === "refunded" ? existing.refundedAt : new Date()) : null,
           ...totals,
           // Marked paid = paid in full; otherwise keep what was received (never more than the total).
           paidCents: nextStatus === "paid" ? totals.totalCents : Math.min(existing.paidCents, totals.totalCents),
@@ -130,6 +167,19 @@ export async function PATCH(request: Request, { params }: Params) {
         { where: eq(sales.organizationId, orgId), exec: tx },
       );
       if (!row) throw new ApiError("Sale not found.", 404, "not_found");
+
+      // Marking a sale paid records the money received now, so it shows in today's Z report.
+      if (row.status !== "refunded" && row.paidCents > existing.paidCents) {
+        await tx.insert(orderPayments).values({
+          organizationId: orgId,
+          sourceType: "sale",
+          sourceId: saleId,
+          amountCents: row.paidCents - existing.paidCents,
+          method: (row.paymentMethod || "cash").slice(0, 30),
+          note: "Marked paid",
+          recordedBy: session.user.id,
+        });
+      }
 
       if (newLines) {
         await tx.delete(saleItems).where(eq(saleItems.saleId, saleId));
@@ -206,10 +256,14 @@ export async function DELETE(_request: Request, { params }: Params) {
     const { orgId } = requireManager(session);
     const saleId = parseId((await params).id, "sale id");
 
+    const lock = await lockedUntil(orgId);
     const removed = await withTransaction(async (tx) => {
       const scope = and(eq(sales.id, saleId), eq(sales.organizationId, orgId));
       const [existing] = await tx.select().from(sales).where(scope).limit(1);
       if (!existing) throw new ApiError("Sale not found.", 404, "not_found");
+      if (lock && existing.soldAt.getTime() <= lock.at.getTime()) {
+        throw new ApiError(`This sale is in a closed day (${zLabel(lock.number)}), so it can't be deleted. Refund it instead.`, 409, "day_closed");
+      }
       const existingItems = await tx.select().from(saleItems).where(eq(saleItems.saleId, saleId));
       if (existing.status !== "refunded") {
         await applyStockDeltas(

@@ -78,6 +78,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           ? [
               { href: "/dashboard/sales", label: has("sales") ? "Sales" : "Orders", icon: "sales", section: has("sales") ? "Sell" : "Shop" },
               { href: "/dashboard/products", label: "Products", icon: "products", section: has("sales") ? "Sell" : "Shop" },
+              { href: "/dashboard/reports", label: "Day closing & reports", icon: "reports", section: has("sales") ? "Sell" : "Shop" },
+              { href: "/dashboard/expenses", label: "Expenses", icon: "expenses", section: has("sales") ? "Sell" : "Shop" },
             ]
           : []),
         ...(seesWebsite && has("shop")
@@ -93,6 +95,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           ? [
               { href: "/dashboard/bookings", label: "Bookings", icon: "bookings", section: "Logistics" },
               { href: "/dashboard/fleet", label: "Fleet", icon: "fleet", section: "Logistics" },
+              ...(!seesSales ? [{ href: "/dashboard/expenses", label: "Expenses", icon: "expenses", section: "Logistics" }] : []),
             ]
           : []),
         ...(seesWebsite && has("logistics") && !has("shop")
@@ -103,6 +106,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           ? [{ href: "/dashboard/payment-checks", label: "Payment checks", icon: "checks", section: "People", ...(pendingProofs ? { badge: String(pendingProofs) } : {}) }]
           : []),
         { href: "/dashboard/customers", label: "Customers", icon: "customers", section: "People" },
+        ...(seesSales || seesHire ? [{ href: "/dashboard/credit", label: "Customer credit", icon: "credit", section: "People" }] : []),
         ...(canManage
           ? [
               { href: "/dashboard/team", label: "Team", icon: "team", section: "People", locked: !entitlements.modules.teamManagement && !isPlatformOwner },
@@ -112,6 +116,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         ...(seesSales || seesHire || seesWebsite
           ? [{ href: "/dashboard/exchange-rates", label: "Exchange rates", icon: "invoices", section: "Account" }]
           : []),
+        ...(seesSales || seesHire ? [{ href: "/dashboard/devices", label: "Devices", icon: "devices", section: "Account" }] : []),
         { href: "/dashboard/settings", label: "Settings", icon: "settings", section: "Account" },
       ]
     : [{ href: "/dashboard/settings", label: "Settings", icon: "settings", section: "Account" }];

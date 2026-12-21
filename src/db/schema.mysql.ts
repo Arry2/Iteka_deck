@@ -179,6 +179,15 @@ export const platformSettings = mysqlTable("platform_settings", {
   proYearlyCents: int("pro_yearly_cents"),
   businessMonthlyCents: int("business_monthly_cents"),
   businessYearlyCents: int("business_yearly_cents"),
+  /** Pay-by-USSD for plans: the owner's MoMo Pay merchant code and/or MoMo number. */
+  momoPayCode: varchar("momo_pay_code", { length: 20 }),
+  momoPhone: varchar("momo_phone", { length: 20 }),
+  momoName: varchar("momo_name", { length: 80 }),
+  /** RWF per 1 USD used to turn plan prices into the amount to send. */
+  momoUsdRate: int("momo_usd_rate"),
+  /** Dial templates; {code}/{phone} and {amount} are filled in. */
+  momoPayUssd: varchar("momo_pay_ussd", { length: 60 }),
+  momoPhoneUssd: varchar("momo_phone_ussd", { length: 60 }),
   updatedAt: ts("updated_at").notNull().default(NOW),
 });
 
@@ -254,6 +263,10 @@ export const payments = mysqlTable(
     payerPhone: varchar("payer_phone", { length: 24 }),
     /** Provider id: Stripe PaymentIntent or MoMo X-Reference-Id. */
     providerReference: varchar("provider_reference", { length: 100 }),
+    /** Pay by USSD: what the payer sent (e.g. "25,000 RWF") and the owner's review. */
+    localAmount: varchar("local_amount", { length: 40 }),
+    reviewNote: varchar("review_note", { length: 240 }),
+    reviewedAt: ts("reviewed_at"),
     createdAt: createdAt(),
   },
   (table) => [index("payments_org_idx").on(table.organizationId)],
@@ -277,6 +290,8 @@ export const customers = mysqlTable(
     address: text("address"),
     // lead | regular | vip
     tier: varchar("tier", { length: 20 }).notNull().default("regular"),
+    /** Most this customer may owe on credit (ideni). Null = no limit; 0 = no credit. */
+    creditLimitCents: int("credit_limit_cents"),
     notes: text("notes"),
     createdBy: int("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
@@ -293,6 +308,8 @@ export const products = mysqlTable(
     id: int("id").autoincrement().primaryKey(),
     organizationId: orgId(),
     sku: varchar("sku", { length: 40 }).notNull(),
+    /** Barcode printed on the product (EAN-13, UPC, Code 128…), scanned at the till. Unique per company. */
+    barcode: varchar("barcode", { length: 64 }),
     name: varchar("name", { length: 180 }).notNull(),
     category: varchar("category", { length: 80 }).notNull().default("General"),
     description: text("description"),
@@ -322,6 +339,7 @@ export const products = mysqlTable(
     uniqueIndex("products_org_client_ref_uq").on(table.organizationId, table.clientRef),
     // SKUs are unique per organisation, not platform-wide.
     uniqueIndex("products_org_sku_uq").on(table.organizationId, table.sku),
+    uniqueIndex("products_org_barcode_uq").on(table.organizationId, table.barcode),
   ],
 );
 
@@ -361,6 +379,8 @@ export const sales = mysqlTable(
     fxRate: varchar("fx_rate", { length: 24 }),
     /** Buyer's TIN for this sale's tax receipt (typed at the till or checkout; else the customer's). */
     buyerTin: varchar("buyer_tin", { length: 20 }),
+    /** When the sale was refunded: the refund counts in that day's Z report. */
+    refundedAt: ts("refunded_at"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -1034,5 +1054,68 @@ export const exchangeRates = mysqlTable(
   (table) => [uniqueIndex("exchange_rates_org_currency_uq").on(table.organizationId, table.currency)],
 );
 
+/**
+ * Z reports: each "Close day" freezes the money taken since the previous close.
+ * Sales up to closedAt can't be edited or deleted afterwards (refunds still can,
+ * and count on the day they happen).
+ */
+export const dayClosings = mysqlTable(
+  "day_closings",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    organizationId: orgId(),
+    /** Z-0001, Z-0002 … per company, never reused. */
+    number: int("number").notNull(),
+    /** Period covered: (openedAt, closedAt]. openedAt is the previous close, null for the first. */
+    openedAt: ts("opened_at"),
+    closedAt: ts("closed_at").notNull(),
+    /** Company-time date of the close, YYYY-MM-DD. */
+    businessDay: varchar("business_day", { length: 10 }).notNull(),
+    closedBy: int("closed_by").references(() => users.id, { onDelete: "set null" }),
+    closedByName: varchar("closed_by_name", { length: 120 }),
+    openingFloatCents: int("opening_float_cents").notNull().default(0),
+    cashExpectedCents: int("cash_expected_cents").notNull().default(0),
+    cashCountedCents: int("cash_counted_cents").notNull().default(0),
+    differenceCents: int("difference_cents").notNull().default(0),
+    netSalesCents: int("net_sales_cents").notNull().default(0),
+    /** Full frozen report (JSON). */
+    totals: text("totals").notNull(),
+    note: varchar("note", { length: 400 }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("day_closings_org_number_uq").on(table.organizationId, table.number),
+    index("day_closings_org_closed_idx").on(table.organizationId, table.closedAt),
+  ],
+);
+
+/**
+ * Money the company spends: rent, salaries, transport, fuel, electricity…
+ * Dated when recorded. Cash expenses come out of the expected cash in the Z report.
+ * Voided (never deleted) so the history stays; a day that's closed can't be changed.
+ */
+export const expenses = mysqlTable(
+  "expenses",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    organizationId: orgId(),
+    category: varchar("category", { length: 30 }).notNull().default("other"),
+    description: varchar("description", { length: 240 }).notNull(),
+    paidTo: varchar("paid_to", { length: 160 }),
+    amountCents: int("amount_cents").notNull(),
+    paymentMethod: varchar("payment_method", { length: 30 }).notNull().default("cash"),
+    spentAt: ts("spent_at").notNull().default(NOW),
+    recordedBy: int("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    recordedByName: varchar("recorded_by_name", { length: 120 }),
+    voidedAt: ts("voided_at"),
+    voidedByName: varchar("voided_by_name", { length: 120 }),
+    voidReason: varchar("void_reason", { length: 240 }),
+    createdAt: createdAt(),
+  },
+  (table) => [index("expenses_org_spent_idx").on(table.organizationId, table.spentAt)],
+);
+
+export type Expense = typeof expenses.$inferSelect;
 export type TaxReceipt = typeof taxReceipts.$inferSelect;
+export type DayClosing = typeof dayClosings.$inferSelect;
 export type ExchangeRate = typeof exchangeRates.$inferSelect;

@@ -36,6 +36,11 @@ export default async function SubscriptionPage() {
       currentPeriodEnd={session.entitlements.currentPeriodEnd}
       isOwner={session.entitlements.isOwner}
       momo={momoOptions()}
+      ussd={
+        platform.momo.enabled
+          ? { payCode: platform.momo.payCode, phone: platform.momo.phone, name: platform.momo.name, usdRate: platform.momo.usdRate, payUssd: platform.momo.payUssd, phoneUssd: platform.momo.phoneUssd }
+          : null
+      }
       canManageBilling={session.org.id > 0 && ["owner", "admin"].includes(session.org.role)}
       billingCycle={subscription?.billingCycle ?? "monthly"}
       discount={discount ? { percent: discount.percent, endsAt: discount.endsAt, note: discount.note } : null}

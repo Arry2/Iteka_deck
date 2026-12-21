@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { products, stockAdjustments } from "@/db/schema";
 import { deleteReturning, updateReturning, withTransaction } from "@/db/crud";
 import { ApiError, auth, jsonError, logActivity, parseId, readJson, reference, requireManager, requirePermission } from "@/lib/api-helpers";
-import { assertSkuAvailable, parseProductInput, type ProductBody } from "@/lib/product-input";
+import { assertBarcodeAvailable, assertSkuAvailable, parseProductInput, type ProductBody } from "@/lib/product-input";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +23,7 @@ export async function PATCH(request: Request, { params }: Params) {
       const [current] = await tx.select().from(products).where(scope).limit(1);
       if (!current) throw new ApiError("Product not found.", 404, "not_found");
       await assertSkuAvailable(orgId, input.sku, productId, tx);
+      await assertBarcodeAvailable(orgId, input.barcode, productId, tx);
       // A partial edit (e.g. only the sale price) must not reset what it didn't send.
       const keep: Array<[keyof ProductBody, keyof typeof current & keyof typeof input]> = [
         ["stockQty", "stockQty"],

@@ -73,13 +73,15 @@ export type Permission =
   | "bookings.write"
   | "shop.manage"
   | "brand.manage"
-  | "team.manage";
+  | "team.manage"
+  | "expenses.write";
 
 const GRANTS: Record<string, Permission[]> = {
-  owner: ["sales.write", "customers.write", "products.write", "stock.write", "fleet.write", "bookings.write", "shop.manage", "brand.manage", "team.manage"],
-  admin: ["sales.write", "customers.write", "products.write", "stock.write", "fleet.write", "bookings.write", "shop.manage", "brand.manage", "team.manage"],
-  staff: ["sales.write", "customers.write", "products.write", "stock.write"],
-  dispatcher: ["bookings.write", "customers.write"],
+  owner: ["sales.write", "customers.write", "products.write", "stock.write", "fleet.write", "bookings.write", "shop.manage", "brand.manage", "team.manage", "expenses.write"],
+  admin: ["sales.write", "customers.write", "products.write", "stock.write", "fleet.write", "bookings.write", "shop.manage", "brand.manage", "team.manage", "expenses.write"],
+  // Cashiers and dispatchers pay small costs (transport, fuel) out of the drawer.
+  staff: ["sales.write", "customers.write", "products.write", "stock.write", "expenses.write"],
+  dispatcher: ["bookings.write", "customers.write", "expenses.write"],
   shop_manager: ["sales.write", "customers.write", "products.write", "shop.manage"],
 };
 

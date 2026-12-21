@@ -8,7 +8,11 @@ import type { SaleItem, Sale } from "@/db/schema";
 import type { SaleRow } from "@/lib/queries";
 import { CustomerTrust } from "@/components/customer-trust";
 import { centsToInput, formatDate, formatMoney, monthLabel, statusTone, titleize } from "@/lib/format";
-import { api, OfflineQueuedError } from "@/lib/client";
+import { api, ApiClientError, OfflineQueuedError } from "@/lib/client";
+import { ScanBox } from "@/components/scan-box";
+import { matchScan } from "@/lib/devices/barcode";
+import { loadDevices, readScale, sendToPrinter } from "@/lib/devices/connect";
+import { EscPos, receiptBytes } from "@/lib/devices/escpos";
 import { printOfflineReceipt, type OfflineReceipt } from "@/components/offline-receipt";
 import { useApiList } from "@/components/use-api-list";
 import { RevenueChart } from "@/components/charts";
@@ -31,11 +35,12 @@ import { ExportButton } from "@/components/export-button";
 type Line = { key: string; productId: number; quantity: number; unitPriceCents: number };
 
 type CustomerOption = { id: number; name: string; tier: string; tin?: string | null };
-type ProductOption = { id: number; name: string; sku: string; priceCents: number; stockQty: number; unit: string; taxType?: string };
+type ProductOption = { id: number; name: string; sku: string; barcode?: string | null; priceCents: number; stockQty: number; unit: string; taxType?: string };
 
 const STATUSES = ["paid", "pending", "refunded"];
 const METHODS = [
   { value: "cash", label: "Cash" },
+  { value: "mobile_money", label: "Mobile money (MoMo)" },
   { value: "card", label: "Card" },
   { value: "bank_transfer", label: "Bank transfer" },
   { value: "wallet", label: "Wallet" },
@@ -55,6 +60,7 @@ export function SalesClient({
   monthlyLimit,
   rates = [],
   ebmMode = "off",
+  company = null,
 }: {
   initialSales: SaleRow[];
   initialItems: Record<string, SaleItem[]>;
@@ -69,6 +75,8 @@ export function SalesClient({
   rates?: Array<{ currency: string; rate: string }>;
   /** Tax receipts (EBM): off | training | live. The buyer TIN box shows when they're on. */
   ebmMode?: string;
+  /** Printed on direct (ESC/POS) receipts. */
+  company?: { address: string | null; phone: string | null; tin: string | null; invoiceNote: string | null } | null;
 }) {
   const currency = useCurrency();
   const { canManage, orgName } = useWorkspace();
@@ -95,6 +103,8 @@ export function SalesClient({
   const [notes, setNotes] = useState("");
   const [paidIn, setPaidIn] = useState("");
   const [buyerTin, setBuyerTin] = useState("");
+  /** Card approval code or MoMo transaction ID, to match against the machine / MoMo later. */
+  const [paymentRef, setPaymentRef] = useState("");
   const [fxReceived, setFxReceived] = useState("");
   const [lines, setLines] = useState<Line[]>([{ key: uid(), productId: 0, quantity: 1, unitPriceCents: 0 }]);
 
@@ -211,7 +221,75 @@ export function SalesClient({
     setLines((prev) => [...prev, { key: uid(), productId: 0, quantity: 1, unitPriceCents: 0 }]);
   }
 
-  async function save() {
+  /** A scanned barcode: add the product, or one more of it. Scale labels set the grams. */
+  function onScan(code: string) {
+    const hit = matchScan(code, products);
+    if (!hit) {
+      setError(`No product has the barcode ${code}. Add it to a product under Products (Barcode).`);
+      return;
+    }
+    setError(null);
+    const p = hit.product;
+    setLines((prev) => {
+      if (!hit.weighed) {
+        const same = prev.find((l) => l.productId === p.id);
+        if (same) return prev.map((l) => (l.key === same.key ? { ...l, quantity: l.quantity + 1 } : l));
+      }
+      const line = { key: uid(), productId: p.id, quantity: hit.quantity ?? 1, unitPriceCents: p.priceCents };
+      const empty = prev.find((l) => !l.productId);
+      return empty ? prev.map((l) => (l.key === empty.key ? { ...line, key: l.key } : l)) : [...prev, line];
+    });
+  }
+
+  async function weigh(key: string) {
+    try {
+      const grams = await readScale(loadDevices().scale.baudRate);
+      setLines((prev) => prev.map((l) => (l.key === key ? { ...l, quantity: grams } : l)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't read the scale.");
+    }
+  }
+
+  /** This till's printer and cash drawer (Settings → Devices), after a sale is saved. */
+  async function afterSaleDevices(sale: {
+    reference: string;
+    customerName: string | null;
+    lines: Array<{ name: string; quantity: number; unit?: string; unitCents: number }>;
+    totals: { subtotal: number; discountCents: number; taxCents: number; total: number };
+  }) {
+    const cfg = loadDevices();
+    if (cfg.printer.transport === "browser") return;
+    const cash = paymentMethod === "cash" && status === "paid";
+    const drawer = cfg.drawer.onCash && cash;
+    if (!cfg.printer.autoPrint && !drawer) return;
+    try {
+      const bytes = cfg.printer.autoPrint
+        ? receiptBytes(
+            {
+              company: { name: orgName ?? "", address: company?.address, phone: company?.phone, tin: company?.tin },
+              reference: sale.reference,
+              date: new Date().toLocaleString(),
+              customer: sale.customerName,
+              lines: sale.lines,
+              subtotalCents: sale.totals.subtotal,
+              discountCents: sale.totals.discountCents,
+              taxCents: sale.totals.taxCents,
+              totalCents: sale.totals.total,
+              payment: METHODS.find((m) => m.value === paymentMethod)?.label ?? paymentMethod,
+              ...(status === "pending" ? { paidCents: 0, dueCents: sale.totals.total } : {}),
+              footer: company?.invoiceNote ?? null,
+              money: (c) => formatMoney(c, currency),
+            },
+            { width: cfg.printer.width, drawer },
+          )
+        : new EscPos().init().drawerKick().build();
+      await sendToPrinter(cfg.printer, bytes);
+    } catch (e) {
+      setError(`Saved, but the printer didn't respond: ${e instanceof Error ? e.message : "unknown error"}`);
+    }
+  }
+
+  async function save(overrideCredit = false): Promise<void> {
     // Every choice must be made on purpose before a sale is recorded.
     const gaps: string[] = [];
     if (!customerId) gaps.push("customer");
@@ -241,6 +319,8 @@ export function SalesClient({
       notes: notes || null,
       ...(!editing && paidIn && status === "paid" ? { fxCurrency: paidIn, fxAmount: fxReceived } : {}),
       ...(!editing && buyerTin ? { customerTin: buyerTin } : {}),
+      ...(overrideCredit ? { overrideCredit: true } : {}),
+      ...(!editing && status === "paid" && paymentRef.trim() ? { paymentReference: paymentRef.trim() } : {}),
       items: valid.map((l) => ({
         productId: l.productId,
         quantity: l.quantity,
@@ -331,9 +411,26 @@ export function SalesClient({
         setItemsBySale((prev) => ({ ...prev, [String(response.sale.id)]: items }));
         setModalOpen(false);
         setJustSaved({ docId: response.sale.docId, reference: response.sale.reference });
+        setPaymentRef("");
+        void afterSaleDevices({
+          reference: response.sale.reference,
+          customerName,
+          lines: valid.map((l) => {
+            const p = products.find((x) => x.id === l.productId);
+            return { name: p?.name ?? "Item", quantity: l.quantity, unit: p?.unit, unitCents: l.unitPriceCents };
+          }),
+          totals,
+        });
         router.refresh();
       }
     } catch (err) {
+      // Over the customer's credit limit: owners and admins may allow it on purpose.
+      if (err instanceof ApiClientError && err.code === "credit_limit" && canManage && !overrideCredit) {
+        if (window.confirm(`${err.message}\n\nAllow this sale on credit anyway?`)) {
+          setSaving(false);
+          return save(true);
+        }
+      }
       setError(err instanceof Error ? err.message : "Could not save the sale.");
     } finally {
       setSaving(false);
@@ -704,6 +801,12 @@ export function SalesClient({
             </Field>
           </div>
 
+          {!editing && status === "paid" && ["card", "mobile_money", "wallet"].includes(paymentMethod) ? (
+            <Field label={paymentMethod === "card" ? "Approval code (from the card machine)" : "MoMo transaction ID"} hint="Optional · to match payments later">
+              <input className={`${inputClass} font-mono`} maxLength={80} value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder={paymentMethod === "card" ? "e.g. 123456" : "e.g. 12345678901"} />
+            </Field>
+          ) : null}
+
           {!editing && ebmMode !== "off" ? (
             <Field label="Buyer TIN" hint="Optional · for a VAT tax receipt">
               <input
@@ -748,6 +851,9 @@ export function SalesClient({
           ) : null}
 
           <div>
+            <div className="mb-2">
+              <ScanBox onCode={onScan} compact placeholder="Scan a barcode (or type it and press Enter)" />
+            </div>
             <div className="mb-2 flex items-center justify-between">
               <p className="text-xs font-semibold text-slate-700">Line items</p>
               <button type="button" className={btn.tiny} onClick={addLine}>
@@ -811,6 +917,11 @@ export function SalesClient({
                       }
                     />
                     <div className="col-span-2 flex items-center justify-end gap-1 sm:col-span-2">
+                      {product?.unit === "g" ? (
+                        <button type="button" className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50" onClick={() => void weigh(line.key)} title="Read the weight from the scale">
+                          ⚖ Weigh
+                        </button>
+                      ) : null}
                       <span className="tabular-nums text-xs font-semibold text-slate-700">
                         {formatMoney(line.quantity * line.unitPriceCents, currency)}
                       </span>

@@ -12,9 +12,10 @@ type Params = { params: Promise<{ id: string }> };
 export async function PATCH(request: Request, { params }: Params) {
   try {
     const session = await auth();
-    const { orgId } = requirePermission(session, "customers.write");
+    const { orgId, canManage } = requirePermission(session, "customers.write");
     const customerId = parseId((await params).id, "customer id");
     const input = parseCustomerInput(await readJson<CustomerBody>(request));
+    if ("creditLimitCents" in input && !canManage) throw new ApiError("Only owners and admins can set a credit limit.", 403, "forbidden");
 
     const updated = await updateReturning(customers, customerId, input, {
       where: eq(customers.organizationId, orgId),

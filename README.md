@@ -6,7 +6,7 @@
 
 Itekadeck is a multi-tenant web app for small businesses to manage products, customers, sales, purchases, stock and their team. Each business (an **organisation**) works in its own isolated space, and a single **platform owner** runs the whole SaaS: plans, suspensions, payouts and backups.
 
-**Version 2.19.1** — see [CHANGELOG.md](CHANGELOG.md) for everything that changed in this release.
+**Version 2.23.0** — see [CHANGELOG.md](CHANGELOG.md) for everything that changed in this release.
 
 ## Features
 
@@ -18,6 +18,8 @@ Itekadeck is a multi-tenant web app for small businesses to manage products, cus
 | **Customers** | Contacts with tiers (lead / regular / VIP), notes and lifetime value. |
 | **Sales** | Multi-line invoices with discount, tax, payment method and status (paid / pending / refunded). Stock moves automatically and can never go negative. |
 | **Invoices & receipts** | Printable invoice for every sale in **A4**, **A5** or **80 mm thermal receipt** format, with your business address, phone, email and TIN. Save as PDF from the print dialog. |
+| **Day closing, expenses & credit** | X report any time and **Z report** to close the day (cash expected vs counted), month / quarter / year reports with profit and loss, an **Expenses** book, and **customer credit (ideni)** with limits, aging, statements and WhatsApp reminders. |
+| **Devices** | Per till: thermal **receipt printers** (Bluetooth, USB, serial or the print dialog), **cash drawer** that opens after cash sales, **barcode scanners** (USB / Bluetooth, or the phone camera on Android), **weighing scales** (unit *g*, scale labels starting with 2) and **card machine / MoMo** approval codes saved with the payment. |
 | **Purchases** | Purchase orders that add stock when received *(Pro and Business)*. |
 | **Stock control** | Audited adjustments for restocks, returns, recounts, damage and theft *(Pro and Business)*. |
 | **Reports & export** | Monthly revenue and profit charts, low-stock alerts, CSV export of sales, products, customers and purchases *(export: Pro and Business)*. |
@@ -110,6 +112,7 @@ All settings are environment variables — the full list with comments is in [`.
 | `npm run remove-non-demo` | Delete every account, company and website customer that isn't demo data — see *Removing non-demo data* |
 | `npm run test:owner` | 53 checks for the Itekadeck contact, sign-up contacts, owner prices, discounts, Pro gifts, ban/delete and link codes |
 | `npm run test:payments` | 75 checks for date rules, part payments, proofs of payment, balance reminders, grouped vehicle listings, guest tracking, offline sync and the public pages |
+| `npm run test:devices` | 23 checks for product barcodes, payment references and the Devices pages (also runs `test:devices-unit`: 29 printer, drawer, scanner and scale byte checks) |
 | `npm run test:notify` | 98 checks for notifications, fleet reminders, customer email confirmation, invoices and refunds (server needs `CRON_SECRET`, `REMINDERS=off`) |
 
 ### Smoke test

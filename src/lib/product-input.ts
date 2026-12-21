@@ -9,6 +9,8 @@ import { ApiError, boundedInt, optionalString, parseMoney, requireString } from 
 
 export type ProductBody = {
   sku?: string;
+  /** Leave out to keep the saved one; "" clears it. */
+  barcode?: string | null;
   name?: string;
   category?: string;
   description?: string;
@@ -42,8 +44,16 @@ export function parseProductInput(body: ProductBody) {
   }
   if (priceCents < costCents) throw new ApiError("Selling price cannot be below cost price.", 422, "validation");
 
+  let barcode: string | null | undefined;
+  if (body.barcode !== undefined) {
+    const raw = String(body.barcode ?? "").trim();
+    if (!raw) barcode = null;
+    else if (!/^[A-Za-z0-9._\-/+ ]{3,64}$/.test(raw)) throw new ApiError("A barcode is 3 to 64 letters or digits (scan it to fill it in).", 422, "validation");
+    else barcode = raw.replace(/\s+/g, "");
+  }
   return {
     sku,
+    ...(barcode === undefined ? {} : { barcode }),
     name,
     category: optionalString(body.category, 80) ?? "General",
     description: optionalString(body.description, 1000),
@@ -66,4 +76,13 @@ export async function assertSkuAvailable(orgId: number, sku: string, exceptId?: 
   if (exceptId) conditions.push(ne(products.id, exceptId));
   const [dupe] = await exec.select({ id: products.id }).from(products).where(and(...conditions)).limit(1);
   if (dupe) throw new ApiError(`SKU ${sku} is already used by another product.`, 409, "conflict");
+}
+
+/** Barcodes are unique per organisation. */
+export async function assertBarcodeAvailable(orgId: number, barcode: string | null | undefined, exceptId?: number, exec: Executor = db) {
+  if (!barcode) return;
+  const conditions = [eq(products.organizationId, orgId), eq(products.barcode, barcode)];
+  if (exceptId) conditions.push(ne(products.id, exceptId));
+  const [dupe] = await exec.select({ id: products.id, name: products.name }).from(products).where(and(...conditions)).limit(1);
+  if (dupe) throw new ApiError(`Barcode ${barcode} is already on ${dupe.name}.`, 409, "conflict");
 }

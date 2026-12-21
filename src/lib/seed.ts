@@ -25,6 +25,7 @@ import {
   discountCodes,
   shopCustomers,
   invoices,
+  orderPayments,
 } from "@/db/schema";
 import { ensureSchema } from "@/db/bootstrap";
 import { insertReturning } from "@/db/crud";
@@ -660,10 +661,25 @@ async function runDemoSeed(): Promise<SeedSummary> {
 
 /** Demo sales marked "paid" were paid in full: record that, so lists and downloads show no balance due. */
 async function markPaidSalesPaid() {
+  const unpaid = await db
+    .select({ id: sales.id, organizationId: sales.organizationId, totalCents: sales.totalCents, paymentMethod: sales.paymentMethod, soldAt: sales.soldAt })
+    .from(sales)
+    .where(and(eq(sales.status, "paid"), eq(sales.paidCents, 0)));
   await db
     .update(sales)
     .set({ paidCents: sql`${sales.totalCents}` })
     .where(and(eq(sales.status, "paid"), eq(sales.paidCents, 0)));
+  // …and the money as received on the day of the sale, so day and month reports add up.
+  const rows = unpaid.map((s) => ({
+    organizationId: s.organizationId,
+    sourceType: "sale",
+    sourceId: s.id,
+    amountCents: s.totalCents,
+    method: (s.paymentMethod || "cash").slice(0, 30),
+    note: "Paid at sale",
+    createdAt: s.soldAt,
+  }));
+  for (let i = 0; i < rows.length; i += 200) await db.insert(orderPayments).values(rows.slice(i, i + 200));
 }
 
 async function seedFleetCompany(passwordHash: string, rand: () => number) {

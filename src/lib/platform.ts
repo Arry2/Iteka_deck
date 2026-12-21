@@ -13,9 +13,27 @@ export const DEFAULT_SUPPORT = { phone: "0785193454", email: "itekadeck@gmail.co
 export const POWERED_BY = "Powered by Itekadeck 2026";
 
 export type PlanPrices = Record<PlanId, { monthlyCents: number; yearlyCents: number }>;
+/**
+ * Pay for a plan by MoMo USSD: the business dials the owner's MoMo Pay code (or sends
+ * to the owner's number), then types the transaction ID; the owner approves it.
+ */
+export type MomoUssd = {
+  enabled: boolean;
+  payCode: string | null;
+  phone: string | null;
+  name: string | null;
+  /** RWF for 1 USD, to show the amount to send. */
+  usdRate: number;
+  /** Dial templates: {code} / {phone} and optional {amount} are filled in. */
+  payUssd: string;
+  phoneUssd: string;
+};
+export const DEFAULT_MOMO_USSD = { payUssd: "*182*8*1*{code}#", phoneUssd: "*182*1*1*{phone}#", usdRate: 1450 } as const;
+
 export type PlatformInfo = {
   support: { phone: string; email: string };
   prices: PlanPrices;
+  momo: MomoUssd;
 };
 
 type Row = typeof platformSettings.$inferSelect;
@@ -39,6 +57,15 @@ function fromRow(row: Row | undefined): PlatformInfo {
         monthlyCents: pick(row?.businessMonthlyCents, PLANS.business.monthlyCents),
         yearlyCents: pick(row?.businessYearlyCents, PLANS.business.yearlyCents),
       },
+    },
+    momo: {
+      enabled: Boolean(row?.momoPayCode?.trim() || row?.momoPhone?.trim()),
+      payCode: row?.momoPayCode?.trim() || null,
+      phone: row?.momoPhone?.trim() || null,
+      name: row?.momoName?.trim() || null,
+      usdRate: pick(row?.momoUsdRate, DEFAULT_MOMO_USSD.usdRate) || DEFAULT_MOMO_USSD.usdRate,
+      payUssd: row?.momoPayUssd?.trim() || DEFAULT_MOMO_USSD.payUssd,
+      phoneUssd: row?.momoPhoneUssd?.trim() || DEFAULT_MOMO_USSD.phoneUssd,
     },
   };
 }

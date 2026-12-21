@@ -17,6 +17,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { momoAmount, type MomoOptions } from "@/lib/momo-markets";
+import { fillUssd, rwfFor, ussdHref } from "@/lib/ussd";
 
 type PaymentRow = {
   id: number;
@@ -30,9 +31,13 @@ type PaymentRow = {
   createdAt: Date;
 };
 
+/** The platform owner's MoMo Pay code / number for paying by USSD (null when not set up). */
+export type UssdPay = { payCode: string | null; phone: string | null; name: string | null; usdRate: number; payUssd: string; phoneUssd: string };
+
 type CheckoutResult = {
   ok: boolean;
-  status: "succeeded" | "pending" | "failed";
+  status: "succeeded" | "pending" | "failed" | "pending_review";
+  localAmount?: string;
   requiresApproval?: boolean;
   paymentId?: number;
   reference?: string;
@@ -49,11 +54,13 @@ export function CheckoutModal({
   plan,
   cycle,
   momo,
+  ussd = null,
   onClose,
   onDone,
 }: {
   open: boolean;
   momo: MomoOptions;
+  ussd?: UssdPay | null;
   plan: Plan | null;
   cycle: "monthly" | "yearly";
   onClose: () => void;
@@ -62,7 +69,9 @@ export function CheckoutModal({
   const router = useRouter();
   const toast = useToast();
 
-  const [method, setMethod] = useState<"card" | "mtn_momo">("card");
+  const [method, setMethod] = useState<"card" | "mtn_momo" | "momo_ussd">("card");
+  const [ussdPhone, setUssdPhone] = useState("");
+  const [txId, setTxId] = useState("");
   const [card, setCard] = useState({ cardName: "", cardNumber: "", expiry: "", cvc: "" });
   const [countryCode, setCountryCode] = useState(momo.markets[0]?.dialCode ?? "");
   const [localNumber, setLocalNumber] = useState("");
@@ -88,6 +97,8 @@ export function CheckoutModal({
     setMethod("card");
     setCard({ cardName: "", cardNumber: "", expiry: "", cvc: "" });
     setLocalNumber("");
+    setUssdPhone("");
+    setTxId("");
     setError(null);
     setPending(null);
     setMomoCode("");
@@ -109,9 +120,17 @@ export function CheckoutModal({
         method,
       };
       if (method === "card") Object.assign(body, card);
+      else if (method === "momo_ussd") Object.assign(body, { momoPhone: ussdPhone, transactionId: txId });
       else Object.assign(body, { momoPhone: fullPhone });
 
       const result = await api<CheckoutResult>("/api/subscription", { method: "POST", body });
+
+      if (result.status === "pending_review") {
+        setReceipt(result);
+        toast.push({ title: "Payment sent for approval", description: result.message, tone: "success" });
+        router.refresh();
+        return;
+      }
 
       if (result.status === "pending" && result.requiresApproval && result.paymentId) {
         setPending({
@@ -175,6 +194,34 @@ export function CheckoutModal({
     } finally {
       setChecking(false);
     }
+  }
+
+  /* ------------------------ sent for approval (MoMo code) ------------- */
+  if (receipt?.status === "pending_review") {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={close} />
+        <div className="animate-pop-in relative z-10 w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div className="bg-amber-500 px-6 py-7 text-center text-white">
+            <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-white/20 text-2xl">⏳</div>
+            <h2 className="mt-4 text-xl font-semibold tracking-tight">Waiting for approval</h2>
+            <p className="mt-1 text-sm text-amber-50">
+              {receipt.localAmount ?? formatMoney(receipt.amountCents ?? price)} · {plan.name} plan
+            </p>
+          </div>
+          <div className="space-y-3 p-6">
+            <p className="text-sm text-slate-600">{receipt.message}</p>
+            <div className="flex justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm">
+              <span className="text-slate-500">Reference</span>
+              <span className="tabular-nums font-semibold text-slate-900">{receipt.reference}</span>
+            </div>
+            <button type="button" className={`${btn.primary} w-full`} onClick={() => { close(); onDone(); }}>
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   /* ------------------------ confirmation screen ------------------------ */
@@ -321,11 +368,12 @@ export function CheckoutModal({
 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
           {/* Method tabs */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid gap-2 ${ussd ? "grid-cols-3" : "grid-cols-2"}`}>
             {(
               [
-                { id: "card", label: "Card", icon: "card" },
-                { id: "mtn_momo", label: "MTN MoMo", icon: "phone" },
+                { id: "card", label: "Card", icon: "card", hint: "Visa / Mastercard" },
+                { id: "mtn_momo", label: "MTN MoMo", icon: "phone", hint: "Mobile money" },
+                ...(ussd ? ([{ id: "momo_ussd", label: "MoMo code", icon: "phone", hint: "Dial *182#" }] as const) : []),
               ] as const
             ).map((option) => (
               <button
@@ -345,14 +393,16 @@ export function CheckoutModal({
                 <span>
                   <span className="block text-sm font-semibold text-slate-900">{option.label}</span>
                   <span className="block text-[11px] text-slate-500">
-                    {option.id === "card" ? "Visa / Mastercard" : "Mobile money"}
+                    {option.hint}
                   </span>
                 </span>
               </button>
             ))}
           </div>
 
-          {method === "card" ? (
+          {method === "momo_ussd" && ussd ? (
+            <UssdSteps ussd={ussd} usdCents={price} phone={ussdPhone} setPhone={setUssdPhone} txId={txId} setTxId={setTxId} />
+          ) : method === "card" ? (
             <div className="space-y-4">
               <Field label="Name on card">
                 <input
@@ -496,14 +546,78 @@ export function CheckoutModal({
             disabled={
               busy ||
               (method === "card" && !card.cardNumber) ||
-              (method === "mtn_momo" && (!momoUsable || localNumber.length < 6))
+              (method === "mtn_momo" && (!momoUsable || localNumber.length < 6)) ||
+              (method === "momo_ussd" && (ussdPhone.replace(/\D/g, "").length < 10 || txId.trim().length < 6))
             }
           >
             {busy ? <Spinner /> : null}
-            {method === "card" ? `Pay ${formatMoney(price)}` : `Request ${local.display} from MoMo`}
+            {method === "card" ? `Pay ${formatMoney(price)}` : method === "momo_ussd" ? "I've paid · send for approval" : `Request ${local.display} from MoMo`}
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Pay by dialling the owner's MoMo Pay code or number, then send the transaction ID. */
+function UssdSteps({
+  ussd,
+  usdCents,
+  phone,
+  setPhone,
+  txId,
+  setTxId,
+}: {
+  ussd: UssdPay;
+  usdCents: number;
+  phone: string;
+  setPhone: (v: string) => void;
+  txId: string;
+  setTxId: (v: string) => void;
+}) {
+  const rwf = rwfFor(usdCents, ussd.usdRate);
+  const codes = [
+    ussd.payCode ? { label: "MoMo Pay code", value: ussd.payCode, dial: fillUssd(ussd.payUssd, { code: ussd.payCode, amount: rwf }) } : null,
+    ussd.phone ? { label: "MoMo number", value: ussd.phone, dial: fillUssd(ussd.phoneUssd, { phone: ussd.phone, amount: rwf }) } : null,
+  ].filter((c): c is { label: string; value: string; dial: string } => Boolean(c));
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5">
+        <p className="text-xs font-semibold text-amber-900">Pay with your MoMo phone</p>
+        <ol className="mt-1.5 space-y-1 text-[11px] leading-relaxed text-amber-800">
+          <li>1. Dial the code below (tap it on your phone) and send exactly the amount shown.</li>
+          <li>2. MoMo sends you an SMS with a transaction ID.</li>
+          <li>3. Type that ID here. Itekadeck checks it and switches on your plan.</li>
+        </ol>
+      </div>
+      <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
+        <span className="text-slate-500">Amount to send</span>
+        <span className="text-lg font-semibold tabular-nums text-slate-900">{rwf.toLocaleString("en-US")} RWF</span>
+      </div>
+      <div className="grid gap-2">
+        {codes.map((c) => (
+          <a
+            key={c.label}
+            href={ussdHref(c.dial)}
+            className="flex items-center justify-between gap-3 rounded-xl border-2 border-slate-200 px-4 py-3 transition hover:border-indigo-400"
+          >
+            <span>
+              <span className="block text-[11px] font-medium text-slate-500">
+                {c.label} {c.value}
+                {ussd.name ? ` · ${ussd.name}` : ""}
+              </span>
+              <span className="block font-mono text-base font-semibold tracking-wide text-slate-900">{c.dial}</span>
+            </span>
+            <span className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white">Dial</span>
+          </a>
+        ))}
+      </div>
+      <Field label="The MoMo number you paid from">
+        <input className={`${inputClass} tabular-nums`} type="tel" inputMode="numeric" placeholder="0788 123 456" value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 16))} />
+      </Field>
+      <Field label="Transaction ID from the MoMo SMS">
+        <input className={`${inputClass} font-mono`} placeholder="e.g. 12345678901" value={txId} onChange={(e) => setTxId(e.target.value.trim().slice(0, 30))} />
+      </Field>
     </div>
   );
 }

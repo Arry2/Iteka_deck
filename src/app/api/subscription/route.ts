@@ -33,6 +33,8 @@ import {
   sendPayoutNotification,
 } from "@/lib/notifications";
 import { formatMoney } from "@/lib/format";
+import { periodEndFrom, setOrgPlan } from "@/lib/plan-billing";
+import { normaliseRwPhone, rwfFor } from "@/lib/ussd";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,8 @@ type Body = {
   momoCode?: string;
   /** Present when confirming an existing pending MoMo payment. */
   paymentId?: number | string;
+  /** Pay by MoMo USSD: the transaction ID from the MoMo SMS. */
+  transactionId?: string;
 };
 
 /**
@@ -66,6 +70,7 @@ export async function POST(request: Request) {
     await rateLimit(`billing:${session.user.id}:${clientIp(request)}`, 20, 15 * 60_000);
     const body = await readJson<Body>(request);
 
+    const ussd = body.method === "momo_ussd";
     const method: PaymentMethodId = body.method === "mtn_momo" ? "mtn_momo" : "card";
 
     /* ---------------- MoMo: confirm an existing pending payment ---------- */
@@ -93,6 +98,56 @@ export async function POST(request: Request) {
     const quote = quotePlan((await getPlatform()).prices, plan, billingCycle, orgRow ? activeDiscount(orgRow) : null);
     const amountCents = quote.cents;
     const reference = `PAY-${randomBytes(5).toString("hex").toUpperCase()}`;
+
+    /* ---------------- Pay by MoMo USSD: waits for the owner's approval ---- */
+    if (ussd) {
+      const momo = (await getPlatform()).momo;
+      if (!momo.enabled) throw new ApiError("Paying by MoMo code isn't available yet. Choose another way to pay.", 409, "unavailable");
+      const payer = normaliseRwPhone(String(body.momoPhone ?? ""));
+      if (!payer) throw new ApiError("Enter the MoMo number you paid from, e.g. 0788123456.", 422, "validation");
+      const txId = String(body.transactionId ?? "").trim().replace(/\s+/g, "");
+      if (!/^[A-Za-z0-9.-]{6,30}$/.test(txId)) {
+        throw new ApiError("Enter the transaction ID from your MoMo SMS (6 to 30 letters or digits).", 422, "validation");
+      }
+      // The same MoMo transaction can't pay for two plans.
+      const [used] = await db
+        .select({ id: payments.id, status: payments.status })
+        .from(payments)
+        .where(and(eq(payments.method, "momo_ussd"), eq(payments.providerReference, txId)))
+        .limit(1);
+      if (used && used.status !== "rejected") {
+        throw new ApiError("This MoMo transaction ID was already sent. Check it, or contact Itekadeck support.", 409, "duplicate");
+      }
+      const rwf = rwfFor(amountCents, momo.usdRate);
+      const payment = await insertReturning(payments, {
+        organizationId: orgId,
+        userId: session.user.id,
+        plan,
+        billingCycle,
+        amountCents,
+        status: "pending_review",
+        method: "momo_ussd",
+        payerPhone: payer,
+        reference,
+        provider: "momo_ussd",
+        providerReference: txId,
+        localAmount: `${rwf.toLocaleString("en-US")} RWF`,
+      });
+      await logActivity(orgId, session.user.id, session.user.name, "submitted", "payment", `Sent MoMo payment ${txId} for the ${plan} plan (${billingCycle}); waiting for approval`);
+      return NextResponse.json(
+        {
+          ok: true,
+          status: "pending_review",
+          requiresApproval: false,
+          paymentId: payment.id,
+          reference,
+          amountCents,
+          localAmount: payment.localAmount,
+          message: "Thanks! Itekadeck will check your MoMo payment and switch on your plan, usually within a few hours.",
+        },
+        { status: 201 },
+      );
+    }
 
     /* ---------------- Initiate the charge ------------------------------- */
     const chargeResult = await charge({
@@ -291,29 +346,6 @@ async function confirmMomo(orgId: number, userId: number, userName: string, user
   });
 }
 
-/** Sets the organisation's plan on both the subscription and the organisation row. */
-async function setOrgPlan(
-  orgId: number,
-  userId: number,
-  values: { plan: PlanId; status: string; billingCycle: "monthly" | "yearly"; currentPeriodEnd: Date | null; grantedByOwner?: boolean },
-) {
-  await withTransaction(async (tx) => {
-    const [existing] = await tx
-      .select({ id: subscriptions.id })
-      .from(subscriptions)
-      .where(eq(subscriptions.organizationId, orgId))
-      .orderBy(desc(subscriptions.updatedAt))
-      .limit(1);
-    const row = { ...values, grantedByOwner: values.grantedByOwner ?? false, userId, updatedAt: new Date() };
-    if (existing) {
-      await tx.update(subscriptions).set(row).where(eq(subscriptions.id, existing.id));
-    } else {
-      await tx.insert(subscriptions).values({ organizationId: orgId, ...row });
-    }
-    await tx.update(organizations).set({ plan: values.plan }).where(eq(organizations.id, orgId));
-  });
-}
-
 /* ------------------------------------------------------------------ */
 /* Settlement: activate plan, pay owner, email both parties           */
 /* ------------------------------------------------------------------ */
@@ -334,9 +366,7 @@ async function settlePayment(input: {
   providerReference: string | null;
 }) {
   // 1. Activate the subscription for the whole organisation.
-  const periodEnd = new Date();
-  if (input.billingCycle === "yearly") periodEnd.setFullYear(periodEnd.getFullYear() + 1);
-  else periodEnd.setMonth(periodEnd.getMonth() + 1);
+  const periodEnd = periodEndFrom(input.billingCycle);
   await setOrgPlan(input.orgId, input.userId, {
     plan: input.plan,
     status: "active",

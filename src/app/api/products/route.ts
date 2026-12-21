@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { products } from "@/db/schema";
 import { insertReturning } from "@/db/crud";
 import { assertWithinLimit, auth, clientRefOf, isUniqueViolation, jsonError, logActivity, readJson, requireOrg, requirePermission } from "@/lib/api-helpers";
-import { assertSkuAvailable, parseProductInput, type ProductBody } from "@/lib/product-input";
+import { assertBarcodeAvailable, assertSkuAvailable, parseProductInput, type ProductBody } from "@/lib/product-input";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +49,7 @@ export async function POST(request: Request) {
     const input = parseProductInput(body);
 
     await assertSkuAvailable(orgId, input.sku);
+    await assertBarcodeAvailable(orgId, input.barcode);
     await assertWithinLimit(session, "products");
 
     const created = await insertReturning(products, { organizationId: orgId, ...input, clientRef });

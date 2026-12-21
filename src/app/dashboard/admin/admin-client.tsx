@@ -18,6 +18,8 @@ import {
   DiscountDialog,
   GiftDialog,
   PricesCard,
+  MomoUssdCard,
+  PlanPaymentsCard,
   type PlatformSettings,
 } from "./owner-tools";
 
@@ -277,6 +279,8 @@ export function AdminClient({
       ) : null}
 
       <PricesCard initial={platform} />
+      <MomoUssdCard initial={platform} />
+      <PlanPaymentsCard />
 
       <AiUsageCard ai={ai} />
 

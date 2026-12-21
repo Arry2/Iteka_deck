@@ -22,9 +22,11 @@ import {
 } from "@/components/ui";
 import { useCurrency, useWorkspace } from "@/components/currency";
 import { ExportButton } from "@/components/export-button";
+import { ScanBox } from "@/components/scan-box";
 
 type Draft = {
   sku: string;
+  barcode: string;
   name: string;
   category: string;
   unit: string;
@@ -42,6 +44,7 @@ type Draft = {
 
 const EMPTY: Draft = {
   sku: "",
+  barcode: "",
   name: "",
   category: "",
   unit: "pcs",
@@ -153,6 +156,7 @@ export function ProductsClient({
     setEditing(product);
     setDraft({
       sku: product.sku,
+      barcode: (product as { barcode?: string | null }).barcode ?? "",
       name: product.name,
       category: product.category,
       unit: product.unit,
@@ -465,6 +469,18 @@ export function ProductsClient({
               placeholder="AUD-HP-700"
             />
           </Field>
+          <Field label="Barcode" hint={draft.barcode ? `✓ ${draft.barcode}` : "Optional · scan it"}>
+            <ScanBox
+              compact
+              placeholder={draft.barcode || "Scan the product's barcode"}
+              onCode={(code) => setDraft((d) => ({ ...d, barcode: code }))}
+            />
+            {draft.barcode ? (
+              <button type="button" className="mt-1 text-xs font-medium text-rose-700 hover:underline" onClick={() => setDraft((d) => ({ ...d, barcode: "" }))}>
+                Remove barcode
+              </button>
+            ) : null}
+          </Field>
           <Field label="Category">
             <input
               className={inputClass}
@@ -517,9 +533,9 @@ export function ProductsClient({
               value={draft.unit}
               onChange={(e) => setDraft({ ...draft, unit: e.target.value })}
             >
-              {["pcs", "box", "kg", "litre", "set", "pair"].map((unit) => (
+              {["pcs", "box", "kg", "litre", "set", "pair", "g"].map((unit) => (
                 <option key={unit} value={unit}>
-                  {unit}
+                  {unit === "g" ? "g (weighed · price per gram)" : unit}
                 </option>
               ))}
             </select>

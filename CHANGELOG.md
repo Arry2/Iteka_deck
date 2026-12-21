@@ -1,5 +1,63 @@
 # Changelog
 
+## 2.23.0 — 2026-12-21
+
+### Added — devices: printers, cash drawer, barcode scanners, scales, card machines
+- **Devices page** (Account → Devices). Each phone or computer sets up its own till; nothing to install.
+- **Receipt printers**: print through the normal print dialog (any printer), or straight to a thermal receipt printer over **Bluetooth**, **USB** or **serial** (Chrome / Edge) without the dialog. 58 mm or 80 mm paper; "Print a test receipt"; optional **print automatically after each sale**. Direct receipts carry the shop name, address, phone, TIN, sale number, items (weighed items in grams), totals, how it was paid and the invoice note, and the printer cuts the paper.
+- **Cash drawer** (plugged into the receipt printer): opens by itself after a cash sale if you turn it on, or with "Open the drawer now".
+- **Barcode scanners**: USB and Bluetooth scanners need no setup. A **Scan** box in New sale adds the product (scan again = one more), and Android phones can scan with the camera. An unknown code says so. The product's SKU can be scanned or typed too.
+- **Product barcodes**: a Barcode field in the product form, filled by scanning. One barcode per product in a shop (another shop can use the same one); it can be removed.
+- **Weighing scales**: new product unit **g (weighed, price per gram)**. **⚖ Weigh** reads the grams from a connected scale, and the barcode labels that shop scales print (codes starting with 2) add the item with its weight when scanned.
+- **Card machines and MoMo**: a new **Mobile money (MoMo)** payment method in sales. For card and MoMo sales paid now there is a box for the **approval code / MoMo transaction ID**, saved with the payment so you can match it later.
+
+## 2.22.0 — 2026-12-21
+
+### Added — customer credit (ideni)
+- **Customer credit page** (People → Customer credit): everyone who owes you, biggest first — how much, how many unpaid sales or hires, the oldest date and how many days, and what's owed 0–30, 31–90 and over 90 days. Filters: over 30 days, over 90 days, over their limit.
+- **Receive a payment from a customer**: one amount, by cash / mobile money / bank / card, with a reference. It pays off their **oldest** debts first (each sale marked paid as it's cleared) and counts as money received in today's Z report. Cashiers can take payments.
+- **Credit limits** (owners and admins, in the customer form): empty = no limit, 0 = no credit at all, or any amount. Recording an unpaid sale — or adding items to one — that would go over the limit is refused with what they already owe. Owners and admins can allow it on purpose; staff can't.
+- **Customer statement** (printable A4): every sale, vehicle hire, payment and refund with a running balance, the balance due, and how long it's been owed. "Send on WhatsApp" writes a polite reminder with the balance.
+- **Remind on WhatsApp** from the debtors list, and "owes …" under each customer in Customers.
+
+## 2.21.0 — 2026-12-21
+
+### Added — expenses and real profit
+- **Expenses page** (Sell → Expenses; Logistics → Expenses for hire companies): record money spent — rent, salaries, transport, fuel, electricity & water, phone & internet, repairs, supplies, marketing, taxes & fees, bank & MoMo charges, food, other — with the amount, details, who it was paid to, how it was paid (cash, mobile money, bank, card, other) and an optional receipt photo taken with the phone camera. Dated when recorded.
+- **Who can record**: owners, admins, cashiers (staff) and dispatchers. **Only owners and admins can void** an expense, with a reason; voided expenses stay in the history, crossed out, and stop counting.
+- **Filters**: dates, category, payment method, search, and "show voided only", with totals per category.
+- **Day closing**: cash expenses come out of the cash expected in the drawer; the X and Z reports list expenses paid. An expense in a closed day can't be voided.
+- **Profit and loss** in the month / quarter / year reports: sales without tax, cost of goods sold (from product cost prices, less refunded goods), gross profit, expenses and profit — plus expenses by category, and Expenses / Profit columns per day or month. Included in the Excel download and the printed report.
+
+## 2.20.0 — 2026-12-21
+
+### Added — day closing and reports (Sales → "Day closing & reports")
+- **Close the day (Z report).** Count the cash in the drawer; Itekadeck compares it with the cash taken (plus the opening float, minus cash refunds) and saves a numbered Z report (Z-0001, Z-0002…) showing **short / over / correct**. Two people pressing "Close" at once can't create two reports.
+- **Closed days are locked.** Sales in a closed day can't be edited or deleted — only refunded, paid off, or given a note. Refunds and late payments count on the day they happen, so a Z report never changes.
+- **X report**: live numbers since the last close, printable any time without closing.
+- **Print** Z and X reports on 80 mm, 58 mm or A4.
+- **Month, quarter (VAT) and year reports**: a row per day (or month), net sales vs the previous period, money received by cash / MoMo / card / bank, money still owed, tax by rate, cash shortages, and days with sales but no Z report. Download for Excel or print on A4. Owners and admins only.
+- **Sales search**: pick dates (today, 7 days, 30 days, all time or any range), filter by **Paid / Waiting / Part-paid / Refunded** with counts and totals, by how it was paid, search by sale number or customer, and sort newest, oldest, biggest or smallest. Sales in closed days show a 🔒.
+
+### Added — pay for plans by MoMo code (*182#), approved by the platform owner
+- **Owner**: Platform admin → "Pay by MoMo code" — set your MoMo Pay merchant code and/or MoMo number, the name payers see, the RWF rate, and the dial codes (default `*182*8*1*{code}#` and `*182*1*1*{phone}#`).
+- **Companies**: on Plan & billing, a third way to pay — "MoMo code". It shows the exact RWF amount and tap-to-dial codes; they then enter the number they paid from and the transaction ID from the MoMo SMS. The payment waits; the plan is not switched on yet.
+- **Owner review**: "Plan payments" lists every plan payment with filters for **Waiting / Approved / Rejected / Refunded**, dates, payment method, search (company, transaction ID, phone) and sort. **Approve** switches the plan on and emails a receipt; **Reject** needs a reason; **Refund** (after you send the money back) returns the company to Starter. A transaction ID can't be used twice (unless it was rejected).
+
+### Fixed
+- Demo data now records the payments for its paid sales, so reports add up.
+
+## 2.19.2 — 2026-12-20
+
+### Fixed — printing in every page size
+- **Totals never split across pages.** On a long A4 or A5 invoice, Subtotal, Tax, Total and "Paid in full" stay together with the last rows. Rows, notes and the footer are never cut in half either; if they don't fit, they move to the next page whole, and the column headings repeat on each page.
+- **Shorter footer when printing**, so more invoices fit on one page.
+- **Receipts print as one strip.** The 80 mm receipt measures itself right up to the moment of printing, so it is never cut off at the end — also from the Android app and "Save as PDF".
+- **Tax receipts print on receipt paper.** They used an invalid page size and fell back to A4/Letter; they now print at the receipt's real width and length.
+
+### Added
+- **58 mm receipts** for the small thermal printers common in Rwanda: "58 mm receipt" on the sale page, and 80 mm / 58 mm on the tax receipt. Long product names wrap instead of running off the paper.
+
 ## 2.19.1 — 2026-12-18
 
 ### Changed — sales and purchases are always dated today

@@ -13,6 +13,8 @@ export type CustomerBody = {
   address?: string;
   tier?: string;
   notes?: string;
+  /** Most they may owe on credit. "" / null = no limit, 0 = no credit; leave out to keep. Owners and admins only. */
+  creditLimit?: string | number | null;
 };
 
 export const CUSTOMER_TIERS = ["lead", "regular", "vip"] as const;
@@ -25,8 +27,16 @@ export function parseCustomerInput(body: CustomerBody) {
   const tier = (CUSTOMER_TIERS as readonly string[]).includes(String(body.tier)) ? String(body.tier) : "regular";
   const tin = body.tin === undefined ? undefined : normaliseTin(body.tin);
   if (tin === false) throw new ApiError(`Check the TIN. ${TIN_HINT}`, 422, "validation");
+  let creditLimitCents: number | null | undefined;
+  if (body.creditLimit !== undefined) {
+    const raw = body.creditLimit === null ? "" : String(body.creditLimit).trim();
+    if (raw === "") creditLimitCents = null;
+    else if (!/^\d[\d,\s]*(\.\d{0,2})?$/.test(raw)) throw new ApiError("Enter the credit limit as a number (0 = no credit), or leave it empty for no limit.", 422, "validation");
+    else creditLimitCents = Math.round(Number(raw.replace(/[,\s]/g, "")) * 100);
+  }
   return {
     ...(tin === undefined ? {} : { tin }),
+    ...(creditLimitCents === undefined ? {} : { creditLimitCents }),
     name,
     email,
     phone: optionalString(body.phone, 40),
