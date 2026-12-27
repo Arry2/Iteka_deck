@@ -39,3 +39,7 @@
   .tax-receipt { box-shadow: none; width: 80mm; }
   .tr-58 .tax-receipt { width: 58mm; }
 }
+@media print {
+   @page { size: 80mm 200mm; margin: 0; }
+  html, body { margin: 0; padding: 0; }
+}
