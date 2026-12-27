@@ -1,3 +1,4 @@
+import { notifyOwner } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
@@ -134,6 +135,7 @@ export async function POST(request: Request) {
         localAmount: `${rwf.toLocaleString("en-US")} RWF`,
       });
       await logActivity(orgId, session.user.id, session.user.name, "submitted", "payment", `Sent MoMo payment ${txId} for the ${plan} plan (${billingCycle}); waiting for approval`);
+      await notifyOwner({ kind: "plan_payment", title: "Plan payment waiting for approval", body: `${session.org.name}: ${plan} plan, ${payment.localAmount}, ID ${txId}`, link: "/dashboard/admin" });
       return NextResponse.json(
         {
           ok: true,
@@ -194,6 +196,7 @@ export async function POST(request: Request) {
 
     if (chargeResult.status === "failed") {
       await sendPaymentFailure(session.user.email, session.user.name, plan, chargeResult.message, reference);
+      
       throw new ApiError(chargeResult.message, 402, "payment_failed");
     }
 

@@ -109,3 +109,28 @@ export async function markRead(recipient: { userId: number } | { shopCustomerId:
   const where = ids === "all" ? and(who, isNull(notifications.readAt)) : and(who, inArray(notifications.id, ids.slice(0, 200)));
   await db.update(notifications).set({ readAt: new Date() }).where(where);
 }
+
+/** In-app notification for the platform owner. Never throws. */
+export async function notifyOwner(notice: NoticeInput) {
+  try {
+    // The bell only shows the current company's rows, so use the owner's own companies.
+    const rows = await db
+      .select({ userId: users.id, orgId: memberships.organizationId })
+      .from(users)
+      .innerJoin(memberships, eq(memberships.userId, users.id))
+      .where(eq(users.role, "owner"));
+    if (!rows.length) return;
+    await db.insert(notifications).values(
+      rows.map((r) => ({
+        organizationId: r.orgId,
+        userId: r.userId,
+        kind: notice.kind,
+        title: notice.title.slice(0, 200),
+        body: clip(notice.body, 2000),
+        link: clip(notice.link, 300),
+      })),
+    );
+  } catch (error) {
+    console.error("[notify] owner", error);
+  }
+}

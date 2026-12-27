@@ -1,3 +1,4 @@
+import { notifyOwner } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { serializeProducts } from "@/lib/access";
 import { eq } from "drizzle-orm";
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
 
     // Email verification is required before the account can sign in.
     const mail = await issueVerificationToken(created.id, email, name);
-
+    await notifyOwner({ kind: "new_business", title: "New business registered", body: `${company} (${email})`, link: "/dashboard/admin" });
     return NextResponse.json({
       ok: true,
       verificationRequired: true,
